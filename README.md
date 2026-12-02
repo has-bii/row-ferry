@@ -18,4 +18,13 @@ curl --fail http://127.0.0.1:8080/api/health
 
 Expected response: `{"status":"ok"}`. This checks that the API is running, not that a database is reachable. From `backend/`, run `go test ./...` to test the API.
 
-The planned frontend uses file-based TanStack Router, Biome, and Tailwind CSS v4. Its local dev server should proxy `/api` to `http://127.0.0.1:8080`.
+## Run the frontend
+
+With the backend running, use Bun from `frontend/`:
+
+```sh
+bun install --frozen-lockfile
+bun run dev
+```
+
+Open http://localhost:3000 to see the API health status. The frontend uses file-based TanStack Router, Biome, and Tailwind CSS v4. See [the frontend README](frontend/README.md) for checks and build instructions.

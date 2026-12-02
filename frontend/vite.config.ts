@@ -1,0 +1,20 @@
+import tailwindcss from "@tailwindcss/vite"
+import { devtools } from "@tanstack/devtools-vite"
+
+import { tanstackRouter } from "@tanstack/router-plugin/vite"
+
+import viteReact from "@vitejs/plugin-react"
+import { defineConfig } from "vite"
+
+const config = defineConfig({
+	resolve: { tsconfigPaths: true },
+	server: { proxy: { "/api": "http://127.0.0.1:8080" } },
+	plugins: [
+		devtools(),
+		tailwindcss(),
+		tanstackRouter({ target: "react", autoCodeSplitting: true }),
+		viteReact(),
+	],
+})
+
+export default config
