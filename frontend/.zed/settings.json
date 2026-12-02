@@ -1,7 +1,7 @@
 {
 	"languages": {
 		"JavaScript": {
-			"language_servers": ["biome", "..."],
+			"language_servers": ["biome", "!vtsls", "..."],
 			"format_on_save": "on",
 			"formatter": { "language_server": { "name": "biome" } },
 			"code_actions_on_format": {
@@ -10,7 +10,7 @@
 			}
 		},
 		"TypeScript": {
-			"language_servers": ["biome", "..."],
+			"language_servers": ["biome", "!vtsls", "..."],
 			"format_on_save": "on",
 			"formatter": { "language_server": { "name": "biome" } },
 			"code_actions_on_format": {
@@ -19,7 +19,7 @@
 			}
 		},
 		"TSX": {
-			"language_servers": ["biome", "..."],
+			"language_servers": ["biome", "!vtsls", "..."],
 			"format_on_save": "on",
 			"formatter": { "language_server": { "name": "biome" } },
 			"code_actions_on_format": {
