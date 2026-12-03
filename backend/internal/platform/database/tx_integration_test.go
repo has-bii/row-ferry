@@ -16,7 +16,7 @@ import (
 func openPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	ctx := context.Background()
-	pool, err := database.Open(ctx, testutil.FreshDatabase(t, pg))
+	pool, err := database.Open(ctx, testutil.FreshDatabase(t))
 	if err != nil {
 		t.Fatal(err)
 	}

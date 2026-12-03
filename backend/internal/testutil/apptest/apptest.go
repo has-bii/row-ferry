@@ -18,9 +18,9 @@ import (
 	"github.com/has-bii/row-ferry/backend/internal/testutil"
 )
 
-func New(t *testing.T, pg *testutil.Postgres, opts ...app.Option) *app.App {
+func New(t *testing.T, opts ...app.Option) *app.App {
 	t.Helper()
-	t.Setenv("DATABASE_URL", testutil.FreshDatabase(t, pg))
+	t.Setenv("DATABASE_URL", testutil.FreshDatabase(t))
 	t.Setenv("ENCRYPTION_KEY", base64.StdEncoding.EncodeToString(make([]byte, 32)))
 	t.Setenv("LISTEN_ADDR", "127.0.0.1:0")
 	a, err := app.FromEnv(context.Background(), os.Getenv, io.Discard, opts...)

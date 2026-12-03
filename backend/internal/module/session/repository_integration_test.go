@@ -19,7 +19,7 @@ var now = time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
 
 func openRepo(t *testing.T) (session.Repository, *pgxpool.Pool) {
 	t.Helper()
-	pool, err := database.Open(context.Background(), testutil.FreshDatabase(t, pg))
+	pool, err := database.Open(context.Background(), testutil.FreshDatabase(t))
 	if err != nil {
 		t.Fatal(err)
 	}

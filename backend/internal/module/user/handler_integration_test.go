@@ -65,7 +65,7 @@ func changePassword(h http.Handler, c *http.Cookie, current, next string) int {
 }
 
 func TestAdminCreatesUserWhoCanSignIn(t *testing.T) {
-	a := apptest.New(t, pg)
+	a := apptest.New(t)
 	admin := signInAdmin(t, a.Router)
 
 	rec := apptest.Request(a.Router, http.MethodPost, "/api/v1/users", newUserJSON("grace@example.com", "cobol rules", "member"), admin)
@@ -85,7 +85,7 @@ func TestAdminCreatesUserWhoCanSignIn(t *testing.T) {
 }
 
 func TestAdminListsAndGetsUsers(t *testing.T) {
-	a := apptest.New(t, pg)
+	a := apptest.New(t)
 	admin := signInAdmin(t, a.Router)
 	apptest.Request(a.Router, http.MethodPost, "/api/v1/users", newUserJSON("grace@example.com", "cobol rules", "member"), admin)
 
@@ -118,7 +118,7 @@ func TestAdminListsAndGetsUsers(t *testing.T) {
 }
 
 func TestCreateUserRejectsBadInput(t *testing.T) {
-	a := apptest.New(t, pg)
+	a := apptest.New(t)
 	admin := signInAdmin(t, a.Router)
 	apptest.Request(a.Router, http.MethodPost, "/api/v1/users", newUserJSON("grace@example.com", "cobol rules", "member"), admin)
 
@@ -141,7 +141,7 @@ func TestCreateUserRejectsBadInput(t *testing.T) {
 }
 
 func TestNoSignupEndpoint(t *testing.T) {
-	a := apptest.New(t, pg)
+	a := apptest.New(t)
 	admin := signInAdmin(t, a.Router)
 	for _, path := range []string{"/api/v1/auth/sign-up", "/api/v1/auth/signup", "/api/v1/signup"} {
 		if rec := apptest.Request(a.Router, http.MethodPost, path, newUserJSON("x@example.com", "cobol rules", "admin"), admin); rec.Code != http.StatusNotFound {
@@ -151,7 +151,7 @@ func TestNoSignupEndpoint(t *testing.T) {
 }
 
 func TestValidationErrorsShareOneCodeWithField(t *testing.T) {
-	a := apptest.New(t, pg)
+	a := apptest.New(t)
 	admin := signInAdmin(t, a.Router)
 	grace := createMember(t, a.Router, admin, "grace@example.com", "cobol rules")
 	for _, r := range []struct{ method, path, body, field string }{
@@ -172,7 +172,7 @@ func TestValidationErrorsShareOneCodeWithField(t *testing.T) {
 }
 
 func TestUserCanEditOwnDisplayName(t *testing.T) {
-	a := apptest.New(t, pg)
+	a := apptest.New(t)
 	apptest.MustCreateUser(t, "ada@example.com", "member", "password1")
 	c := apptest.SignIn(t, a.Router, "ada@example.com", "password1")
 
@@ -190,14 +190,14 @@ func TestUserCanEditOwnDisplayName(t *testing.T) {
 }
 
 func TestEditDisplayNameRejectsBlank(t *testing.T) {
-	a := apptest.New(t, pg)
+	a := apptest.New(t)
 	apptest.MustCreateUser(t, "ada@example.com", "member", "password1")
 	c := apptest.SignIn(t, a.Router, "ada@example.com", "password1")
 	apptest.AssertError(t, apptest.Request(a.Router, http.MethodPatch, "/api/v1/me", `{"displayName":"   "}`, c), http.StatusUnprocessableEntity, "validation_failed")
 }
 
 func TestChangePasswordWithWrongCurrentPasswordFails(t *testing.T) {
-	a := apptest.New(t, pg)
+	a := apptest.New(t)
 	apptest.MustCreateUser(t, "ada@example.com", "member", "password1")
 	c := apptest.SignIn(t, a.Router, "ada@example.com", "password1")
 
@@ -212,7 +212,7 @@ func TestChangePasswordWithWrongCurrentPasswordFails(t *testing.T) {
 }
 
 func TestChangePasswordRejectsShortNewPassword(t *testing.T) {
-	a := apptest.New(t, pg)
+	a := apptest.New(t)
 	apptest.MustCreateUser(t, "ada@example.com", "member", "password1")
 	c := apptest.SignIn(t, a.Router, "ada@example.com", "password1")
 	body := `{"currentPassword":"password1","newPassword":"1234567"}`
@@ -220,7 +220,7 @@ func TestChangePasswordRejectsShortNewPassword(t *testing.T) {
 }
 
 func TestChangePasswordSwapsCredentialsAndRevokesOtherSessions(t *testing.T) {
-	a := apptest.New(t, pg)
+	a := apptest.New(t)
 	apptest.MustCreateUser(t, "ada@example.com", "member", "password1")
 	current := apptest.SignIn(t, a.Router, "ada@example.com", "password1")
 	other := apptest.SignIn(t, a.Router, "ada@example.com", "password1")
@@ -241,7 +241,7 @@ func TestChangePasswordSwapsCredentialsAndRevokesOtherSessions(t *testing.T) {
 }
 
 func TestDisabledUsersExistingSessionIsRejected(t *testing.T) {
-	a := apptest.New(t, pg)
+	a := apptest.New(t)
 	apptest.MustCreateUser(t, "ada@example.com", "member", "password1")
 	session := apptest.SignIn(t, a.Router, "ada@example.com", "password1")
 	if _, err := a.DB.Exec(context.Background(), "UPDATE users SET disabled_at = now()"); err != nil {
@@ -253,7 +253,7 @@ func TestDisabledUsersExistingSessionIsRejected(t *testing.T) {
 }
 
 func TestAdminDisablesAndReenablesUser(t *testing.T) {
-	a := apptest.New(t, pg)
+	a := apptest.New(t)
 	admin := signInAdmin(t, a.Router)
 	grace := createMember(t, a.Router, admin, "grace@example.com", "cobol rules")
 	graceSession := apptest.SignIn(t, a.Router, "grace@example.com", "cobol rules")
@@ -283,7 +283,7 @@ func TestAdminDisablesAndReenablesUser(t *testing.T) {
 }
 
 func TestAdminSetsUserPasswordAndRevokesSessions(t *testing.T) {
-	a := apptest.New(t, pg)
+	a := apptest.New(t)
 	admin := signInAdmin(t, a.Router)
 	grace := createMember(t, a.Router, admin, "grace@example.com", "cobol rules")
 	graceSession := apptest.SignIn(t, a.Router, "grace@example.com", "cobol rules")
@@ -304,7 +304,7 @@ func TestAdminSetsUserPasswordAndRevokesSessions(t *testing.T) {
 }
 
 func TestLastActiveAdminCannotBeDemotedOrDisabled(t *testing.T) {
-	a := apptest.New(t, pg)
+	a := apptest.New(t)
 	admin := signInAdmin(t, a.Router)
 	self := adminIDByEmail(t, a, "admin@example.com")
 
@@ -325,7 +325,7 @@ func TestLastActiveAdminCannotBeDemotedOrDisabled(t *testing.T) {
 func TestConcurrentChangesCannotRemoveEveryAdmin(t *testing.T) {
 	for round := range 8 {
 		t.Run(fmt.Sprint(round), func(t *testing.T) {
-			a := apptest.New(t, pg)
+			a := apptest.New(t)
 			apptest.MustCreateUser(t, "ada@example.com", "admin", "password1")
 			apptest.MustCreateUser(t, "grace@example.com", "admin", "password2")
 			ada := apptest.SignIn(t, a.Router, "ada@example.com", "password1")
@@ -367,7 +367,7 @@ func TestConcurrentChangesCannotRemoveEveryAdmin(t *testing.T) {
 }
 
 func TestMemberIsForbiddenFromUserManagement(t *testing.T) {
-	a := apptest.New(t, pg)
+	a := apptest.New(t)
 	apptest.MustCreateUser(t, "member@example.com", "member", "member password")
 	member := apptest.SignIn(t, a.Router, "member@example.com", "member password")
 
@@ -387,7 +387,7 @@ func TestMemberIsForbiddenFromUserManagement(t *testing.T) {
 }
 
 func TestAdminEditsUserEmailNameAndRole(t *testing.T) {
-	a := apptest.New(t, pg)
+	a := apptest.New(t)
 	admin := signInAdmin(t, a.Router)
 	grace := createMember(t, a.Router, admin, "grace@example.com", "cobol rules")
 
@@ -416,7 +416,7 @@ func TestAdminEditsUserEmailNameAndRole(t *testing.T) {
 }
 
 func TestEditUserRejectsBadInput(t *testing.T) {
-	a := apptest.New(t, pg)
+	a := apptest.New(t)
 	admin := signInAdmin(t, a.Router)
 	grace := createMember(t, a.Router, admin, "grace@example.com", "cobol rules")
 

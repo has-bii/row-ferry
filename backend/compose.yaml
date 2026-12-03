@@ -9,6 +9,9 @@ services:
       - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql
+    configs:
+      - source: create-test-db
+        target: /docker-entrypoint-initdb.d/create-test-db.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U rowferry -d rowferry"]
       interval: 5s
@@ -17,3 +20,7 @@ services:
 
 volumes:
   pgdata:
+
+configs:
+  create-test-db:
+    content: CREATE DATABASE rowferry_test;

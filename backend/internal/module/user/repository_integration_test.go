@@ -18,7 +18,7 @@ import (
 
 func openRepo(t *testing.T) (user.Repository, *pgxpool.Pool) {
 	t.Helper()
-	pool, err := database.Open(ctx, testutil.FreshDatabase(t, pg))
+	pool, err := database.Open(ctx, testutil.FreshDatabase(t))
 	if err != nil {
 		t.Fatal(err)
 	}

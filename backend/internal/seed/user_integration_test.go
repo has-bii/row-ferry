@@ -15,7 +15,7 @@ import (
 
 func TestInsertUserCreatesAdminOnce(t *testing.T) {
 	ctx := context.Background()
-	pool, err := database.Open(ctx, testutil.FreshDatabase(t, pg))
+	pool, err := database.Open(ctx, testutil.FreshDatabase(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -48,7 +48,7 @@ func TestInsertUserCreatesAdminOnce(t *testing.T) {
 
 func TestInsertUserRejectsBadInput(t *testing.T) {
 	ctx := context.Background()
-	pool, err := database.Open(ctx, testutil.FreshDatabase(t, pg))
+	pool, err := database.Open(ctx, testutil.FreshDatabase(t))
 	if err != nil {
 		t.Fatal(err)
 	}

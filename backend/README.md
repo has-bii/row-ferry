@@ -32,6 +32,6 @@ Migrations are goose SQL files in `internal/platform/database/migrations/`, appl
 
 ## Tests
 
-`make test` runs the unit tests; `make test-integration` also runs the tests behind the `integration` build tag. Integration tests use `testutil.StartPostgres`, which starts PostgreSQL with testcontainers-go, and `testutil.FreshDatabase`, which applies the migrations to each new database; they skip when Docker is unavailable.
+`make test` runs the unit tests; `make test-integration` also runs the tests behind the `integration` build tag. Integration tests need `TEST_DATABASE_URL` pointing at a PostgreSQL server whose role can create databases; `testutil.FreshDatabase` creates a database per test there, applies the migrations, and drops it when the test ends. Tests fail when `TEST_DATABASE_URL` is unset. `docker compose up -d` creates `rowferry_test` on a new volume (needs Docker Compose v2.23+). If your `pgdata` volume already exists, create it once with `docker compose exec postgres createdb -U rowferry rowferry_test`.
 
 See the [frontend README](../frontend/README.md) to run the web app against the API.

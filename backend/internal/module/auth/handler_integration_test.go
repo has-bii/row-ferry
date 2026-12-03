@@ -13,7 +13,7 @@ import (
 )
 
 func TestSignInWithWrongCredentialsIsGeneric401(t *testing.T) {
-	a := apptest.New(t, pg)
+	a := apptest.New(t)
 	apptest.MustCreateUser(t, "ada@example.com", "member", "password1")
 	for _, body := range []string{
 		`{"email":"ada@example.com","password":"wrong-password"}`,
@@ -28,7 +28,7 @@ func TestSignInWithWrongCredentialsIsGeneric401(t *testing.T) {
 }
 
 func TestSessionCookieAttributes(t *testing.T) {
-	a := apptest.New(t, pg)
+	a := apptest.New(t)
 	apptest.MustCreateUser(t, "ada@example.com", "member", "password1")
 	c := apptest.SignIn(t, a.Router, "ada@example.com", "password1")
 	if !c.HttpOnly || c.SameSite != http.SameSiteLaxMode || !c.Secure {
@@ -41,7 +41,7 @@ func TestSessionCookieAttributes(t *testing.T) {
 
 func TestSessionCookieNotSecureInDev(t *testing.T) {
 	t.Setenv("APP_ENV", "dev")
-	a := apptest.New(t, pg)
+	a := apptest.New(t)
 	apptest.MustCreateUser(t, "ada@example.com", "member", "password1")
 	if c := apptest.SignIn(t, a.Router, "ada@example.com", "password1"); c.Secure {
 		t.Error("cookie is Secure in dev")
@@ -49,7 +49,7 @@ func TestSessionCookieNotSecureInDev(t *testing.T) {
 }
 
 func TestSignOutRevokesSession(t *testing.T) {
-	a := apptest.New(t, pg)
+	a := apptest.New(t)
 	apptest.MustCreateUser(t, "ada@example.com", "member", "password1")
 	c := apptest.SignIn(t, a.Router, "ada@example.com", "password1")
 	if rec := apptest.Request(a.Router, http.MethodPost, "/api/v1/auth/sign-out", "{}", c); rec.Code != http.StatusNoContent {
@@ -60,7 +60,7 @@ func TestSignOutRevokesSession(t *testing.T) {
 
 func TestSessionExpiresAfter24Hours(t *testing.T) {
 	clock := &apptest.Clock{T: time.Date(2030, 1, 1, 9, 0, 0, 0, time.UTC)}
-	a := apptest.New(t, pg, app.WithClock(clock.Now))
+	a := apptest.New(t, app.WithClock(clock.Now))
 	apptest.MustCreateUser(t, "ada@example.com", "member", "password1")
 	c := apptest.SignIn(t, a.Router, "ada@example.com", "password1")
 
@@ -73,7 +73,7 @@ func TestSessionExpiresAfter24Hours(t *testing.T) {
 }
 
 func TestProtectedRouteRequiresKnownSession(t *testing.T) {
-	a := apptest.New(t, pg)
+	a := apptest.New(t)
 	apptest.AssertError(t, apptest.Request(a.Router, http.MethodGet, "/api/v1/me", "", nil), http.StatusUnauthorized, "unauthenticated")
 	unknown := &http.Cookie{Name: "rowferry_session", Value: "bogus"}
 	apptest.AssertError(t, apptest.Request(a.Router, http.MethodGet, "/api/v1/me", "", unknown), http.StatusUnauthorized, "unauthenticated")
@@ -93,7 +93,7 @@ func failSignIns(t *testing.T, h http.Handler, ip, email string, n int) {
 }
 
 func TestDisabledUserSignInIsIdenticalToUnknownEmail(t *testing.T) {
-	a := apptest.New(t, pg)
+	a := apptest.New(t)
 	apptest.MustCreateUser(t, "ada@example.com", "member", "password1")
 	if _, err := a.DB.Exec(context.Background(), "UPDATE users SET disabled_at = now()"); err != nil {
 		t.Fatal(err)
@@ -108,7 +108,7 @@ func TestDisabledUserSignInIsIdenticalToUnknownEmail(t *testing.T) {
 
 func TestRepeatedFailedSignInsAreThrottledForAMinute(t *testing.T) {
 	clock := &apptest.Clock{T: time.Date(2030, 1, 1, 9, 0, 0, 0, time.UTC)}
-	a := apptest.New(t, pg, app.WithClock(clock.Now))
+	a := apptest.New(t, app.WithClock(clock.Now))
 	apptest.MustCreateUser(t, "ada@example.com", "member", "password1")
 
 	failSignIns(t, a.Router, "10.0.0.1", "ada@example.com", 5)
@@ -122,7 +122,7 @@ func TestRepeatedFailedSignInsAreThrottledForAMinute(t *testing.T) {
 }
 
 func TestSignInThrottleIsPerEmailAndIP(t *testing.T) {
-	a := apptest.New(t, pg)
+	a := apptest.New(t)
 	apptest.MustCreateUser(t, "ada@example.com", "member", "password1")
 	apptest.MustCreateUser(t, "bob@example.com", "member", "password1")
 
@@ -136,7 +136,7 @@ func TestSignInThrottleIsPerEmailAndIP(t *testing.T) {
 }
 
 func TestSignInTrimsEmail(t *testing.T) {
-	a := apptest.New(t, pg)
+	a := apptest.New(t)
 	apptest.MustCreateUser(t, "ada@example.com", "member", "password1")
 	if rec := apptest.SignInFrom(a.Router, "10.0.0.1", "  Ada@example.com ", "password1"); rec.Code != http.StatusNoContent {
 		t.Fatalf("padded email sign-in status = %d, body %s", rec.Code, rec.Body)
@@ -144,7 +144,7 @@ func TestSignInTrimsEmail(t *testing.T) {
 }
 
 func TestPaddedEmailsShareThrottle(t *testing.T) {
-	a := apptest.New(t, pg)
+	a := apptest.New(t)
 	apptest.MustCreateUser(t, "ada@example.com", "member", "password1")
 	failSignIns(t, a.Router, "10.0.0.1", " ada@example.com", 5)
 	apptest.AssertError(t, apptest.SignInFrom(a.Router, "10.0.0.1", "ada@example.com  ", "password1"), http.StatusTooManyRequests, "too_many_attempts")

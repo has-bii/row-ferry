@@ -16,7 +16,7 @@ import (
 )
 
 func TestHealthOKWithReachableDatabase(t *testing.T) {
-	rec := apptest.Request(apptest.New(t, pg).Router, http.MethodGet, "/api/health", "", nil)
+	rec := apptest.Request(apptest.New(t).Router, http.MethodGet, "/api/health", "", nil)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
 	}
@@ -26,13 +26,13 @@ func TestHealthOKWithReachableDatabase(t *testing.T) {
 }
 
 func TestHealth503WhenDatabaseUnavailable(t *testing.T) {
-	a := apptest.New(t, pg)
+	a := apptest.New(t)
 	a.DB.Close()
 	apptest.AssertError(t, apptest.Request(a.Router, http.MethodGet, "/api/health", "", nil), http.StatusServiceUnavailable, "database_unavailable")
 }
 
 func TestMigrationsApplyOnFreshDatabase(t *testing.T) {
-	a := apptest.New(t, pg)
+	a := apptest.New(t)
 	var version int64
 	err := a.DB.QueryRow(context.Background(),
 		"SELECT max(version_id) FROM goose_db_version WHERE is_applied").Scan(&version)
@@ -46,7 +46,7 @@ func TestMigrationsApplyOnFreshDatabase(t *testing.T) {
 
 func TestAppUsesInjectedClock(t *testing.T) {
 	fixed := time.Date(2030, 1, 2, 3, 4, 5, 0, time.UTC)
-	a := apptest.New(t, pg, app.WithClock(func() time.Time { return fixed }))
+	a := apptest.New(t, app.WithClock(func() time.Time { return fixed }))
 	if got := a.Clock(); !got.Equal(fixed) {
 		t.Errorf("Clock() = %v, want %v", got, fixed)
 	}
@@ -54,14 +54,14 @@ func TestAppUsesInjectedClock(t *testing.T) {
 
 func TestAppDefaultsToRealClock(t *testing.T) {
 	before := time.Now()
-	got := apptest.New(t, pg).Clock()
+	got := apptest.New(t).Clock()
 	if got.Before(before) || got.After(time.Now()) {
 		t.Errorf("Clock() = %v, not within real time", got)
 	}
 }
 
 func TestCreatedUserCanSignInAndReadProfile(t *testing.T) {
-	a := apptest.New(t, pg)
+	a := apptest.New(t)
 	apptest.MustCreateUser(t, "Ada@Example.com", "admin", "correct horse")
 
 	cookie := apptest.SignIn(t, a.Router, "ada@example.COM", "correct horse")
@@ -82,7 +82,7 @@ func TestCreatedUserCanSignInAndReadProfile(t *testing.T) {
 }
 
 func TestStateChangingRequestWithoutJSONIs415(t *testing.T) {
-	a := apptest.New(t, pg)
+	a := apptest.New(t)
 	apptest.MustCreateUser(t, "ada@example.com", "member", "password1")
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/sign-in",
 		strings.NewReader("email=ada@example.com&password=password1"))
@@ -93,7 +93,7 @@ func TestStateChangingRequestWithoutJSONIs415(t *testing.T) {
 }
 
 func TestUnknownAPIPathNeedsSession(t *testing.T) {
-	a := apptest.New(t, pg)
+	a := apptest.New(t)
 	apptest.AssertError(t, apptest.Request(a.Router, http.MethodGet, "/api/v1/nope", "", nil), http.StatusUnauthorized, "unauthenticated")
 	admin := signInAdmin(t, a.Router)
 	apptest.AssertError(t, apptest.Request(a.Router, http.MethodGet, "/api/v1/nope", "", admin), http.StatusNotFound, "not_found")
