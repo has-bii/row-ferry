@@ -25,11 +25,14 @@ type App struct {
 
 func New(cfg config.Config, logger *slog.Logger) *App {
 	r := gin.New()
+	r.Use(middleware.RequestID())
+	r.Use(middleware.AccessLog(logger, "/api/health"))
 	r.Use(gin.Recovery())
 	r.Use(cors.New(cors.Config{
 		AllowOrigins:     []string{cfg.FrontendOrigin},
 		AllowMethods:     []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
 		AllowHeaders:     []string{"Origin", "Content-Type", "Authorization"},
+		ExposeHeaders:    []string{middleware.RequestIDHeader},
 		AllowCredentials: true,
 		MaxAge:           12 * time.Hour,
 	}))
