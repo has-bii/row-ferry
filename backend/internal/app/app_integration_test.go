@@ -60,7 +60,7 @@ func TestAppDefaultsToRealClock(t *testing.T) {
 	}
 }
 
-func TestCLICreatedUserCanSignInAndReadProfile(t *testing.T) {
+func TestCreatedUserCanSignInAndReadProfile(t *testing.T) {
 	a := apptest.New(t, pg)
 	apptest.MustCreateUser(t, "Ada@Example.com", "admin", "correct horse")
 
@@ -78,28 +78,6 @@ func TestCLICreatedUserCanSignInAndReadProfile(t *testing.T) {
 		if me[k] != v {
 			t.Errorf("me[%q] = %q, want %q", k, me[k], v)
 		}
-	}
-}
-
-func TestCLIRejectsBadInput(t *testing.T) {
-	apptest.New(t, pg)
-	apptest.MustCreateUser(t, "taken@example.com", "member", "password1")
-	cases := map[string]struct {
-		stdin string
-		args  []string
-	}{
-		"invalid email":    {"password1\n", []string{"--email", "not-an-email", "--name", "X", "--role", "member"}},
-		"duplicate email":  {"password1\n", []string{"--email", "TAKEN@example.com", "--name", "X", "--role", "member"}},
-		"short password":   {"1234567\n", []string{"--email", "new@example.com", "--name", "X", "--role", "member"}},
-		"unknown role":     {"password1\n", []string{"--email", "new@example.com", "--name", "X", "--role", "owner"}},
-		"password in argv": {"password1\n", []string{"--email", "new@example.com", "--name", "X", "--role", "member", "--password", "password1"}},
-	}
-	for name, tc := range cases {
-		t.Run(name, func(t *testing.T) {
-			if err := apptest.CreateUser(t, tc.stdin, tc.args...); err == nil {
-				t.Fatal("user create succeeded, want error")
-			}
-		})
 	}
 }
 

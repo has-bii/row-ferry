@@ -16,7 +16,7 @@ Two kinds of test, split by a build tag.
 
 Repositories get integration tests only. Don't write repository unit tests with fake rows.
 
-HTTP tests go in the module that owns the route. Tests for cross-cutting behaviour (health, migrations, the CLI, middleware that applies to every route) stay in `internal/app`.
+HTTP tests go in the module that owns the route. Tests for cross-cutting behaviour (health, migrations, middleware that applies to every route) stay in `internal/app`.
 
 Shared HTTP helpers (building the app, signing in, making requests, checking error bodies) are in `internal/testutil/apptest`.
 

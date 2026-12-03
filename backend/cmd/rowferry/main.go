@@ -1,4 +1,4 @@
-// Command rowferry runs the RowFerry backend.
+// Command rowferry serves the RowFerry API.
 package main
 
 import (
@@ -13,10 +13,19 @@ import (
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	err := app.Command(ctx, os.Args[1:], os.Getenv, os.Stdin, os.Stdout)
+	err := run(ctx)
 	stop()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
+}
+
+func run(ctx context.Context) error {
+	a, err := app.FromEnv(ctx, os.Getenv, os.Stdout)
+	if err != nil {
+		return fmt.Errorf("startup failed: %w", err)
+	}
+	defer a.Close()
+	return a.Run(ctx)
 }

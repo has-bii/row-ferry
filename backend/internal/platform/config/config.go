@@ -14,8 +14,6 @@ type Config struct {
 	DatabaseURL   string
 	Timezone      *time.Location
 	EncryptionKey []byte
-	SeedEmail     string
-	SeedPassword  string
 	ListenAddr    string
 	LogLevel      slog.Level
 	Dev           bool
@@ -25,18 +23,12 @@ type Config struct {
 func Load(getenv func(string) string) (Config, error) {
 	var errs []error
 	c := Config{
-		DatabaseURL:  getenv("DATABASE_URL"),
-		SeedEmail:    getenv("SEED_USER_EMAIL"),
-		SeedPassword: getenv("SEED_USER_PASSWORD"),
-		ListenAddr:   orDefault(getenv("LISTEN_ADDR"), "127.0.0.1:8080"),
-		Dev:          getenv("APP_ENV") == "dev",
+		DatabaseURL: getenv("DATABASE_URL"),
+		ListenAddr:  orDefault(getenv("LISTEN_ADDR"), "127.0.0.1:8080"),
+		Dev:         getenv("APP_ENV") == "dev",
 	}
 	if c.DatabaseURL == "" {
 		errs = append(errs, errors.New("DATABASE_URL is required"))
-	}
-
-	if (c.SeedEmail == "") != (c.SeedPassword == "") {
-		errs = append(errs, errors.New("SEED_USER_EMAIL and SEED_USER_PASSWORD must be set together"))
 	}
 
 	tz := orDefault(getenv("TIMEZONE"), "Asia/Jakarta")

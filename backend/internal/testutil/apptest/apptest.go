@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/has-bii/row-ferry/backend/internal/app"
+	"github.com/has-bii/row-ferry/backend/internal/module/user"
+	"github.com/has-bii/row-ferry/backend/internal/platform/database"
 	"github.com/has-bii/row-ferry/backend/internal/testutil"
 )
 
@@ -34,15 +36,17 @@ type Clock struct{ T time.Time }
 func (c *Clock) Now() time.Time          { return c.T }
 func (c *Clock) Advance(d time.Duration) { c.T = c.T.Add(d) }
 
-func CreateUser(t *testing.T, stdin string, args ...string) error {
-	t.Helper()
-	return app.Command(context.Background(), append([]string{"user", "create"}, args...), os.Getenv, strings.NewReader(stdin), &strings.Builder{})
-}
-
 func MustCreateUser(t *testing.T, email, role, password string) {
 	t.Helper()
-	if err := CreateUser(t, password+"\n", "--email", email, "--name", "Ada Lovelace", "--role", role); err != nil {
-		t.Fatalf("user create: %v", err)
+	ctx := context.Background()
+	pool, err := database.Open(ctx, os.Getenv("DATABASE_URL"))
+	if err != nil {
+		t.Fatalf("open database: %v", err)
+	}
+	defer pool.Close()
+	svc := user.NewService(user.NewPostgresRepository(pool), user.NewPostgresTxRunner(pool), time.Now)
+	if _, err := svc.Create(ctx, user.NewUser{Email: email, DisplayName: "Ada Lovelace", Password: password, Role: user.Role(role)}); err != nil {
+		t.Fatalf("create user: %v", err)
 	}
 }
 

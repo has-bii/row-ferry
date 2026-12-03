@@ -9,7 +9,7 @@ import (
 	"github.com/has-bii/row-ferry/backend/internal/platform/password"
 )
 
-// Service manages Users on behalf of an Admin or the CLI.
+// Service manages Users on behalf of an Admin.
 type Service struct {
 	users Repository
 	tx    TxRunner

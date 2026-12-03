@@ -39,8 +39,6 @@ func TestFailsFast(t *testing.T) {
 		"ENCRYPTION_KEY":         {"ENCRYPTION_KEY": base64.StdEncoding.EncodeToString(make([]byte, 16))},
 		"LOG_LEVEL":              {"LOG_LEVEL": "loud"},
 		"ENCRYPTION_KEY missing": {"ENCRYPTION_KEY": ""},
-		"SEED_USER_PASSWORD":     {"SEED_USER_EMAIL": "a@b.c"},
-		"SEED_USER_EMAIL":        {"SEED_USER_PASSWORD": "secret"},
 	}
 	for name, over := range cases {
 		t.Run(name, func(t *testing.T) {

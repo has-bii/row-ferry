@@ -14,7 +14,7 @@ Proof that a **User** has signed in. A Session ends exactly 24 hours after sign-
 What a **User** is allowed to manage. A User is either an **Admin** or a **Member**.
 
 **Admin**:
-A **User** who manages Users: creates them, disables and re-enables them, changes their **Role**, and sets their password. There is always at least one active Admin.
+A **User** who manages Users: creates them, disables and re-enables them, changes their **Role**, and sets their password. The first Admin is created when RowFerry is installed. There is always at least one active Admin.
 
 **Member**:
 A **User** who is not an **Admin**.

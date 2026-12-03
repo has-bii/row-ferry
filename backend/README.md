@@ -26,7 +26,7 @@ The app itself runs natively; compose runs only PostgreSQL. `make db-down` stops
 
 ## Migrations
 
-Migrations are goose SQL files in `internal/platform/database/migrations/`, applied with `make migrate`. The binary never migrates the database itself, so run `make migrate` before `make run` or `rowferry user create`.
+Migrations are goose SQL files in `internal/platform/database/migrations/`, applied with `make migrate`. The binary never migrates the database itself, so run `make migrate` before `make run` or `make seed`. `make seed` creates the first Admin from `SEED_USER_EMAIL`, `SEED_USER_PASSWORD` and optional `SEED_USER_NAME`; re-running it changes nothing.
 
 ## Tests
 

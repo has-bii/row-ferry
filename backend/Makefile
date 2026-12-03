@@ -3,10 +3,13 @@ export
 
 GOOSE_VERSION := v3.30.2
 
-.PHONY: run test test-integration migrate db-up db-down
+.PHONY: run seed test test-integration migrate db-up db-down
 
 run:
 	go run ./cmd/rowferry
+
+seed:
+	go run ./cmd/seed
 
 test:
 	go test ./...
