@@ -7,7 +7,7 @@ The backend is RowFerry's HTTP API, built with Go and Gin. Its only endpoint is 
 Use the Go version declared in [`go.mod`](go.mod). From `backend/`, run:
 
 ```sh
-go run .
+go run ./cmd/rowferry
 ```
 
 The API listens on `127.0.0.1:8080`. From another terminal, check that it is running:
