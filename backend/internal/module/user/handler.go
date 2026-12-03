@@ -18,12 +18,10 @@ type Handler struct {
 	logger *slog.Logger
 }
 
-// NewHandler builds the handler.
 func NewHandler(svc *Service, logger *slog.Logger) *Handler {
 	return &Handler{svc: svc, logger: logger}
 }
 
-// Mount registers the routes on the /api/v1 groups.
 func (h *Handler) Mount(g httpx.Groups) {
 	admin := g.Protected.Group("/users", middleware.RequireAdmin())
 	admin.POST("", h.create)

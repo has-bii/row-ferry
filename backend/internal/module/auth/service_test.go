@@ -80,7 +80,7 @@ func TestSignedInSessionAuthenticatesUntilExpiry(t *testing.T) {
 	}
 
 	f.now = f.now.Add(time.Second)
-	if _, err := f.svc.Authenticate(ctx, token); !errors.Is(err, auth.ErrNoSession) {
+	if _, err := f.svc.Authenticate(ctx, token); !errors.Is(err, session.ErrNoSession) {
 		t.Fatalf("err = %v, want ErrNoSession", err)
 	}
 }
@@ -91,7 +91,7 @@ func TestSignOutEndsSession(t *testing.T) {
 	if err := f.svc.SignOut(ctx, token); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.svc.Authenticate(ctx, token); !errors.Is(err, auth.ErrNoSession) {
+	if _, err := f.svc.Authenticate(ctx, token); !errors.Is(err, session.ErrNoSession) {
 		t.Fatalf("err = %v, want ErrNoSession", err)
 	}
 }
@@ -107,7 +107,7 @@ func TestChangePasswordKeepsCurrentSessionAndEndsOthers(t *testing.T) {
 	if _, err := f.svc.Authenticate(ctx, current); err != nil {
 		t.Fatalf("current session: %v", err)
 	}
-	if _, err := f.svc.Authenticate(ctx, other); !errors.Is(err, auth.ErrNoSession) {
+	if _, err := f.svc.Authenticate(ctx, other); !errors.Is(err, session.ErrNoSession) {
 		t.Fatalf("other session err = %v, want ErrNoSession", err)
 	}
 	f.signIn(t, "battery-staple")

@@ -34,26 +34,26 @@ func NewService(users user.Repository, sessions session.Repository, tx user.TxRu
 }
 
 // SignIn checks the credentials and starts a new session.
-func (s *Service) SignIn(ctx context.Context, email, plain string) (Session, error) {
+func (s *Service) SignIn(ctx context.Context, email, plain string) (SignedIn, error) {
 	u, err := s.users.GetByEmail(ctx, strings.TrimSpace(email))
 	if errors.Is(err, user.ErrNotFound) {
 		_, _ = password.Verify(dummyHash, plain)
-		return Session{}, ErrInvalidCredentials
+		return SignedIn{}, ErrInvalidCredentials
 	}
 	if err != nil {
-		return Session{}, fmt.Errorf("load user: %w", err)
+		return SignedIn{}, fmt.Errorf("load user: %w", err)
 	}
 	ok, err := password.Verify(u.PasswordHash, plain)
 	if err != nil {
-		return Session{}, fmt.Errorf("verify password: %w", err)
+		return SignedIn{}, fmt.Errorf("verify password: %w", err)
 	}
 	if !ok || u.Disabled() {
-		return Session{}, ErrInvalidCredentials
+		return SignedIn{}, ErrInvalidCredentials
 	}
 
 	raw := make([]byte, 32)
 	if _, err := rand.Read(raw); err != nil {
-		return Session{}, err
+		return SignedIn{}, err
 	}
 	token := base64.RawURLEncoding.EncodeToString(raw)
 	now := s.now()
@@ -64,26 +64,26 @@ func (s *Service) SignIn(ctx context.Context, email, plain string) (Session, err
 		CreatedAt: now,
 		ExpiresAt: expires,
 	}); err != nil {
-		return Session{}, fmt.Errorf("create session: %w", err)
+		return SignedIn{}, fmt.Errorf("create session: %w", err)
 	}
-	return Session{Token: token, User: u, ExpiresAt: expires}, nil
+	return SignedIn{Token: token, User: u, ExpiresAt: expires}, nil
 }
 
-// Authenticate returns the User behind token, or ErrNoSession.
+// Authenticate returns the User behind token, or session.ErrNoSession.
 func (s *Service) Authenticate(ctx context.Context, token string) (user.User, error) {
 	if token == "" {
-		return user.User{}, ErrNoSession
+		return user.User{}, session.ErrNoSession
 	}
 	userID, err := s.sessions.ActiveUserID(ctx, hashToken(token), s.now())
 	if errors.Is(err, session.ErrNoSession) {
-		return user.User{}, ErrNoSession
+		return user.User{}, session.ErrNoSession
 	}
 	if err != nil {
 		return user.User{}, fmt.Errorf("load session: %w", err)
 	}
 	u, err := s.users.GetByID(ctx, userID)
 	if errors.Is(err, user.ErrNotFound) {
-		return user.User{}, ErrNoSession
+		return user.User{}, session.ErrNoSession
 	}
 	if err != nil {
 		return user.User{}, fmt.Errorf("load user: %w", err)
@@ -94,7 +94,7 @@ func (s *Service) Authenticate(ctx context.Context, token string) (user.User, er
 // AuthenticateSession implements httpx.Authenticator.
 func (s *Service) AuthenticateSession(ctx context.Context, token string) (httpx.Principal, error) {
 	u, err := s.Authenticate(ctx, token)
-	if errors.Is(err, ErrNoSession) {
+	if errors.Is(err, session.ErrNoSession) {
 		return httpx.Principal{}, httpx.ErrUnauthenticated
 	}
 	if err != nil {

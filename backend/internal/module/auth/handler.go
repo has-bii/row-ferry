@@ -25,7 +25,6 @@ func NewHandlers(svc *Service, logger *slog.Logger, secureCookie bool) *Handlers
 	return &Handlers{svc: svc, logger: logger, secureCookie: secureCookie, limiter: newSignInLimiter(svc.now)}
 }
 
-// Mount registers the routes on the /api/v1 groups.
 func (h *Handlers) Mount(g httpx.Groups) {
 	g.Public.POST("/auth/sign-in", h.signIn)
 	g.Protected.POST("/auth/sign-out", h.signOut)

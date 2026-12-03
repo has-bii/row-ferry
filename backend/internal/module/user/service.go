@@ -49,7 +49,6 @@ func (s *Service) Create(ctx context.Context, u NewUser) (User, error) {
 	return created, err
 }
 
-// List returns every User ordered by id.
 func (s *Service) List(ctx context.Context) ([]User, error) {
 	users, err := s.users.List(ctx)
 	if err != nil {
