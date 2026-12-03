@@ -12,9 +12,15 @@ import (
 
 const frontendOrigin = "http://localhost:5173"
 
+func newApp(t *testing.T, burst int) *App {
+	t.Helper()
+	cfg := config.Config{FrontendOrigin: frontendOrigin, RateLimitRPS: 1, RateLimitBurst: burst}
+	return New(cfg, slog.New(slog.NewTextHandler(io.Discard, nil)))
+}
+
 func preflight(t *testing.T, origin string) *httptest.ResponseRecorder {
 	t.Helper()
-	a := New(config.Config{FrontendOrigin: frontendOrigin}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	a := newApp(t, 1)
 	req := httptest.NewRequest(http.MethodOptions, "/api/health", nil)
 	req.Header.Set("Origin", origin)
 	req.Header.Set("Access-Control-Request-Method", http.MethodGet)
@@ -42,5 +48,47 @@ func TestPreflightFromOtherOriginIsNotAllowed(t *testing.T) {
 	}
 	if got := rec.Header().Get("Access-Control-Allow-Credentials"); got != "" {
 		t.Fatalf("Allow-Credentials = %q, want empty", got)
+	}
+}
+
+func TestRequestsBeyondRateLimitAreRejectedWithCORSHeaders(t *testing.T) {
+	a := newApp(t, 2)
+	get := func() *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodGet, "/api/health", nil)
+		req.Header.Set("Origin", frontendOrigin)
+		rec := httptest.NewRecorder()
+		a.Router.ServeHTTP(rec, req)
+		return rec
+	}
+	get()
+	get()
+
+	rec := get()
+
+	if rec.Code != http.StatusTooManyRequests {
+		t.Fatalf("status = %d, want 429", rec.Code)
+	}
+	if got := rec.Header().Get("Retry-After"); got != "1" {
+		t.Fatalf("Retry-After = %q, want \"1\"", got)
+	}
+	if got := rec.Header().Get("Access-Control-Allow-Origin"); got != frontendOrigin {
+		t.Fatalf("Allow-Origin = %q, want %q", got, frontendOrigin)
+	}
+	want := `{"error":{"status":429,"code":"rate_limited","title":"Too many requests","message":"Please wait a moment and try again."}}`
+	if got := rec.Body.String(); got != want {
+		t.Fatalf("body = %s\nwant %s", got, want)
+	}
+}
+
+func TestPreflightIsNotRateLimited(t *testing.T) {
+	a := newApp(t, 0)
+	req := httptest.NewRequest(http.MethodOptions, "/api/health", nil)
+	req.Header.Set("Origin", frontendOrigin)
+	req.Header.Set("Access-Control-Request-Method", http.MethodGet)
+	rec := httptest.NewRecorder()
+	a.Router.ServeHTTP(rec, req)
+
+	if rec.Code == http.StatusTooManyRequests {
+		t.Fatal("preflight was rate limited")
 	}
 }

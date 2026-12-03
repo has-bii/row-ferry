@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/url"
+	"strconv"
 	"time"
 )
 
@@ -19,6 +20,8 @@ type Config struct {
 	LogLevel       slog.Level
 	Dev            bool
 	FrontendOrigin string
+	RateLimitRPS   float64
+	RateLimitBurst int
 }
 
 // Load reads and validates configuration using getenv (typically os.Getenv).
@@ -57,6 +60,18 @@ func Load(getenv func(string) string) (Config, error) {
 	if err := c.LogLevel.UnmarshalText([]byte(orDefault(getenv("LOG_LEVEL"), "info"))); err != nil {
 		errs = append(errs, fmt.Errorf("LOG_LEVEL: %w", err))
 	}
+
+	rps, err := strconv.ParseFloat(orDefault(getenv("RATE_LIMIT_RPS"), "50"), 64)
+	if err != nil || rps <= 0 {
+		errs = append(errs, errors.New("RATE_LIMIT_RPS must be a positive number"))
+	}
+	c.RateLimitRPS = rps
+
+	burst, err := strconv.Atoi(orDefault(getenv("RATE_LIMIT_BURST"), "100"))
+	if err != nil || burst <= 0 {
+		errs = append(errs, errors.New("RATE_LIMIT_BURST must be a positive integer"))
+	}
+	c.RateLimitBurst = burst
 	return c, errors.Join(errs...)
 }
 

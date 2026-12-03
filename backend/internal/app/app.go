@@ -12,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/has-bii/row-ferry/backend/internal/platform/config"
+	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/middleware"
 	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/response"
 )
 
@@ -33,6 +34,7 @@ func New(cfg config.Config, logger *slog.Logger) *App {
 		AllowCredentials: true,
 		MaxAge:           12 * time.Hour,
 	}))
+	r.Use(middleware.RateLimiter(cfg.RateLimitRPS, cfg.RateLimitBurst))
 	api := r.Group("/api")
 	api.GET("/health", func(c *gin.Context) {
 		response.OK(c, gin.H{"status": "ok"})
