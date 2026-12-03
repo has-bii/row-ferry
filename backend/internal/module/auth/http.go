@@ -28,12 +28,13 @@ type Handlers struct {
 	svc          *Service
 	logger       *slog.Logger
 	secureCookie bool
+	limiter      *signInLimiter
 }
 
 // NewHandlers builds the handlers. secureCookie sets the Secure attribute on
 // the session cookie and is false only in dev.
 func NewHandlers(svc *Service, logger *slog.Logger, secureCookie bool) *Handlers {
-	return &Handlers{svc: svc, logger: logger, secureCookie: secureCookie}
+	return &Handlers{svc: svc, logger: logger, secureCookie: secureCookie, limiter: newSignInLimiter(svc.now)}
 }
 
 // Mount registers the routes on the /api/v1 groups.
@@ -61,8 +62,14 @@ func (h *Handlers) signIn(c *gin.Context) {
 		httpapi.WriteError(c, http.StatusBadRequest, "invalid_json", "request body must be a JSON object")
 		return
 	}
+	ip := c.RemoteIP()
+	if h.limiter.blocked(req.Email, ip) {
+		httpapi.WriteError(c, http.StatusTooManyRequests, "too_many_attempts", "too many failed sign-in attempts, try again later")
+		return
+	}
 	sess, err := h.svc.SignIn(c.Request.Context(), req.Email, req.Password)
 	if errors.Is(err, ErrInvalidCredentials) {
+		h.limiter.fail(req.Email, ip)
 		httpapi.WriteError(c, http.StatusUnauthorized, "invalid_credentials", ErrInvalidCredentials.Error())
 		return
 	}
@@ -70,6 +77,7 @@ func (h *Handlers) signIn(c *gin.Context) {
 		h.internalError(c, "sign in", err)
 		return
 	}
+	h.limiter.reset(req.Email, ip)
 	h.setCookie(c, sess.Token, int(SessionLifetime.Seconds()))
 	c.Status(http.StatusNoContent)
 }
