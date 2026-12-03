@@ -128,6 +128,23 @@ func TestChangePasswordRejectsWrongCurrentPassword(t *testing.T) {
 	f.signIn(t, "correct-horse")
 }
 
+func TestChangePasswordVerifiesAgainstRowLockedInTransaction(t *testing.T) {
+	f := newFixture(t)
+	current := f.signIn(t, "correct-horse")
+	rotated, err := password.Hash("rotated-elsewhere")
+	if err != nil {
+		t.Fatal(err)
+	}
+	inTx := &fakeUsers{byID: map[int64]user.User{1: {ID: 1, Email: "ann@example.com", PasswordHash: rotated, Role: user.RoleAdmin}}}
+	sessions := &fakeSessions{users: inTx, byHash: map[string]session.Session{}}
+	svc := auth.NewService(f.users, sessions, &fakeTx{users: inTx, sessions: sessions}, func() time.Time { return f.now })
+
+	err = svc.ChangePassword(ctx, 1, current, "correct-horse", "battery-staple")
+	if !errors.Is(err, auth.ErrWrongCurrentPassword) {
+		t.Fatalf("err = %v, want ErrWrongCurrentPassword", err)
+	}
+}
+
 func TestUpdateDisplayNameTrims(t *testing.T) {
 	f := newFixture(t)
 	u, err := f.svc.UpdateDisplayName(ctx, 1, "  Annie ")

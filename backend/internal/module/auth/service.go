@@ -126,25 +126,25 @@ func (s *Service) UpdateDisplayName(ctx context.Context, userID int64, displayNa
 // sessions except the one behind keepToken. Errors are *user.ValidationError
 // or ErrWrongCurrentPassword for bad input.
 func (s *Service) ChangePassword(ctx context.Context, userID int64, keepToken, current, next string) error {
-	u, err := s.users.GetByID(ctx, userID)
-	if err != nil {
-		return fmt.Errorf("load user: %w", err)
-	}
-	ok, err := password.Verify(u.PasswordHash, current)
-	if err != nil {
-		return fmt.Errorf("verify password: %w", err)
-	}
-	if !ok {
-		return ErrWrongCurrentPassword
-	}
-	if err := user.ValidatePassword(next); err != nil {
-		return err
-	}
-	newHash, err := password.Hash(next)
-	if err != nil {
-		return fmt.Errorf("hash password: %w", err)
-	}
 	return s.tx.InTx(ctx, func(r user.Repos) error {
+		u, err := r.Users().GetByIDForUpdate(ctx, userID)
+		if err != nil {
+			return fmt.Errorf("load user: %w", err)
+		}
+		ok, err := password.Verify(u.PasswordHash, current)
+		if err != nil {
+			return fmt.Errorf("verify password: %w", err)
+		}
+		if !ok {
+			return ErrWrongCurrentPassword
+		}
+		if err := user.ValidatePassword(next); err != nil {
+			return err
+		}
+		newHash, err := password.Hash(next)
+		if err != nil {
+			return fmt.Errorf("hash password: %w", err)
+		}
 		if err := r.Users().SetPasswordHash(ctx, userID, newHash, s.now()); err != nil {
 			return fmt.Errorf("update password: %w", err)
 		}

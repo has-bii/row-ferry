@@ -22,6 +22,10 @@ func (f *fakeUsers) GetByID(_ context.Context, id int64) (user.User, error) {
 	return u, nil
 }
 
+func (f *fakeUsers) GetByIDForUpdate(ctx context.Context, id int64) (user.User, error) {
+	return f.GetByID(ctx, id)
+}
+
 func (f *fakeUsers) GetByEmail(_ context.Context, email string) (user.User, error) {
 	for _, u := range f.byID {
 		if strings.EqualFold(u.Email, email) {

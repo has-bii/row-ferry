@@ -11,7 +11,10 @@ import (
 	"github.com/has-bii/row-ferry/backend/internal/platform/database"
 )
 
-const pgUniqueViolation = "23505"
+const (
+	pgUniqueViolation     = "23505"
+	emailUniqueConstraint = "users_email_lower_key"
+)
 
 type postgresRepository struct {
 	db database.DB
@@ -127,7 +130,7 @@ func one(row pgx.Row) (User, error) {
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		return User{}, ErrNotFound
-	case errors.As(err, &pgErr) && pgErr.Code == pgUniqueViolation:
+	case errors.As(err, &pgErr) && pgErr.Code == pgUniqueViolation && pgErr.ConstraintName == emailUniqueConstraint:
 		return User{}, ErrDuplicateEmail
 	case err != nil:
 		return User{}, err
