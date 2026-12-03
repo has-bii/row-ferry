@@ -64,3 +64,11 @@ func TestAccessLogSkipsGivenPaths(t *testing.T) {
 		t.Error("/api/healthz: not logged")
 	}
 }
+
+func TestAccessLogStillLogsFailuresOnSkippedPaths(t *testing.T) {
+	for _, status := range []int{http.StatusMethodNotAllowed, http.StatusTooManyRequests, http.StatusInternalServerError} {
+		if buf := serveAccessLog(t, "/api/health", status); buf.Len() == 0 {
+			t.Errorf("status %d: not logged", status)
+		}
+	}
+}

@@ -10,8 +10,8 @@ import (
 )
 
 // AccessLog logs one line per request after it completes: Info below 400,
-// Warn for 4xx, Error for 5xx. Requests to skipPaths, with or without a
-// trailing slash, are not logged.
+// Warn for 4xx, Error for 5xx. Successful requests to skipPaths, with or
+// without a trailing slash, are not logged; failures on them still are.
 func AccessLog(logger *slog.Logger, skipPaths ...string) gin.HandlerFunc {
 	skip := make(map[string]bool, len(skipPaths))
 	for _, p := range skipPaths {
@@ -20,10 +20,10 @@ func AccessLog(logger *slog.Logger, skipPaths ...string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		start := time.Now()
 		c.Next()
-		if skip[strings.TrimSuffix(c.Request.URL.Path, "/")] {
+		status := c.Writer.Status()
+		if status < http.StatusBadRequest && skip[strings.TrimSuffix(c.Request.URL.Path, "/")] {
 			return
 		}
-		status := c.Writer.Status()
 		logger.LogAttrs(c.Request.Context(), levelFor(status), "request",
 			slog.String("method", c.Request.Method),
 			slog.String("path", c.Request.URL.Path),
