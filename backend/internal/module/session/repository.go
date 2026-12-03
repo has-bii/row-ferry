@@ -6,54 +6,66 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/has-bii/row-ferry/backend/internal/platform/database"
-	"github.com/has-bii/row-ferry/backend/internal/platform/database/dbgen"
 )
 
 type postgresRepository struct {
-	q *dbgen.Queries
+	db database.DB
 }
 
 // NewPostgresRepository returns a Repository that runs on db, which may be a
 // pool or a transaction.
 func NewPostgresRepository(db database.DB) Repository {
-	return &postgresRepository{q: dbgen.New(db)}
+	return &postgresRepository{db: db}
 }
+
+const createSQL = `
+INSERT INTO sessions (id_hash, user_id, created_at, expires_at)
+VALUES ($1, $2, $3, $4)`
 
 func (r *postgresRepository) Create(ctx context.Context, s Session) error {
-	return r.q.CreateSession(ctx, dbgen.CreateSessionParams{
-		IDHash:    s.IDHash,
-		UserID:    s.UserID,
-		CreatedAt: timestamptz(s.CreatedAt),
-		ExpiresAt: timestamptz(s.ExpiresAt),
-	})
+	_, err := r.db.Exec(ctx, createSQL, s.IDHash, s.UserID, s.CreatedAt, s.ExpiresAt)
+	return err
 }
 
+const activeUserIDSQL = `
+SELECT u.id
+FROM sessions s
+JOIN users u ON u.id = s.user_id
+WHERE s.id_hash = $1
+  AND s.expires_at > $2
+  AND u.disabled_at IS NULL`
+
 func (r *postgresRepository) ActiveUserID(ctx context.Context, idHash []byte, now time.Time) (int64, error) {
-	row, err := r.q.GetSessionUser(ctx, dbgen.GetSessionUserParams{IDHash: idHash, Now: timestamptz(now)})
+	var userID int64
+	err := r.db.QueryRow(ctx, activeUserIDSQL, idHash, now).Scan(&userID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, ErrNoSession
 	}
 	if err != nil {
 		return 0, err
 	}
-	return row.ID, nil
+	return userID, nil
 }
+
+const deleteSQL = `DELETE FROM sessions WHERE id_hash = $1`
 
 func (r *postgresRepository) Delete(ctx context.Context, idHash []byte) error {
-	return r.q.DeleteSession(ctx, idHash)
+	_, err := r.db.Exec(ctx, deleteSQL, idHash)
+	return err
 }
+
+const deleteForUserSQL = `DELETE FROM sessions WHERE user_id = $1`
 
 func (r *postgresRepository) DeleteForUser(ctx context.Context, userID int64) error {
-	return r.q.DeleteUserSessions(ctx, userID)
+	_, err := r.db.Exec(ctx, deleteForUserSQL, userID)
+	return err
 }
+
+const deleteOthersForUserSQL = `DELETE FROM sessions WHERE user_id = $1 AND id_hash <> $2`
 
 func (r *postgresRepository) DeleteOthersForUser(ctx context.Context, userID int64, keepIDHash []byte) error {
-	return r.q.DeleteOtherSessions(ctx, dbgen.DeleteOtherSessionsParams{UserID: userID, KeepIDHash: keepIDHash})
-}
-
-func timestamptz(t time.Time) pgtype.Timestamptz {
-	return pgtype.Timestamptz{Time: t, Valid: true}
+	_, err := r.db.Exec(ctx, deleteOthersForUserSQL, userID, keepIDHash)
+	return err
 }
