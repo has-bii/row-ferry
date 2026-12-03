@@ -20,7 +20,7 @@ func (s *Service) AuthenticateSession(ctx context.Context, token string) (httpap
 	if err != nil {
 		return httpapi.Principal{}, err
 	}
-	return httpapi.Principal{UserID: u.ID, Role: string(u.Role), SessionToken: token}, nil
+	return httpapi.Principal{UserID: u.ID, IsAdmin: u.Role == RoleAdmin, SessionToken: token}, nil
 }
 
 // Handlers serves the auth module's HTTP API.
