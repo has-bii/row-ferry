@@ -18,6 +18,7 @@ type Config struct {
 	SeedPassword  string
 	ListenAddr    string
 	LogLevel      slog.Level
+	Dev           bool
 }
 
 // Load reads and validates configuration using getenv (typically os.Getenv).
@@ -28,6 +29,7 @@ func Load(getenv func(string) string) (Config, error) {
 		SeedEmail:    getenv("SEED_USER_EMAIL"),
 		SeedPassword: getenv("SEED_USER_PASSWORD"),
 		ListenAddr:   orDefault(getenv("LISTEN_ADDR"), "127.0.0.1:8080"),
+		Dev:          getenv("APP_ENV") == "dev",
 	}
 	if c.DatabaseURL == "" {
 		errs = append(errs, errors.New("DATABASE_URL is required"))

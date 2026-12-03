@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -33,12 +34,12 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-func newTestApp(t *testing.T) *App {
+func newTestApp(t *testing.T, opts ...Option) *App {
 	t.Helper()
 	t.Setenv("DATABASE_URL", testutil.FreshDatabase(t, pg))
 	t.Setenv("ENCRYPTION_KEY", base64.StdEncoding.EncodeToString(make([]byte, 32)))
 	t.Setenv("LISTEN_ADDR", "127.0.0.1:0")
-	a, err := FromEnv(context.Background(), os.Getenv, io.Discard)
+	a, err := FromEnv(context.Background(), os.Getenv, io.Discard, opts...)
 	if err != nil {
 		t.Fatalf("FromEnv: %v", err)
 	}
@@ -108,15 +109,31 @@ func TestMigrationsApplyOnFreshDatabase(t *testing.T) {
 }
 
 func dbFreeRouter() *gin.Engine {
-	return httpapi.NewRouter(slog.New(slog.NewJSONHandler(io.Discard, nil)), nil)
+	return httpapi.NewRouter(slog.New(slog.NewJSONHandler(io.Discard, nil)), nil, nil)
 }
 
 func TestUnknownRouteIsUniform404(t *testing.T) {
-	assertError(t, do(dbFreeRouter(), "/api/v1/nope"), http.StatusNotFound, "not_found")
+	assertError(t, do(dbFreeRouter(), "/api/nope"), http.StatusNotFound, "not_found")
 }
 
 func TestPanicIsUniform500(t *testing.T) {
 	r := dbFreeRouter()
 	r.GET("/boom", func(*gin.Context) { panic("kaboom") })
 	assertError(t, do(r, "/boom"), http.StatusInternalServerError, "internal_error")
+}
+
+func TestAppUsesInjectedClock(t *testing.T) {
+	fixed := time.Date(2030, 1, 2, 3, 4, 5, 0, time.UTC)
+	a := newTestApp(t, WithClock(func() time.Time { return fixed }))
+	if got := a.Clock(); !got.Equal(fixed) {
+		t.Errorf("Clock() = %v, want %v", got, fixed)
+	}
+}
+
+func TestAppDefaultsToRealClock(t *testing.T) {
+	before := time.Now()
+	got := newTestApp(t).Clock()
+	if got.Before(before) || got.After(time.Now()) {
+		t.Errorf("Clock() = %v, not within real time", got)
+	}
 }
