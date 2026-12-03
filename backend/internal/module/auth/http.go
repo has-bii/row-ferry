@@ -42,6 +42,57 @@ func (h *Handlers) Mount(g httpapi.Groups) {
 	g.Public.POST("/auth/sign-in", h.signIn)
 	g.Protected.POST("/auth/sign-out", h.signOut)
 	g.Protected.GET("/me", h.me)
+	g.Protected.PATCH("/me", h.updateMe)
+	g.Protected.PUT("/me/password", h.changePassword)
+}
+
+type updateMeRequest struct {
+	DisplayName string `json:"displayName"`
+}
+
+func (h *Handlers) updateMe(c *gin.Context) {
+	var req updateMeRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		httpapi.WriteError(c, http.StatusBadRequest, "invalid_json", "request body must be a JSON object")
+		return
+	}
+	u, err := h.svc.UpdateDisplayName(c.Request.Context(), httpapi.CurrentPrincipal(c).UserID, req.DisplayName)
+	var verr *ValidationError
+	if errors.As(err, &verr) {
+		httpapi.WriteError(c, http.StatusUnprocessableEntity, "validation_failed", verr.Message)
+		return
+	}
+	if err != nil {
+		h.internalError(c, "update me", err)
+		return
+	}
+	c.JSON(http.StatusOK, userResponse{ID: u.ID, Email: u.Email, DisplayName: u.DisplayName, Role: u.Role})
+}
+
+type changePasswordRequest struct {
+	CurrentPassword string `json:"currentPassword"`
+	NewPassword     string `json:"newPassword"`
+}
+
+func (h *Handlers) changePassword(c *gin.Context) {
+	var req changePasswordRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		httpapi.WriteError(c, http.StatusBadRequest, "invalid_json", "request body must be a JSON object")
+		return
+	}
+	p := httpapi.CurrentPrincipal(c)
+	err := h.svc.ChangePassword(c.Request.Context(), p.UserID, p.SessionToken, req.CurrentPassword, req.NewPassword)
+	var verr *ValidationError
+	switch {
+	case errors.Is(err, ErrWrongCurrentPassword):
+		httpapi.WriteError(c, http.StatusUnprocessableEntity, "wrong_current_password", err.Error())
+	case errors.As(err, &verr):
+		httpapi.WriteError(c, http.StatusUnprocessableEntity, "validation_failed", verr.Message)
+	case err != nil:
+		h.internalError(c, "change password", err)
+	default:
+		c.Status(http.StatusNoContent)
+	}
 }
 
 type signInRequest struct {
