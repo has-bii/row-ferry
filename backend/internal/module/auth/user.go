@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 
@@ -64,13 +65,32 @@ var ErrDuplicateEmail = errors.New("a user with this email already exists")
 
 // Service is the auth module's entry point, shared by HTTP handlers and the CLI.
 type Service struct {
+	db  DB
 	q   *dbgen.Queries
 	now func() time.Time
 }
 
+// DB is a connection pool that can also start transactions, such as *pgxpool.Pool.
+type DB interface {
+	dbgen.DBTX
+	Begin(ctx context.Context) (pgx.Tx, error)
+}
+
 // NewService builds a Service that reads the current time from now.
-func NewService(db dbgen.DBTX, now func() time.Time) *Service {
-	return &Service{q: dbgen.New(db), now: now}
+func NewService(db DB, now func() time.Time) *Service {
+	return &Service{db: db, q: dbgen.New(db), now: now}
+}
+
+func (s *Service) inTx(ctx context.Context, fn func(q *dbgen.Queries) error) error {
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := fn(s.q.WithTx(tx)); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
 
 // CreateUser validates u and stores it. Errors are *ValidationError or
