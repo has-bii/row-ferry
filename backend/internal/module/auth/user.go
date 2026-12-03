@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/has-bii/row-ferry/backend/internal/module/session"
 	"github.com/has-bii/row-ferry/backend/internal/platform/database/dbgen"
 )
 
@@ -66,9 +67,15 @@ var ErrDuplicateEmail = errors.New("a user with this email already exists")
 
 // Service is the auth module's entry point, shared by HTTP handlers and the CLI.
 type Service struct {
-	db  DB
-	q   *dbgen.Queries
-	now func() time.Time
+	db       DB
+	q        *dbgen.Queries
+	sessions session.Repository
+	now      func() time.Time
+}
+
+type txScope struct {
+	*dbgen.Queries
+	sessions session.Repository
 }
 
 // DB is a connection pool that can also start transactions, such as *pgxpool.Pool.
@@ -79,16 +86,16 @@ type DB interface {
 
 // NewService builds a Service that reads the current time from now.
 func NewService(db DB, now func() time.Time) *Service {
-	return &Service{db: db, q: dbgen.New(db), now: now}
+	return &Service{db: db, q: dbgen.New(db), sessions: session.NewPostgresRepository(db), now: now}
 }
 
-func (s *Service) inTx(ctx context.Context, fn func(q *dbgen.Queries) error) error {
+func (s *Service) inTx(ctx context.Context, fn func(q *txScope) error) error {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	if err := fn(s.q.WithTx(tx)); err != nil {
+	if err := fn(&txScope{Queries: s.q.WithTx(tx), sessions: session.NewPostgresRepository(tx)}); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)

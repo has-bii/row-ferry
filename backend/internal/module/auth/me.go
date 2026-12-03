@@ -49,11 +49,11 @@ func (s *Service) ChangePassword(ctx context.Context, userID int64, keepToken, c
 	if err != nil {
 		return fmt.Errorf("hash password: %w", err)
 	}
-	return s.inTx(ctx, func(q *dbgen.Queries) error {
+	return s.inTx(ctx, func(q *txScope) error {
 		if err := q.UpdateUserPasswordHash(ctx, dbgen.UpdateUserPasswordHashParams{PasswordHash: newHash, Now: timestamptz(s.now()), ID: userID}); err != nil {
 			return fmt.Errorf("update password: %w", err)
 		}
-		if err := q.DeleteOtherSessions(ctx, dbgen.DeleteOtherSessionsParams{UserID: userID, KeepIDHash: hashToken(keepToken)}); err != nil {
+		if err := q.sessions.DeleteOthersForUser(ctx, userID, hashToken(keepToken)); err != nil {
 			return fmt.Errorf("revoke other sessions: %w", err)
 		}
 		return nil

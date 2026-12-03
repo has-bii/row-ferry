@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/has-bii/row-ferry/backend/internal/platform/database/dbgen"
+	"github.com/has-bii/row-ferry/backend/internal/module/session"
 )
 
 // SessionLifetime is fixed from sign-in; sessions are never renewed.
@@ -23,9 +23,8 @@ const SessionLifetime = 24 * time.Hour
 // disabled User alike, so callers cannot tell them apart.
 var ErrInvalidCredentials = errors.New("invalid email or password")
 
-// ErrNoSession is returned for a missing, unknown, expired or revoked session,
-// or one whose User is disabled.
-var ErrNoSession = errors.New("no valid session")
+// ErrNoSession is session.ErrNoSession.
+var ErrNoSession = session.ErrNoSession
 
 // Session is a signed-in User. Token is the opaque secret given to the client.
 type Session struct {
@@ -59,11 +58,11 @@ func (s *Service) SignIn(ctx context.Context, email, plain string) (Session, err
 	token := base64.RawURLEncoding.EncodeToString(raw)
 	now := s.now()
 	expires := now.Add(SessionLifetime)
-	if err := s.q.CreateSession(ctx, dbgen.CreateSessionParams{
+	if err := s.sessions.Create(ctx, session.Session{
 		IDHash:    hashToken(token),
 		UserID:    row.ID,
-		CreatedAt: timestamptz(now),
-		ExpiresAt: timestamptz(expires),
+		CreatedAt: now,
+		ExpiresAt: expires,
 	}); err != nil {
 		return Session{}, fmt.Errorf("create session: %w", err)
 	}
@@ -75,19 +74,26 @@ func (s *Service) Authenticate(ctx context.Context, token string) (User, error) 
 	if token == "" {
 		return User{}, ErrNoSession
 	}
-	row, err := s.q.GetSessionUser(ctx, dbgen.GetSessionUserParams{IDHash: hashToken(token), Now: timestamptz(s.now())})
-	if errors.Is(err, pgx.ErrNoRows) {
+	userID, err := s.sessions.ActiveUserID(ctx, hashToken(token), s.now())
+	if errors.Is(err, session.ErrNoSession) {
 		return User{}, ErrNoSession
 	}
 	if err != nil {
 		return User{}, fmt.Errorf("load session: %w", err)
+	}
+	row, err := s.q.GetUserByID(ctx, userID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return User{}, ErrNoSession
+	}
+	if err != nil {
+		return User{}, fmt.Errorf("load user: %w", err)
 	}
 	return toUser(row), nil
 }
 
 // SignOut revokes the session behind token.
 func (s *Service) SignOut(ctx context.Context, token string) error {
-	return s.q.DeleteSession(ctx, hashToken(token))
+	return s.sessions.Delete(ctx, hashToken(token))
 }
 
 func hashToken(token string) []byte {

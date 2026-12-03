@@ -53,7 +53,7 @@ func (s *Service) UpdateUser(ctx context.Context, id int64, c UserChanges) (User
 	var out dbgen.User
 	err := s.changeUser(ctx, id, func(dbgen.User) bool {
 		return c.Role != nil && *c.Role != RoleAdmin
-	}, func(q *dbgen.Queries, cur dbgen.User) (err error) {
+	}, func(q *txScope, cur dbgen.User) (err error) {
 		p := dbgen.UpdateUserProfileParams{ID: id, Email: cur.Email, DisplayName: cur.DisplayName, Role: cur.Role, Now: timestamptz(s.now())}
 		if c.Email != nil {
 			p.Email = *c.Email
@@ -90,7 +90,7 @@ func (s *Service) EnableUser(ctx context.Context, id int64) (User, error) {
 
 func (s *Service) setDisabled(ctx context.Context, id int64, at pgtype.Timestamptz) (User, error) {
 	var out dbgen.User
-	err := s.changeUser(ctx, id, func(dbgen.User) bool { return at.Valid }, func(q *dbgen.Queries, cur dbgen.User) (err error) {
+	err := s.changeUser(ctx, id, func(dbgen.User) bool { return at.Valid }, func(q *txScope, cur dbgen.User) (err error) {
 		if cur.DisabledAt.Valid && at.Valid {
 			at = cur.DisabledAt
 		}
@@ -98,7 +98,7 @@ func (s *Service) setDisabled(ctx context.Context, id int64, at pgtype.Timestamp
 		if err != nil || !at.Valid {
 			return err
 		}
-		return q.DeleteUserSessions(ctx, id)
+		return q.sessions.DeleteForUser(ctx, id)
 	})
 	if err != nil {
 		return User{}, err
@@ -116,11 +116,11 @@ func (s *Service) SetUserPassword(ctx context.Context, id int64, plain string) e
 	if err != nil {
 		return fmt.Errorf("hash password: %w", err)
 	}
-	return s.changeUser(ctx, id, func(dbgen.User) bool { return false }, func(q *dbgen.Queries, _ dbgen.User) error {
+	return s.changeUser(ctx, id, func(dbgen.User) bool { return false }, func(q *txScope, _ dbgen.User) error {
 		if err := q.UpdateUserPasswordHash(ctx, dbgen.UpdateUserPasswordHashParams{PasswordHash: hash, Now: timestamptz(s.now()), ID: id}); err != nil {
 			return err
 		}
-		return q.DeleteUserSessions(ctx, id)
+		return q.sessions.DeleteForUser(ctx, id)
 	})
 }
 
@@ -129,8 +129,8 @@ func (s *Service) SetUserPassword(ctx context.Context, id int64, plain string) e
 // Admins, the change is refused if no other active Admin remains. Every
 // active Admin row is locked first, so concurrent changes serialise on the
 // check.
-func (s *Service) changeUser(ctx context.Context, id int64, removesAdmin func(dbgen.User) bool, apply func(*dbgen.Queries, dbgen.User) error) error {
-	return s.inTx(ctx, func(q *dbgen.Queries) error {
+func (s *Service) changeUser(ctx context.Context, id int64, removesAdmin func(dbgen.User) bool, apply func(*txScope, dbgen.User) error) error {
+	return s.inTx(ctx, func(q *txScope) error {
 		admins, err := q.LockActiveAdminIDs(ctx)
 		if err != nil {
 			return fmt.Errorf("lock admins: %w", err)
