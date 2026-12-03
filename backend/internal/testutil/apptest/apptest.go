@@ -54,30 +54,35 @@ func Request(h http.Handler, method, path, body string, cookie *http.Cookie) *ht
 	if cookie != nil {
 		req.AddCookie(cookie)
 	}
+	return serve(h, req)
+}
+
+func signInRequest(email, password string) *http.Request {
+	body, _ := json.Marshal(map[string]string{"email": email, "password": password})
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/sign-in", strings.NewReader(string(body)))
+	req.Header.Set("Content-Type", "application/json")
+	return req
+}
+
+func serve(h http.Handler, req *http.Request) *httptest.ResponseRecorder {
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	return rec
 }
 
 func SignInFrom(h http.Handler, ip, email, password string) *httptest.ResponseRecorder {
-	body, _ := json.Marshal(map[string]string{"email": email, "password": password})
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/sign-in", strings.NewReader(string(body)))
-	req.Header.Set("Content-Type", "application/json")
+	req := signInRequest(email, password)
 	req.RemoteAddr = ip + ":40000"
-	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, req)
-	return rec
+	return serve(h, req)
 }
 
 func SignInStatus(h http.Handler, email, password string) int {
-	body, _ := json.Marshal(map[string]string{"email": email, "password": password})
-	return Request(h, http.MethodPost, "/api/v1/auth/sign-in", string(body), nil).Code
+	return serve(h, signInRequest(email, password)).Code
 }
 
 func SignIn(t *testing.T, h http.Handler, email, password string) *http.Cookie {
 	t.Helper()
-	body, _ := json.Marshal(map[string]string{"email": email, "password": password})
-	rec := Request(h, http.MethodPost, "/api/v1/auth/sign-in", string(body), nil)
+	rec := serve(h, signInRequest(email, password))
 	if rec.Code != http.StatusNoContent {
 		t.Fatalf("sign-in status = %d, body %s", rec.Code, rec.Body)
 	}

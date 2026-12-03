@@ -19,3 +19,5 @@ Repositories get integration tests only. Don't write repository unit tests with 
 HTTP tests go in the module that owns the route. Tests for cross-cutting behaviour (health, migrations, the CLI, middleware that applies to every route) stay in `internal/app`.
 
 Shared HTTP helpers (building the app, signing in, making requests, checking error bodies) are in `internal/testutil/apptest`.
+
+Tests inside `package app` can't import `apptest`, because `apptest` imports `app`. That is why `app/app_test.go` has its own small `assertError`. Don't try to merge the two.
