@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/has-bii/row-ferry/backend/internal/httpapi"
+	"github.com/has-bii/row-ferry/backend/internal/module/auth"
 	"github.com/has-bii/row-ferry/backend/internal/platform/config"
 	"github.com/has-bii/row-ferry/backend/internal/platform/database"
 	"github.com/has-bii/row-ferry/backend/internal/platform/logging"
@@ -58,10 +59,14 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger, opts ...Op
 		pool.Close()
 		return nil, err
 	}
-	a := &App{Config: cfg, Logger: logger, DB: pool, Router: httpapi.NewRouter(logger, pool), Clock: time.Now}
+	a := &App{Config: cfg, Logger: logger, DB: pool, Clock: time.Now}
 	for _, opt := range opts {
 		opt(a)
 	}
+	authSvc := auth.NewService(pool, a.Clock)
+	a.Router = httpapi.NewRouter(logger, pool, authSvc,
+		auth.NewHandlers(authSvc, logger, !cfg.Dev).Mount,
+	)
 	return a, nil
 }
 

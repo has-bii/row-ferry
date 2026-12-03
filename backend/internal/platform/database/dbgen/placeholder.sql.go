@@ -13,7 +13,6 @@ const ping = `-- name: Ping :one
 SELECT 1::int AS ok
 `
 
-// Placeholder so sqlc has a query to compile; replace once real queries exist.
 func (q *Queries) Ping(ctx context.Context) (int32, error) {
 	row := q.db.QueryRow(ctx, ping)
 	var ok int32
