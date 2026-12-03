@@ -113,7 +113,7 @@ func dbFreeRouter() *gin.Engine {
 }
 
 func TestUnknownRouteIsUniform404(t *testing.T) {
-	assertError(t, do(dbFreeRouter(), "/api/v1/nope"), http.StatusNotFound, "not_found")
+	assertError(t, do(dbFreeRouter(), "/api/nope"), http.StatusNotFound, "not_found")
 }
 
 func TestPanicIsUniform500(t *testing.T) {

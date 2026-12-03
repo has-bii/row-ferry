@@ -5,6 +5,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -39,7 +40,8 @@ type Mount func(Groups)
 
 // NewRouter builds the router with logging, recovery, 404 handling, the
 // health endpoint and /api/v1. State-changing /api/v1 requests must be JSON;
-// Protected routes resolve the session cookie through sessions.
+// Protected routes and unknown /api/v1 paths resolve the session cookie
+// through sessions.
 func NewRouter(logger *slog.Logger, db Pinger, sessions Authenticator, mounts ...Mount) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
@@ -47,7 +49,14 @@ func NewRouter(logger *slog.Logger, db Pinger, sessions Authenticator, mounts ..
 		logger.Error("panic recovered", "error", err, "path", c.Request.URL.Path)
 		WriteError(c, http.StatusInternalServerError, "internal_error", "internal server error")
 	}))
+	session := requireSession(logger, sessions)
 	r.NoRoute(func(c *gin.Context) {
+		if strings.HasPrefix(c.Request.URL.Path, "/api/v1/") {
+			session(c)
+			return
+		}
+		c.Next()
+	}, func(c *gin.Context) {
 		WriteError(c, http.StatusNotFound, "not_found", "route not found")
 	})
 
@@ -62,7 +71,7 @@ func NewRouter(logger *slog.Logger, db Pinger, sessions Authenticator, mounts ..
 		c.JSON(http.StatusOK, gin.H{"status": "ok"})
 	})
 	v1 := r.Group("/api/v1", requireJSON())
-	g := Groups{Public: v1, Protected: v1.Group("", requireSession(logger, sessions))}
+	g := Groups{Public: v1, Protected: v1.Group("", session)}
 	for _, m := range mounts {
 		m(g)
 	}

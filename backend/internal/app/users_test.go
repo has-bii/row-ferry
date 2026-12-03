@@ -120,9 +120,38 @@ func TestMemberIsForbiddenFromUserAdmin(t *testing.T) {
 
 func TestNoSignupEndpoint(t *testing.T) {
 	a := newTestApp(t)
+	admin := signInAdmin(t, a.Router)
 	for _, path := range []string{"/api/v1/auth/sign-up", "/api/v1/auth/signup", "/api/v1/signup"} {
-		if rec := request(a.Router, http.MethodPost, path, newUserJSON("x@example.com", "cobol rules", "admin"), nil); rec.Code != http.StatusNotFound {
+		if rec := request(a.Router, http.MethodPost, path, newUserJSON("x@example.com", "cobol rules", "admin"), admin); rec.Code != http.StatusNotFound {
 			t.Errorf("POST %s status = %d, want 404", path, rec.Code)
 		}
 	}
+}
+
+func TestValidationErrorsShareOneCodeWithField(t *testing.T) {
+	a := newTestApp(t)
+	admin := signInAdmin(t, a.Router)
+	grace := createMember(t, a.Router, admin, "grace@example.com", "cobol rules")
+	for _, r := range []struct{ method, path, body, field string }{
+		{http.MethodPost, "/api/v1/users", newUserJSON("not-an-email", "cobol rules", "member"), "email"},
+		{http.MethodPatch, userPath(grace.ID, ""), `{"role":"owner"}`, "role"},
+		{http.MethodPut, userPath(grace.ID, "/password"), `{"password":"short"}`, "password"},
+		{http.MethodPatch, "/api/v1/me", `{"displayName":" "}`, "displayName"},
+	} {
+		rec := request(a.Router, r.method, r.path, r.body, admin)
+		assertError(t, rec, http.StatusUnprocessableEntity, "validation_failed")
+		var body struct {
+			Error struct{ Field string }
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || body.Error.Field != r.field {
+			t.Errorf("%s %s field = %q, want %q", r.method, r.path, body.Error.Field, r.field)
+		}
+	}
+}
+
+func TestUnknownAPIPathNeedsSession(t *testing.T) {
+	a := newTestApp(t)
+	assertError(t, request(a.Router, http.MethodGet, "/api/v1/nope", "", nil), http.StatusUnauthorized, "unauthenticated")
+	admin := signInAdmin(t, a.Router)
+	assertError(t, request(a.Router, http.MethodGet, "/api/v1/nope", "", admin), http.StatusNotFound, "not_found")
 }
