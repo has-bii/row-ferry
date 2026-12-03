@@ -24,7 +24,8 @@ type App struct {
 func New(cfg config.Config, logger *slog.Logger) *App {
 	r := gin.New()
 	r.Use(gin.Recovery())
-	r.GET("/api/health", func(c *gin.Context) {
+	api := r.Group("/api")
+	api.GET("/health", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"status": "ok"})
 	})
 	return &App{Config: cfg, Logger: logger, Router: r}
