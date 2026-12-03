@@ -109,7 +109,7 @@ func TestMigrationsApplyOnFreshDatabase(t *testing.T) {
 }
 
 func dbFreeRouter() *gin.Engine {
-	return httpapi.NewRouter(slog.New(slog.NewJSONHandler(io.Discard, nil)), nil)
+	return httpapi.NewRouter(slog.New(slog.NewJSONHandler(io.Discard, nil)), nil, nil)
 }
 
 func TestUnknownRouteIsUniform404(t *testing.T) {

@@ -21,9 +21,20 @@ type Pinger interface {
 
 const healthPingTimeout = 2 * time.Second
 
-// NewRouter builds the router with logging, recovery, 404 handling,
-// the health endpoint and the empty /api/v1 group.
-func NewRouter(logger *slog.Logger, db Pinger) *gin.Engine {
+// Groups are the /api/v1 route groups a module mounts its handlers on.
+// Every Protected route requires a session; Public routes do not.
+type Groups struct {
+	Public    *gin.RouterGroup
+	Protected *gin.RouterGroup
+}
+
+// Mount registers a module's handlers.
+type Mount func(Groups)
+
+// NewRouter builds the router with logging, recovery, 404 handling, the
+// health endpoint and /api/v1. State-changing /api/v1 requests must be JSON;
+// Protected routes resolve the session cookie through sessions.
+func NewRouter(logger *slog.Logger, db Pinger, sessions Authenticator, mounts ...Mount) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
 	r.Use(requestLogger(logger), gin.CustomRecovery(func(c *gin.Context, err any) {
@@ -44,7 +55,11 @@ func NewRouter(logger *slog.Logger, db Pinger) *gin.Engine {
 		}
 		c.JSON(http.StatusOK, gin.H{"status": "ok"})
 	})
-	r.Group("/api/v1")
+	v1 := r.Group("/api/v1", requireJSON())
+	g := Groups{Public: v1, Protected: v1.Group("", requireSession(logger, sessions))}
+	for _, m := range mounts {
+		m(g)
+	}
 	return r
 }
 
