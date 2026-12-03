@@ -28,7 +28,7 @@ func newSignInLimiter(now func() time.Time) *signInLimiter {
 }
 
 func limiterKey(email, ip string) string {
-	return strings.ToLower(email) + "|" + ip
+	return strings.ToLower(strings.TrimSpace(email)) + "|" + ip
 }
 
 func (l *signInLimiter) blocked(email, ip string) bool {

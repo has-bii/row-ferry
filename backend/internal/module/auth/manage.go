@@ -38,9 +38,9 @@ func (s *Service) UpdateUser(ctx context.Context, id int64, c UserChanges) (User
 		c.Email = &trimmed
 	}
 	if c.DisplayName != nil {
-		trimmed := strings.TrimSpace(*c.DisplayName)
-		if trimmed == "" {
-			return User{}, &ValidationError{Field: "displayName", Message: "display name is required"}
+		trimmed, err := validateDisplayName(*c.DisplayName)
+		if err != nil {
+			return User{}, err
 		}
 		c.DisplayName = &trimmed
 	}
@@ -221,10 +221,8 @@ func userIDParam(c *gin.Context) (int64, bool) {
 }
 
 func (h *Handlers) writeUserResult(c *gin.Context, op string, u User, err error) {
-	var verr *ValidationError
 	switch {
-	case errors.As(err, &verr):
-		httpapi.WriteError(c, http.StatusUnprocessableEntity, "invalid_"+verr.Field, verr.Message)
+	case writeValidationError(c, err):
 	case errors.Is(err, ErrUserNotFound):
 		httpapi.WriteError(c, http.StatusNotFound, "user_not_found", ErrUserNotFound.Error())
 	case errors.Is(err, ErrDuplicateEmail):

@@ -20,7 +20,7 @@ var ErrUnauthenticated = errors.New("unauthenticated")
 // Principal is the signed-in User a Protected request acts as.
 type Principal struct {
 	UserID       int64
-	Role         string
+	IsAdmin      bool
 	SessionToken string
 }
 
