@@ -30,7 +30,7 @@ func New(cfg config.Config, logger *slog.Logger) *App {
 	r := gin.New()
 	r.Use(middleware.RequestID())
 	r.Use(middleware.AccessLog(logger, "/api"+healthPath))
-	r.Use(gin.Recovery())
+	r.Use(middleware.Recovery(logger))
 	r.Use(cors.New(cors.Config{
 		AllowOrigins:     []string{cfg.FrontendOrigin},
 		AllowMethods:     []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
