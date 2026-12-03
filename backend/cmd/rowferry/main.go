@@ -4,6 +4,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"os"
 	"os/signal"
 	"syscall"
@@ -29,5 +30,6 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("invalid configuration: %w", err)
 	}
 	logger := logging.New(os.Stdout, cfg.LogLevel)
+	slog.SetDefault(logger)
 	return app.New(cfg, logger).Run(ctx)
 }

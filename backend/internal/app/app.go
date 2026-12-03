@@ -12,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/has-bii/row-ferry/backend/internal/platform/config"
+	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/response"
 )
 
 const shutdownTimeout = 10 * time.Second
@@ -34,7 +35,7 @@ func New(cfg config.Config, logger *slog.Logger) *App {
 	}))
 	api := r.Group("/api")
 	api.GET("/health", func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{"status": "ok"})
+		response.OK(c, gin.H{"status": "ok"})
 	})
 	return &App{Config: cfg, Logger: logger, Router: r}
 }
