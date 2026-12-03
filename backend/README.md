@@ -23,12 +23,10 @@ The app itself runs natively; compose runs only PostgreSQL. `make db-down` stops
 | `make run` | Run the API (run `make migrate` first) |
 | `make test` | Run all tests |
 | `make migrate` | Apply pending migrations with the goose CLI |
-| `make sqlc` | Generate type-safe queries with sqlc |
-| `make generate` | Alias for `make sqlc` |
 
-## Migrations and queries
+## Migrations
 
-Migrations are goose SQL files in `internal/platform/database/migrations/`, applied with `make migrate`. The binary never migrates the database itself, so run `make migrate` before `make run` or `rowferry user create`. sqlc (`sqlc.yaml`, pgx/v5 driver) reads them as the schema and generates code from queries in `internal/platform/database/queries/`.
+Migrations are goose SQL files in `internal/platform/database/migrations/`, applied with `make migrate`. The binary never migrates the database itself, so run `make migrate` before `make run` or `rowferry user create`.
 
 ## Tests
 

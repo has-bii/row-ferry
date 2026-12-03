@@ -15,7 +15,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/has-bii/row-ferry/backend/internal/httpapi"
 	"github.com/has-bii/row-ferry/backend/internal/testutil"
 )
 
@@ -109,7 +108,7 @@ func TestMigrationsApplyOnFreshDatabase(t *testing.T) {
 }
 
 func dbFreeRouter() *gin.Engine {
-	return httpapi.NewRouter(slog.New(slog.NewJSONHandler(io.Discard, nil)), nil, nil)
+	return newRouter(slog.New(slog.NewJSONHandler(io.Discard, nil)), nil, nil)
 }
 
 func TestUnknownRouteIsUniform404(t *testing.T) {

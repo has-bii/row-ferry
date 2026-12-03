@@ -1,5 +1,6 @@
-// Package httpapi holds RowFerry's Gin router, handlers and middleware.
-package httpapi
+// Package httpx holds RowFerry's Gin router, route groups, uniform error
+// writers and the Principal a Protected request acts as.
+package httpx
 
 import (
 	"context"
@@ -38,21 +39,24 @@ type Groups struct {
 // Mount registers a module's handlers.
 type Mount func(Groups)
 
-// NewRouter builds the router with logging, recovery, 404 handling, the
-// health endpoint and /api/v1. State-changing /api/v1 requests must be JSON;
-// Protected routes and unknown /api/v1 paths resolve the session cookie
-// through sessions.
-func NewRouter(logger *slog.Logger, db Pinger, sessions Authenticator, mounts ...Mount) *gin.Engine {
+// Middleware is the cross-cutting middleware NewRouter installs. Global runs
+// on every request, V1 on every /api/v1 route, and Session on Protected
+// routes and unknown /api/v1 paths.
+type Middleware struct {
+	Global  []gin.HandlerFunc
+	V1      []gin.HandlerFunc
+	Session gin.HandlerFunc
+}
+
+// NewRouter builds the router with mw, 404 handling, the health endpoint and
+// /api/v1.
+func NewRouter(logger *slog.Logger, db Pinger, mw Middleware, mounts ...Mount) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
-	r.Use(requestLogger(logger), gin.CustomRecovery(func(c *gin.Context, err any) {
-		logger.Error("panic recovered", "error", err, "path", c.Request.URL.Path)
-		WriteError(c, http.StatusInternalServerError, "internal_error", "internal server error")
-	}))
-	session := requireSession(logger, sessions)
+	r.Use(mw.Global...)
 	r.NoRoute(func(c *gin.Context) {
 		if strings.HasPrefix(c.Request.URL.Path, "/api/v1/") {
-			session(c)
+			mw.Session(c)
 			return
 		}
 		c.Next()
@@ -70,23 +74,10 @@ func NewRouter(logger *slog.Logger, db Pinger, sessions Authenticator, mounts ..
 		}
 		c.JSON(http.StatusOK, gin.H{"status": "ok"})
 	})
-	v1 := r.Group("/api/v1", requireJSON())
-	g := Groups{Public: v1, Protected: v1.Group("", session)}
+	v1 := r.Group("/api/v1", mw.V1...)
+	g := Groups{Public: v1, Protected: v1.Group("", mw.Session)}
 	for _, m := range mounts {
 		m(g)
 	}
 	return r
-}
-
-func requestLogger(logger *slog.Logger) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		start := time.Now()
-		c.Next()
-		logger.Info("request",
-			"method", c.Request.Method,
-			"path", c.Request.URL.Path,
-			"status", c.Writer.Status(),
-			"duration", time.Since(start),
-		)
-	}
 }

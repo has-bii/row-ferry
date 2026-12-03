@@ -13,7 +13,7 @@ import (
 
 	"golang.org/x/term"
 
-	"github.com/has-bii/row-ferry/backend/internal/module/auth"
+	"github.com/has-bii/row-ferry/backend/internal/module/user"
 	"github.com/has-bii/row-ferry/backend/internal/platform/config"
 	"github.com/has-bii/row-ferry/backend/internal/platform/database"
 )
@@ -53,7 +53,7 @@ func userCreate(ctx context.Context, args []string, getenv func(string) string, 
 	if fs.NArg() > 0 {
 		return fmt.Errorf("unexpected arguments %q\n%s", fs.Args(), usage)
 	}
-	role, err := auth.ParseRole(*roleFlag)
+	role, err := user.ParseRole(*roleFlag)
 	if err != nil {
 		return err
 	}
@@ -72,7 +72,7 @@ func userCreate(ctx context.Context, args []string, getenv func(string) string, 
 	}
 	defer pool.Close()
 
-	u, err := auth.NewService(pool, time.Now).CreateUser(ctx, auth.NewUser{
+	u, err := user.NewService(user.NewPostgresRepository(pool), user.NewPostgresTxRunner(pool), time.Now).Create(ctx, user.NewUser{
 		Email: *email, DisplayName: *name, Password: password, Role: role,
 	})
 	if err != nil {

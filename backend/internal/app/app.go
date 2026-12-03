@@ -13,10 +13,13 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/has-bii/row-ferry/backend/internal/httpapi"
 	"github.com/has-bii/row-ferry/backend/internal/module/auth"
+	"github.com/has-bii/row-ferry/backend/internal/module/session"
+	"github.com/has-bii/row-ferry/backend/internal/module/user"
 	"github.com/has-bii/row-ferry/backend/internal/platform/config"
 	"github.com/has-bii/row-ferry/backend/internal/platform/database"
+	"github.com/has-bii/row-ferry/backend/internal/platform/httpx"
+	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/middleware"
 	"github.com/has-bii/row-ferry/backend/internal/platform/logging"
 )
 
@@ -59,11 +62,20 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger, opts ...Op
 	for _, opt := range opts {
 		opt(a)
 	}
-	authSvc := auth.NewService(pool, a.Clock)
-	a.Router = httpapi.NewRouter(logger, pool, authSvc,
+	authSvc := auth.NewService(user.NewPostgresRepository(pool), session.NewPostgresRepository(pool), user.NewPostgresTxRunner(pool), a.Clock)
+	a.Router = newRouter(logger, pool, authSvc,
 		auth.NewHandlers(authSvc, logger, !cfg.Dev).Mount,
+		user.NewHandler(user.NewService(user.NewPostgresRepository(pool), user.NewPostgresTxRunner(pool), a.Clock), logger).Mount,
 	)
 	return a, nil
+}
+
+func newRouter(logger *slog.Logger, db httpx.Pinger, sessions httpx.Authenticator, mounts ...httpx.Mount) *gin.Engine {
+	return httpx.NewRouter(logger, db, httpx.Middleware{
+		Global:  []gin.HandlerFunc{middleware.RequestLogger(logger), middleware.Recovery(logger)},
+		V1:      []gin.HandlerFunc{middleware.RequireJSON()},
+		Session: middleware.Session(logger, sessions),
+	}, mounts...)
 }
 
 // Close releases the database pool.
