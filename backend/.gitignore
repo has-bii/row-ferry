@@ -1,19 +1,15 @@
-# Environment
 .env
 .env.*
 !.env.example
 
-# Build output
 /bin/
 /tmp/
 *.exe
 *.test
 
-# Coverage
 *.out
 coverage.*
 
-# Editor / OS
 .idea/
 .vscode/
 .DS_Store

@@ -15,7 +15,6 @@ func WriteError(c *gin.Context, status int, code, message string) {
 	c.AbortWithStatusJSON(status, gin.H{"error": gin.H{"code": code, "message": message}})
 }
 
-// Pinger reports whether a dependency is reachable.
 type Pinger interface {
 	Ping(ctx context.Context) error
 }

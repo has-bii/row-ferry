@@ -33,8 +33,6 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-// newTestApp builds the app the way the binary does: from env via FromEnv,
-// against a fresh, unmigrated database.
 func newTestApp(t *testing.T) *App {
 	t.Helper()
 	t.Setenv("DATABASE_URL", testutil.FreshDatabase(t, pg))
@@ -109,7 +107,6 @@ func TestMigrationsApplyOnFreshDatabase(t *testing.T) {
 	}
 }
 
-// Routing behaviour needs no database.
 func dbFreeRouter() *gin.Engine {
 	return httpapi.NewRouter(slog.New(slog.NewJSONHandler(io.Discard, nil)), nil)
 }

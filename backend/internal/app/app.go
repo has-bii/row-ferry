@@ -21,7 +21,6 @@ import (
 
 const shutdownTimeout = 10 * time.Second
 
-// App is the assembled application.
 type App struct {
 	Config config.Config
 	Logger *slog.Logger

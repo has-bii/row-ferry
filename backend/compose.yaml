@@ -1,4 +1,3 @@
-# Backing services only. Run the app natively (see README).
 services:
   postgres:
     image: postgres:19-alpine
