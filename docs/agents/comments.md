@@ -6,8 +6,8 @@ Code carries its own meaning through names, types, tests, and structure. A comme
 
 - **External why**: a fact about something we cannot change: a third-party API quirk, a Postgres or driver behaviour, a protocol or spec requirement, a browser bug. Link the source when one exists.
 - **Doc comments** on exported Go identifiers and exported TS APIs, when they state a contract (units, ownership, error cases) the signature does not.
-- **Required directives**: `//go:embed`, `//go:build`, `//go:generate`, `// +build`, sqlc query annotations (`-- name:`), goose markers (`-- +goose`), license headers.
-- **Generated files**: leave them alone (sqlc output, `routeTree.gen.ts`, anything headed `Code generated ... DO NOT EDIT`).
+- **Required directives**: `//go:embed`, `//go:build`, `//go:generate`, `// +build`, goose markers (`-- +goose`), license headers.
+- **Generated files**: leave them alone (`routeTree.gen.ts`, anything headed `Code generated ... DO NOT EDIT`).
 
 ## Kill
 
