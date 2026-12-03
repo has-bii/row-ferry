@@ -11,3 +11,9 @@ When triaging, use the default role-to-label mapping in `docs/agents/triage-labe
 ### Domain docs
 
 RowFerry is single-context. Before exploring the codebase, see `docs/agents/domain.md`.
+
+## Code rules
+
+### Comments
+
+Before writing or keeping any code comment or lint suppression, follow `docs/agents/comments.md`. To audit a diff, the user runs `/no-comments`.
