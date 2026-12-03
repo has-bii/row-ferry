@@ -30,7 +30,7 @@ func Load(getenv func(string) string) (Config, error) {
 		Dev:            getenv("APP_ENV") == "dev",
 		FrontendOrigin: getenv("FRONTEND_ORIGIN"),
 	}
-	if err := validateOrigin(c.FrontendOrigin); err != nil {
+	if err := validateFrontendOrigin(c.FrontendOrigin); err != nil {
 		errs = append(errs, err)
 	}
 	if c.DatabaseURL == "" {
@@ -60,13 +60,13 @@ func Load(getenv func(string) string) (Config, error) {
 	return c, errors.Join(errs...)
 }
 
-func validateOrigin(origin string) error {
+func validateFrontendOrigin(origin string) error {
 	if origin == "" {
 		return errors.New("FRONTEND_ORIGIN is required")
 	}
 	u, err := url.Parse(origin)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" ||
-		u.Path != "" || u.RawQuery != "" || u.Fragment != "" || u.User != nil {
+		origin != u.Scheme+"://"+u.Host {
 		return fmt.Errorf("FRONTEND_ORIGIN %q must be a bare origin like https://app.example.com", origin)
 	}
 	return nil
