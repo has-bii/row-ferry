@@ -1,4 +1,3 @@
-// Package app assembles RowFerry.
 package app
 
 import (
