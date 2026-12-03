@@ -10,6 +10,11 @@ import (
 	"github.com/has-bii/row-ferry/backend/internal/module/user"
 )
 
+var (
+	ctx = context.Background()
+	now = time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+)
+
 type fakeUsers struct {
 	byID   map[int64]user.User
 	nextID int64

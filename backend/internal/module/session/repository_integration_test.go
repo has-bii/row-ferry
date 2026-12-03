@@ -1,10 +1,10 @@
+//go:build integration
+
 package session_test
 
 import (
 	"context"
 	"errors"
-	"fmt"
-	"os"
 	"testing"
 	"time"
 
@@ -14,20 +14,6 @@ import (
 	"github.com/has-bii/row-ferry/backend/internal/platform/database"
 	"github.com/has-bii/row-ferry/backend/internal/testutil"
 )
-
-var pg *testutil.Postgres
-
-func TestMain(m *testing.M) {
-	var err error
-	pg, err = testutil.StartPostgres(context.Background())
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
-	code := m.Run()
-	pg.Terminate()
-	os.Exit(code)
-}
 
 var now = time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
 

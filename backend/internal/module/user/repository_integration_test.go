@@ -1,38 +1,19 @@
+//go:build integration
+
 package user_test
 
 import (
-	"context"
 	"errors"
-	"fmt"
-	"os"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/has-bii/row-ferry/backend/internal/module/session"
 	"github.com/has-bii/row-ferry/backend/internal/module/user"
 	"github.com/has-bii/row-ferry/backend/internal/platform/database"
 	"github.com/has-bii/row-ferry/backend/internal/testutil"
-)
-
-var pg *testutil.Postgres
-
-func TestMain(m *testing.M) {
-	var err error
-	pg, err = testutil.StartPostgres(context.Background())
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
-	code := m.Run()
-	pg.Terminate()
-	os.Exit(code)
-}
-
-var (
-	ctx = context.Background()
-	now = time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
 )
 
 func openRepo(t *testing.T) (user.Repository, *pgxpool.Pool) {
@@ -67,6 +48,19 @@ func TestCreateRejectsDuplicateEmailIgnoringCase(t *testing.T) {
 	mustCreate(t, repo, "a@example.com", user.RoleMember)
 	_, err := repo.Create(ctx, user.User{Email: "A@Example.com", DisplayName: "N", PasswordHash: "h", Role: user.RoleMember}, now)
 	if !errors.Is(err, user.ErrDuplicateEmail) {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestCreateDoesNotMapOtherUniqueViolationsToDuplicateEmail(t *testing.T) {
+	repo, pool := openRepo(t)
+	mustCreate(t, repo, "a@example.com", user.RoleMember)
+	if _, err := pool.Exec(ctx, "ALTER TABLE users ALTER COLUMN id RESTART WITH 1"); err != nil {
+		t.Fatal(err)
+	}
+	_, err := repo.Create(ctx, user.User{Email: "b@example.com", DisplayName: "N", PasswordHash: "h", Role: user.RoleMember}, now)
+	var pgErr *pgconn.PgError
+	if errors.Is(err, user.ErrDuplicateEmail) || !errors.As(err, &pgErr) || pgErr.ConstraintName != "users_pkey" {
 		t.Fatalf("err = %v", err)
 	}
 }

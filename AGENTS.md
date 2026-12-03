@@ -17,3 +17,7 @@ RowFerry is single-context. Before exploring the codebase, see `docs/agents/doma
 ### Comments
 
 Before writing or keeping any code comment or lint suppression, follow `docs/agents/comments.md`. To audit a diff, the user runs `/no-comments`.
+
+### Tests
+
+Before adding or moving a backend test, follow `docs/agents/testing.md`.
