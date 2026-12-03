@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -34,7 +35,7 @@ type Session struct {
 
 // SignIn checks the credentials and starts a new session.
 func (s *Service) SignIn(ctx context.Context, email, password string) (Session, error) {
-	row, err := s.q.GetUserByEmail(ctx, email)
+	row, err := s.q.GetUserByEmail(ctx, strings.TrimSpace(email))
 	if errors.Is(err, pgx.ErrNoRows) {
 		_, _ = verifyPassword(dummyHash, password)
 		return Session{}, ErrInvalidCredentials

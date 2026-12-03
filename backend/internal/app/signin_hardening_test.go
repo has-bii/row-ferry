@@ -72,3 +72,18 @@ func TestSignInThrottleIsPerEmailAndIP(t *testing.T) {
 		t.Errorf("other IP status = %d, want 204", rec.Code)
 	}
 }
+
+func TestSignInTrimsEmail(t *testing.T) {
+	a := newTestApp(t)
+	mustCreateUser(t, "ada@example.com", "member", "password1")
+	if rec := signInFrom(a.Router, "10.0.0.1", "  Ada@example.com ", "password1"); rec.Code != http.StatusNoContent {
+		t.Fatalf("padded email sign-in status = %d, body %s", rec.Code, rec.Body)
+	}
+}
+
+func TestPaddedEmailsShareThrottle(t *testing.T) {
+	a := newTestApp(t)
+	mustCreateUser(t, "ada@example.com", "member", "password1")
+	failSignIns(t, a.Router, "10.0.0.1", " ada@example.com", 5)
+	assertError(t, signInFrom(a.Router, "10.0.0.1", "ada@example.com  ", "password1"), http.StatusTooManyRequests, "too_many_attempts")
+}
