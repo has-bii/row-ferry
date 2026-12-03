@@ -55,7 +55,12 @@ func TestAccessLogLevelFollowsStatus(t *testing.T) {
 }
 
 func TestAccessLogSkipsGivenPaths(t *testing.T) {
-	if buf := serveAccessLog(t, "/api/health", http.StatusOK); buf.Len() != 0 {
-		t.Fatalf("logged skipped path: %s", buf)
+	for _, path := range []string{"/api/health", "/api/health/"} {
+		if buf := serveAccessLog(t, path, http.StatusOK); buf.Len() != 0 {
+			t.Errorf("%s: logged skipped path: %s", path, buf)
+		}
+	}
+	if buf := serveAccessLog(t, "/api/healthz", http.StatusOK); buf.Len() == 0 {
+		t.Error("/api/healthz: not logged")
 	}
 }

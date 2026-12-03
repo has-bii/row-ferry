@@ -3,22 +3,24 @@ package middleware
 import (
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
 )
 
 // AccessLog logs one line per request after it completes: Info below 400,
-// Warn for 4xx, Error for 5xx. Requests to skipPaths are not logged.
+// Warn for 4xx, Error for 5xx. Requests to skipPaths, with or without a
+// trailing slash, are not logged.
 func AccessLog(logger *slog.Logger, skipPaths ...string) gin.HandlerFunc {
 	skip := make(map[string]bool, len(skipPaths))
 	for _, p := range skipPaths {
-		skip[p] = true
+		skip[strings.TrimSuffix(p, "/")] = true
 	}
 	return func(c *gin.Context) {
 		start := time.Now()
 		c.Next()
-		if skip[c.Request.URL.Path] {
+		if skip[strings.TrimSuffix(c.Request.URL.Path, "/")] {
 			return
 		}
 		status := c.Writer.Status()
