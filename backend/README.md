@@ -24,6 +24,7 @@ The app itself runs natively; compose runs only PostgreSQL. `make db-down` stops
 | `make test` | Run all tests |
 | `make migrate` | Apply pending migrations with the goose CLI |
 | `make sqlc` | Generate type-safe queries with sqlc |
+| `make generate` | Alias for `make sqlc` |
 
 ## Migrations and queries
 
