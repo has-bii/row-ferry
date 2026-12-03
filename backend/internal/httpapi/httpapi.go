@@ -15,6 +15,12 @@ func WriteError(c *gin.Context, status int, code, message string) {
 	c.AbortWithStatusJSON(status, gin.H{"error": gin.H{"code": code, "message": message}})
 }
 
+// WriteValidationError writes a 422 uniform error body with code
+// "validation_failed" and the offending input field.
+func WriteValidationError(c *gin.Context, field, message string) {
+	c.AbortWithStatusJSON(http.StatusUnprocessableEntity, gin.H{"error": gin.H{"code": "validation_failed", "message": message, "field": field}})
+}
+
 type Pinger interface {
 	Ping(ctx context.Context) error
 }

@@ -75,10 +75,8 @@ func (h *Handlers) createUser(c *gin.Context) {
 		return
 	}
 	u, err := h.svc.CreateUser(c.Request.Context(), NewUser{Email: req.Email, DisplayName: req.DisplayName, Password: req.Password, Role: Role(req.Role)})
-	var verr *ValidationError
 	switch {
-	case errors.As(err, &verr):
-		httpapi.WriteError(c, http.StatusUnprocessableEntity, "invalid_"+verr.Field, verr.Message)
+	case writeValidationError(c, err):
 	case errors.Is(err, ErrDuplicateEmail):
 		httpapi.WriteError(c, http.StatusConflict, "duplicate_email", ErrDuplicateEmail.Error())
 	case err != nil:

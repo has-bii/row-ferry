@@ -58,9 +58,7 @@ func (h *Handlers) updateMe(c *gin.Context) {
 		return
 	}
 	u, err := h.svc.UpdateDisplayName(c.Request.Context(), httpapi.CurrentPrincipal(c).UserID, req.DisplayName)
-	var verr *ValidationError
-	if errors.As(err, &verr) {
-		httpapi.WriteError(c, http.StatusUnprocessableEntity, "validation_failed", verr.Message)
+	if writeValidationError(c, err) {
 		return
 	}
 	if err != nil {
@@ -83,12 +81,10 @@ func (h *Handlers) changePassword(c *gin.Context) {
 	}
 	p := httpapi.CurrentPrincipal(c)
 	err := h.svc.ChangePassword(c.Request.Context(), p.UserID, p.SessionToken, req.CurrentPassword, req.NewPassword)
-	var verr *ValidationError
 	switch {
 	case errors.Is(err, ErrWrongCurrentPassword):
 		httpapi.WriteError(c, http.StatusUnprocessableEntity, "wrong_current_password", err.Error())
-	case errors.As(err, &verr):
-		httpapi.WriteError(c, http.StatusUnprocessableEntity, "validation_failed", verr.Message)
+	case writeValidationError(c, err):
 	case err != nil:
 		h.internalError(c, "change password", err)
 	default:
@@ -162,6 +158,15 @@ func (h *Handlers) setCookie(c *gin.Context, value string, maxAge int) {
 		Secure:   h.secureCookie,
 		SameSite: http.SameSiteLaxMode,
 	})
+}
+
+func writeValidationError(c *gin.Context, err error) bool {
+	var verr *ValidationError
+	if !errors.As(err, &verr) {
+		return false
+	}
+	httpapi.WriteValidationError(c, verr.Field, verr.Message)
+	return true
 }
 
 func (h *Handlers) internalError(c *gin.Context, op string, err error) {
