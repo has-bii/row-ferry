@@ -34,7 +34,9 @@ type errorBody struct {
 	Details any    `json:"details,omitempty"`
 }
 
-var internalError = apperr.Internal("internal_error", "Something went wrong", "An unexpected error occurred. Please try again.")
+// ErrInternal is the generic 500 shown for any failure whose detail must not
+// reach the client.
+var ErrInternal = apperr.Internal("internal_error", "Something went wrong", "An unexpected error occurred. Please try again.")
 
 // Error writes err as an error envelope. Errors that are not an
 // *apperr.Error are logged and reported as a generic 500.
@@ -42,7 +44,7 @@ func Error(c *gin.Context, err error) {
 	var ae *apperr.Error
 	if !errors.As(err, &ae) || ae == nil {
 		slog.ErrorContext(c.Request.Context(), "unhandled error", "err", err, "method", c.Request.Method, "path", c.Request.URL.Path)
-		ae = internalError
+		ae = ErrInternal
 	}
 	c.JSON(ae.Status, gin.H{"error": errorBody{
 		Status:  ae.Status,

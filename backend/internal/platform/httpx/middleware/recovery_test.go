@@ -3,10 +3,14 @@ package middleware
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -57,5 +61,90 @@ func TestRecoveryLogsPanicAndRespondsWithErrorEnvelope(t *testing.T) {
 	}
 	if accessRec["status"] != float64(500) || accessRec["request_id"] != id {
 		t.Fatalf("access record = %v", accessRec)
+	}
+}
+
+func newRecoveryRouter(buf *bytes.Buffer, h gin.HandlerFunc) *gin.Engine {
+	gin.SetMode(gin.TestMode)
+	logger := logging.New(buf, slog.LevelDebug)
+	r := gin.New()
+	r.Use(Recovery(logger))
+	r.GET("/boom", h)
+	return r
+}
+
+func logLines(buf *bytes.Buffer) []map[string]any {
+	var out []map[string]any
+	for _, l := range strings.Split(strings.TrimSpace(buf.String()), "\n") {
+		if l == "" {
+			continue
+		}
+		var m map[string]any
+		if err := json.Unmarshal([]byte(l), &m); err == nil {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+func TestRecoveryAfterResponseWrittenOnlyLogs(t *testing.T) {
+	var buf bytes.Buffer
+	r := newRecoveryRouter(&buf, func(c *gin.Context) {
+		c.String(http.StatusOK, "partial")
+		panic("late")
+	})
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/boom", nil))
+
+	if rec.Code != http.StatusOK || rec.Body.String() != "partial" {
+		t.Fatalf("status = %d body = %q", rec.Code, rec.Body)
+	}
+	lines := logLines(&buf)
+	if len(lines) != 1 || lines[0]["msg"] != "panic recovered" {
+		t.Fatalf("logs = %q", buf.String())
+	}
+}
+
+func TestRecoveryRepanicsErrAbortHandler(t *testing.T) {
+	var buf bytes.Buffer
+	r := newRecoveryRouter(&buf, func(c *gin.Context) { panic(http.ErrAbortHandler) })
+	rec := httptest.NewRecorder()
+	var got any
+	func() {
+		defer func() { got = recover() }()
+		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/boom", nil))
+	}()
+
+	if got != http.ErrAbortHandler {
+		t.Fatalf("recovered %v, want http.ErrAbortHandler", got)
+	}
+	if buf.Len() != 0 || rec.Body.Len() != 0 {
+		t.Fatalf("logs = %q body = %q", buf.String(), rec.Body)
+	}
+}
+
+func TestRecoveryBrokenConnectionLogsWithoutStackOrResponse(t *testing.T) {
+	for _, errno := range []syscall.Errno{syscall.EPIPE, syscall.ECONNRESET} {
+		t.Run(errno.Error(), func(t *testing.T) {
+			var buf bytes.Buffer
+			opErr := &net.OpError{Op: "write", Net: "tcp", Err: os.NewSyscallError("write", errno)}
+			if !errors.Is(opErr, errno) {
+				t.Fatal("bad fixture")
+			}
+			r := newRecoveryRouter(&buf, func(c *gin.Context) { panic(opErr) })
+			rec := httptest.NewRecorder()
+			r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/boom", nil))
+
+			if rec.Body.Len() != 0 || rec.Header().Get("Content-Type") != "" {
+				t.Fatalf("body = %q headers = %v", rec.Body, rec.Header())
+			}
+			lines := logLines(&buf)
+			if len(lines) != 1 {
+				t.Fatalf("logs = %q", buf.String())
+			}
+			if _, ok := lines[0]["stack"]; ok {
+				t.Fatalf("unexpected stack: %v", lines[0])
+			}
+		})
 	}
 }
