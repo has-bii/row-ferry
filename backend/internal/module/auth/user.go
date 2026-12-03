@@ -97,12 +97,12 @@ func (s *Service) inTx(ctx context.Context, fn func(q *dbgen.Queries) error) err
 // ErrDuplicateEmail for bad input.
 func (s *Service) CreateUser(ctx context.Context, u NewUser) (User, error) {
 	email := strings.TrimSpace(u.Email)
-	name := strings.TrimSpace(u.DisplayName)
 	if err := validateEmail(email); err != nil {
 		return User{}, err
 	}
-	if name == "" {
-		return User{}, &ValidationError{Field: "displayName", Message: "display name is required"}
+	name, err := validateDisplayName(u.DisplayName)
+	if err != nil {
+		return User{}, err
 	}
 	if _, err := ParseRole(string(u.Role)); err != nil {
 		return User{}, err
@@ -137,6 +137,14 @@ func validateEmail(email string) error {
 		return &ValidationError{Field: "email", Message: "email is invalid"}
 	}
 	return nil
+}
+
+func validateDisplayName(name string) (string, error) {
+	trimmed := strings.TrimSpace(name)
+	if trimmed == "" {
+		return "", &ValidationError{Field: "displayName", Message: "display name is required"}
+	}
+	return trimmed, nil
 }
 
 func validatePassword(p string) error {

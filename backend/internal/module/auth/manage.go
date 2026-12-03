@@ -38,9 +38,9 @@ func (s *Service) UpdateUser(ctx context.Context, id int64, c UserChanges) (User
 		c.Email = &trimmed
 	}
 	if c.DisplayName != nil {
-		trimmed := strings.TrimSpace(*c.DisplayName)
-		if trimmed == "" {
-			return User{}, &ValidationError{Field: "displayName", Message: "display name is required"}
+		trimmed, err := validateDisplayName(*c.DisplayName)
+		if err != nil {
+			return User{}, err
 		}
 		c.DisplayName = &trimmed
 	}
