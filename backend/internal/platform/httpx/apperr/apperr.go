@@ -42,6 +42,10 @@ func NotFound(code, title, message string) *Error {
 	return newError(http.StatusNotFound, code, title, message)
 }
 
+func MethodNotAllowed(code, title, message string) *Error {
+	return newError(http.StatusMethodNotAllowed, code, title, message)
+}
+
 func Conflict(code, title, message string) *Error {
 	return newError(http.StatusConflict, code, title, message)
 }

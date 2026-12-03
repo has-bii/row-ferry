@@ -11,6 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/has-bii/row-ferry/backend/internal/platform/config"
+	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/apperr"
 	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/middleware"
 	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/response"
 )
@@ -28,6 +29,7 @@ type App struct {
 
 func New(cfg config.Config, logger *slog.Logger) *App {
 	r := gin.New()
+	r.HandleMethodNotAllowed = true
 	r.Use(middleware.RequestID())
 	r.Use(middleware.AccessLog(logger, "/api"+healthPath))
 	r.Use(middleware.Recovery(logger))
@@ -43,6 +45,12 @@ func New(cfg config.Config, logger *slog.Logger) *App {
 	api := r.Group("/api")
 	api.GET(healthPath, func(c *gin.Context) {
 		response.OK(c, gin.H{"status": "ok"})
+	})
+	r.NoRoute(func(c *gin.Context) {
+		response.Error(c, apperr.NotFound("route_not_found", "Page not found", "The requested endpoint does not exist."))
+	})
+	r.NoMethod(func(c *gin.Context) {
+		response.Error(c, apperr.MethodNotAllowed("method_not_allowed", "Method not allowed", "This endpoint does not support that method."))
 	})
 	return &App{Config: cfg, Logger: logger, Router: r}
 }

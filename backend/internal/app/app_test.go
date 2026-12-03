@@ -95,3 +95,53 @@ func TestPreflightIsNotRateLimited(t *testing.T) {
 		t.Fatalf("status = %d, want 204", rec.Code)
 	}
 }
+
+func TestUnmatchedRequestsUseErrorEnvelope(t *testing.T) {
+	a := newApp(t, 100)
+	tests := []struct {
+		name       string
+		method     string
+		path       string
+		wantStatus int
+		wantAllow  string
+		wantBody   string
+	}{
+		{
+			"unknown api route",
+			http.MethodGet, "/api/nope",
+			404, "",
+			`{"error":{"status":404,"code":"route_not_found","title":"Page not found","message":"The requested endpoint does not exist."}}`,
+		},
+		{
+			"unknown non-api route",
+			http.MethodGet, "/favicon.ico",
+			404, "",
+			`{"error":{"status":404,"code":"route_not_found","title":"Page not found","message":"The requested endpoint does not exist."}}`,
+		},
+		{
+			"wrong method on known route",
+			http.MethodPost, "/api/health",
+			405, "GET",
+			`{"error":{"status":405,"code":"method_not_allowed","title":"Method not allowed","message":"This endpoint does not support that method."}}`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			a.Router.ServeHTTP(rec, httptest.NewRequest(tt.method, tt.path, nil))
+
+			if rec.Code != tt.wantStatus {
+				t.Fatalf("status = %d, want %d", rec.Code, tt.wantStatus)
+			}
+			if got := rec.Header().Get("Content-Type"); got != "application/json; charset=utf-8" {
+				t.Fatalf("Content-Type = %q", got)
+			}
+			if got := rec.Header().Get("Allow"); got != tt.wantAllow {
+				t.Fatalf("Allow = %q, want %q", got, tt.wantAllow)
+			}
+			if got := rec.Body.String(); got != tt.wantBody {
+				t.Fatalf("body = %s\nwant %s", got, tt.wantBody)
+			}
+		})
+	}
+}
