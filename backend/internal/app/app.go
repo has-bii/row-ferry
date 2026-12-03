@@ -15,7 +15,10 @@ import (
 	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/response"
 )
 
-const shutdownTimeout = 10 * time.Second
+const (
+	shutdownTimeout = 10 * time.Second
+	healthPath      = "/health"
+)
 
 type App struct {
 	Config config.Config
@@ -26,7 +29,7 @@ type App struct {
 func New(cfg config.Config, logger *slog.Logger) *App {
 	r := gin.New()
 	r.Use(middleware.RequestID())
-	r.Use(middleware.AccessLog(logger, "/api/health"))
+	r.Use(middleware.AccessLog(logger, "/api"+healthPath))
 	r.Use(gin.Recovery())
 	r.Use(cors.New(cors.Config{
 		AllowOrigins:     []string{cfg.FrontendOrigin},
@@ -38,7 +41,7 @@ func New(cfg config.Config, logger *slog.Logger) *App {
 	}))
 	r.Use(middleware.RateLimiter(cfg.RateLimitRPS, cfg.RateLimitBurst))
 	api := r.Group("/api")
-	api.GET("/health", func(c *gin.Context) {
+	api.GET(healthPath, func(c *gin.Context) {
 		response.OK(c, gin.H{"status": "ok"})
 	})
 	return &App{Config: cfg, Logger: logger, Router: r}

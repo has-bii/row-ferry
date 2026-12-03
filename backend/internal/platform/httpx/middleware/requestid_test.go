@@ -23,11 +23,11 @@ func serveRequestID(t *testing.T, incoming string) (header, inContext string) {
 	})
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	if incoming != "" {
-		req.Header.Set("X-Request-ID", incoming)
+		req.Header.Set(RequestIDHeader, incoming)
 	}
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, req)
-	return rec.Header().Get("X-Request-ID"), inContext
+	return rec.Header().Get(RequestIDHeader), inContext
 }
 
 func TestRequestIDGeneratesUUIDv7WhenAbsent(t *testing.T) {
@@ -67,7 +67,7 @@ func TestRequestIDIsSetOnAbortedResponses(t *testing.T) {
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
 
-	if rec.Code != http.StatusTooManyRequests || rec.Header().Get("X-Request-ID") == "" {
-		t.Fatalf("status = %d, X-Request-ID = %q", rec.Code, rec.Header().Get("X-Request-ID"))
+	if rec.Code != http.StatusTooManyRequests || rec.Header().Get(RequestIDHeader) == "" {
+		t.Fatalf("status = %d, X-Request-ID = %q", rec.Code, rec.Header().Get(RequestIDHeader))
 	}
 }

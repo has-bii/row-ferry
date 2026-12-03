@@ -21,7 +21,7 @@ func serveAccessLog(t *testing.T, path string, status int) *bytes.Buffer {
 	r.Use(RequestID(), AccessLog(logging.New(&buf, slog.LevelDebug), "/api/health"))
 	r.Any("/*path", func(c *gin.Context) { c.Status(status) })
 	req := httptest.NewRequest(http.MethodPost, path, nil)
-	req.Header.Set("X-Request-ID", "req-1")
+	req.Header.Set(RequestIDHeader, "req-1")
 	r.ServeHTTP(httptest.NewRecorder(), req)
 	return &buf
 }
