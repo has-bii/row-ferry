@@ -1,4 +1,3 @@
-// Package response writes RowFerry's JSON response envelopes.
 package response
 
 import (
