@@ -2,34 +2,55 @@ package app
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"testing"
-	"time"
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/has-bii/row-ferry/backend/internal/platform/config"
+	"github.com/has-bii/row-ferry/backend/internal/httpapi"
 	"github.com/has-bii/row-ferry/backend/internal/testutil"
 )
 
-func newTestApp(t *testing.T, dbURL string) *App {
-	t.Helper()
-	cfg := config.Config{ListenAddr: "127.0.0.1:0", Timezone: time.UTC, DatabaseURL: dbURL}
-	a, err := New(context.Background(), cfg, slog.New(slog.NewJSONHandler(io.Discard, nil)))
+// pg is shared by all tests in this package; nil when Docker is unavailable.
+var pg *testutil.Postgres
+
+func TestMain(m *testing.M) {
+	var err error
+	pg, err = testutil.StartPostgres(context.Background())
 	if err != nil {
-		t.Fatalf("New: %v", err)
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	code := m.Run()
+	pg.Terminate()
+	os.Exit(code)
+}
+
+// newTestApp builds the app the way the binary does: from env via FromEnv,
+// against a fresh, unmigrated database.
+func newTestApp(t *testing.T) *App {
+	t.Helper()
+	t.Setenv("DATABASE_URL", testutil.FreshDatabase(t, pg))
+	t.Setenv("ENCRYPTION_KEY", base64.StdEncoding.EncodeToString(make([]byte, 32)))
+	t.Setenv("LISTEN_ADDR", "127.0.0.1:0")
+	a, err := FromEnv(context.Background(), os.Getenv, io.Discard)
+	if err != nil {
+		t.Fatalf("FromEnv: %v", err)
 	}
 	t.Cleanup(a.Close)
 	return a
 }
 
-func do(a *App, path string) *httptest.ResponseRecorder {
+func do(h http.Handler, path string) *httptest.ResponseRecorder {
 	rec := httptest.NewRecorder()
-	a.Router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
 	return rec
 }
 
@@ -51,9 +72,16 @@ func assertError(t *testing.T, rec *httptest.ResponseRecorder, status int, code 
 	}
 }
 
+func TestFromEnvRejectsInvalidConfig(t *testing.T) {
+	t.Setenv("DATABASE_URL", "")
+	t.Setenv("ENCRYPTION_KEY", "")
+	if _, err := FromEnv(context.Background(), os.Getenv, io.Discard); err == nil {
+		t.Fatal("FromEnv succeeded with empty config")
+	}
+}
+
 func TestHealthOKWithReachableDatabase(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	rec := do(newTestApp(t, pg.URL), "/api/health")
+	rec := do(newTestApp(t).Router, "/api/health")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
 	}
@@ -63,29 +91,35 @@ func TestHealthOKWithReachableDatabase(t *testing.T) {
 }
 
 func TestHealth503WhenDatabaseUnavailable(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	a := newTestApp(t, pg.URL)
-	if err := pg.Container.Stop(context.Background(), nil); err != nil {
-		t.Fatalf("stop postgres: %v", err)
-	}
-	assertError(t, do(a, "/api/health"), http.StatusServiceUnavailable, "database_unavailable")
+	a := newTestApp(t)
+	a.DB.Close() // a closed pool fails every ping, deterministically
+	assertError(t, do(a.Router, "/api/health"), http.StatusServiceUnavailable, "database_unavailable")
 }
 
-// StartPostgres applies migrations to a fresh database; New applies them
-// again at startup, which must be a clean no-op.
 func TestMigrationsApplyOnFreshDatabase(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	newTestApp(t, pg.URL)
+	a := newTestApp(t)
+	var version int64
+	err := a.DB.QueryRow(context.Background(),
+		"SELECT max(version_id) FROM goose_db_version WHERE is_applied").Scan(&version)
+	if err != nil {
+		t.Fatalf("read goose_db_version: %v", err)
+	}
+	if version != 1 {
+		t.Errorf("goose version = %d, want 1", version)
+	}
+}
+
+// Routing behaviour needs no database.
+func dbFreeRouter() *gin.Engine {
+	return httpapi.NewRouter(slog.New(slog.NewJSONHandler(io.Discard, nil)), nil)
 }
 
 func TestUnknownRouteIsUniform404(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	assertError(t, do(newTestApp(t, pg.URL), "/api/v1/nope"), http.StatusNotFound, "not_found")
+	assertError(t, do(dbFreeRouter(), "/api/v1/nope"), http.StatusNotFound, "not_found")
 }
 
 func TestPanicIsUniform500(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	a := newTestApp(t, pg.URL)
-	a.Router.GET("/boom", func(*gin.Context) { panic("kaboom") })
-	assertError(t, do(a, "/boom"), http.StatusInternalServerError, "internal_error")
+	r := dbFreeRouter()
+	r.GET("/boom", func(*gin.Context) { panic("kaboom") })
+	assertError(t, do(r, "/boom"), http.StatusInternalServerError, "internal_error")
 }

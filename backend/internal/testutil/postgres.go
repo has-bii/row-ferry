@@ -3,29 +3,30 @@ package testutil
 
 import (
 	"context"
+	"fmt"
+	"net/url"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
 	"github.com/testcontainers/testcontainers-go/wait"
-
-	"github.com/has-bii/row-ferry/backend/internal/platform/database"
 )
 
-// Postgres is a throwaway PostgreSQL started for one test.
+// Postgres is a throwaway PostgreSQL server shared by a test package.
+// It applies no migrations; databases it hands out are empty.
 type Postgres struct {
 	URL       string
-	Container *postgres.PostgresContainer
+	terminate func()
 }
 
-// StartPostgres starts PostgreSQL via testcontainers and applies RowFerry's
-// migrations. The test is skipped when Docker is unavailable.
-func StartPostgres(t *testing.T) *Postgres {
-	t.Helper()
-	ctx := context.Background()
+// StartPostgres starts PostgreSQL via testcontainers, typically from
+// TestMain. It returns (nil, nil) when Docker is unavailable.
+func StartPostgres(ctx context.Context) (*Postgres, error) {
 	if !dockerAvailable() {
-		t.Skip("docker unavailable; skipping integration test")
+		return nil, nil
 	}
 	c, err := postgres.Run(ctx, "postgres:17-alpine",
 		postgres.WithDatabase("rowferry"),
@@ -35,17 +36,48 @@ func StartPostgres(t *testing.T) *Postgres {
 			WithOccurrence(2).WithStartupTimeout(60*time.Second)),
 	)
 	if err != nil {
-		t.Fatalf("start postgres: %v", err)
+		return nil, fmt.Errorf("start postgres: %w", err)
 	}
-	t.Cleanup(func() { _ = testcontainers.TerminateContainer(c) })
-	url, err := c.ConnectionString(ctx, "sslmode=disable")
+	u, err := c.ConnectionString(ctx, "sslmode=disable")
 	if err != nil {
-		t.Fatalf("connection string: %v", err)
+		_ = testcontainers.TerminateContainer(c)
+		return nil, fmt.Errorf("connection string: %w", err)
 	}
-	if err := database.Migrate(ctx, url); err != nil {
-		t.Fatalf("migrate: %v", err)
+	return &Postgres{URL: u, terminate: func() { _ = testcontainers.TerminateContainer(c) }}, nil
+}
+
+// Terminate stops the server. Safe on nil.
+func (p *Postgres) Terminate() {
+	if p != nil {
+		p.terminate()
 	}
-	return &Postgres{URL: url, Container: c}
+}
+
+var dbSeq atomic.Int64
+
+// FreshDatabase creates a new, empty, unmigrated database on p and returns
+// its URL. The test is skipped when p is nil (Docker unavailable).
+func FreshDatabase(t *testing.T, p *Postgres) string {
+	t.Helper()
+	if p == nil {
+		t.Skip("docker unavailable; skipping integration test")
+	}
+	ctx := context.Background()
+	name := fmt.Sprintf("test_%d_%d", time.Now().UnixNano(), dbSeq.Add(1))
+	conn, err := pgx.Connect(ctx, p.URL)
+	if err != nil {
+		t.Fatalf("connect: %v", err)
+	}
+	defer conn.Close(ctx)
+	if _, err := conn.Exec(ctx, "CREATE DATABASE "+name); err != nil {
+		t.Fatalf("create database: %v", err)
+	}
+	u, err := url.Parse(p.URL)
+	if err != nil {
+		t.Fatalf("parse url: %v", err)
+	}
+	u.Path = "/" + name
+	return u.String()
 }
 
 func dockerAvailable() (ok bool) {

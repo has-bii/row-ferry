@@ -13,6 +13,9 @@ A named grouping that owns a set of **Transfers**.
 **Connection**:
 The details and credentials RowFerry uses to reach one database. A Connection is either private to one **Project** or public to all Projects.
 
+**Connector**:
+The adapter RowFerry uses to read from and write to a **Connection**'s database. PostgreSQL is the first Connector.
+
 **Transfer**:
 A recurring configuration, owned by one **Project**, for moving records from a table in a source **Connection** to a table in a destination **Connection** using explicit **Column Mappings** and a **Write Mode**. A paused Transfer starts no scheduled **Runs**.
 

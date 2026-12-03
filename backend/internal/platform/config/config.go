@@ -33,6 +33,10 @@ func Load(getenv func(string) string) (Config, error) {
 		errs = append(errs, errors.New("DATABASE_URL is required"))
 	}
 
+	if (c.SeedEmail == "") != (c.SeedPassword == "") {
+		errs = append(errs, errors.New("SEED_USER_EMAIL and SEED_USER_PASSWORD must be set together"))
+	}
+
 	tz := orDefault(getenv("TIMEZONE"), "Asia/Jakarta")
 	loc, err := time.LoadLocation(tz)
 	if err != nil {

@@ -34,16 +34,20 @@ func TestDefaults(t *testing.T) {
 
 func TestFailsFast(t *testing.T) {
 	cases := map[string]map[string]string{
-		"DATABASE_URL":   {"DATABASE_URL": ""},
-		"TIMEZONE":       {"TIMEZONE": "Mars/Base"},
-		"ENCRYPTION_KEY": {"ENCRYPTION_KEY": base64.StdEncoding.EncodeToString(make([]byte, 16))},
-		"LOG_LEVEL":      {"LOG_LEVEL": "loud"},
+		"DATABASE_URL":           {"DATABASE_URL": ""},
+		"TIMEZONE":               {"TIMEZONE": "Mars/Base"},
+		"ENCRYPTION_KEY":         {"ENCRYPTION_KEY": base64.StdEncoding.EncodeToString(make([]byte, 16))},
+		"LOG_LEVEL":              {"LOG_LEVEL": "loud"},
+		"ENCRYPTION_KEY missing": {"ENCRYPTION_KEY": ""},
+		"SEED_USER_PASSWORD":     {"SEED_USER_EMAIL": "a@b.c"},
+		"SEED_USER_EMAIL":        {"SEED_USER_PASSWORD": "secret"},
 	}
 	for name, over := range cases {
 		t.Run(name, func(t *testing.T) {
 			_, err := Load(env(over))
-			if err == nil || !strings.Contains(err.Error(), name) {
-				t.Fatalf("err = %v, want error mentioning %s", err, name)
+			want := strings.Fields(name)[0]
+			if err == nil || !strings.Contains(err.Error(), want) {
+				t.Fatalf("err = %v, want error mentioning %s", err, want)
 			}
 		})
 	}

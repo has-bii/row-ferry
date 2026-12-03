@@ -34,9 +34,6 @@ func NewRouter(logger *slog.Logger, db Pinger) *gin.Engine {
 	r.NoRoute(func(c *gin.Context) {
 		WriteError(c, http.StatusNotFound, "not_found", "route not found")
 	})
-	r.NoMethod(func(c *gin.Context) {
-		WriteError(c, http.StatusMethodNotAllowed, "method_not_allowed", "method not allowed")
-	})
 
 	r.GET("/api/health", func(c *gin.Context) {
 		ctx, cancel := context.WithTimeout(c.Request.Context(), healthPingTimeout)

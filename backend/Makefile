@@ -1,6 +1,8 @@
 -include .env
 export
 
+SQLC_VERSION := v1.30.0
+
 .PHONY: run test migrate sqlc db-up db-down
 
 run:
@@ -13,7 +15,7 @@ migrate:
 	go run ./cmd/rowferry migrate
 
 sqlc:
-	go run github.com/sqlc-dev/sqlc/cmd/sqlc@latest generate
+	go run github.com/sqlc-dev/sqlc/cmd/sqlc@$(SQLC_VERSION) generate
 
 db-up:
 	docker compose up -d --wait

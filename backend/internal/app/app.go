@@ -4,6 +4,8 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"time"
@@ -14,6 +16,7 @@ import (
 	"github.com/has-bii/row-ferry/backend/internal/httpapi"
 	"github.com/has-bii/row-ferry/backend/internal/platform/config"
 	"github.com/has-bii/row-ferry/backend/internal/platform/database"
+	"github.com/has-bii/row-ferry/backend/internal/platform/logging"
 )
 
 const shutdownTimeout = 10 * time.Second
@@ -24,6 +27,16 @@ type App struct {
 	Logger *slog.Logger
 	DB     *pgxpool.Pool
 	Router *gin.Engine
+}
+
+// FromEnv is the constructor shared by the binary and tests: it loads config
+// via getenv, builds the JSON logger writing to logOut, then calls New.
+func FromEnv(ctx context.Context, getenv func(string) string, logOut io.Writer) (*App, error) {
+	cfg, err := config.Load(getenv)
+	if err != nil {
+		return nil, fmt.Errorf("invalid configuration: %w", err)
+	}
+	return New(ctx, cfg, logging.New(logOut, cfg.LogLevel))
 }
 
 // New assembles the application from validated config: it opens the
