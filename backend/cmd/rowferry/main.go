@@ -22,10 +22,9 @@ func main() {
 }
 
 func run(ctx context.Context) error {
-	a, err := app.FromEnv(ctx, os.Getenv, os.Stdout)
+	a, err := app.FromEnv(os.Getenv, os.Stdout)
 	if err != nil {
 		return fmt.Errorf("startup failed: %w", err)
 	}
-	defer a.Close()
 	return a.Run(ctx)
 }
