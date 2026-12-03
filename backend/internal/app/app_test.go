@@ -68,6 +68,9 @@ func TestRequestsBeyondRateLimitAreRejectedWithCORSHeaders(t *testing.T) {
 	if rec.Code != http.StatusTooManyRequests {
 		t.Fatalf("status = %d, want 429", rec.Code)
 	}
+	if got := rec.Header().Get("Content-Type"); got != "application/json; charset=utf-8" {
+		t.Fatalf("Content-Type = %q", got)
+	}
 	if got := rec.Header().Get("Retry-After"); got != "1" {
 		t.Fatalf("Retry-After = %q, want \"1\"", got)
 	}
@@ -88,7 +91,7 @@ func TestPreflightIsNotRateLimited(t *testing.T) {
 	rec := httptest.NewRecorder()
 	a.Router.ServeHTTP(rec, req)
 
-	if rec.Code == http.StatusTooManyRequests {
-		t.Fatal("preflight was rate limited")
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("status = %d, want 204", rec.Code)
 	}
 }
