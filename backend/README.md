@@ -23,6 +23,7 @@ The app itself runs natively; compose runs only PostgreSQL, matching the `DATABA
 | `make run` | Run the API (run `make migrate` first) |
 | `make test` | Run all tests |
 | `make migrate` | Apply pending migrations with the goose CLI |
+| `make seed` | Create the first Admin from the `SEED_USER_*` env vars (run `make migrate` first) |
 
 ## Migrations
 
