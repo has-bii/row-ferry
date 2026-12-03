@@ -4,11 +4,20 @@ RowFerry moves records between databases on a recurring schedule and can transfo
 
 ## Language
 
+**User**:
+A person who signs in to RowFerry. Every User can access every **Project**.
+
+**Project**:
+A named grouping that owns a set of **Transfers**.
+
+**Connection**:
+The details and credentials RowFerry uses to reach one database. A Connection is either private to one **Project** or public to all Projects.
+
 **Transfer**:
-A recurring configuration for moving records from one source table to one destination table using explicit **Column Mappings** and a **Write Mode**.
+A recurring configuration, owned by one **Project**, for moving records from a table in a source **Connection** to a table in a destination **Connection** using explicit **Column Mappings** and a **Write Mode**. A paused Transfer starts no scheduled **Runs**.
 
 **Run**:
-One execution of a **Transfer**.
+One execution of a **Transfer**. A Run is triggered by its schedule or by a **User**. A Run succeeds, fails, or is skipped when the Transfer's previous Run is still in progress. A Run either writes all of its records or none of them.
 
 **Column Mapping**:
 A pairing of a source column and a destination column, with an optional transformation of the source value.
