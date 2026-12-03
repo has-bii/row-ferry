@@ -97,6 +97,7 @@ func TestPreflightIsNotRateLimited(t *testing.T) {
 }
 
 func TestUnmatchedRequestsUseErrorEnvelope(t *testing.T) {
+	const notFoundBody = `{"error":{"status":404,"code":"route_not_found","title":"Page not found","message":"The requested endpoint does not exist."}}`
 	a := newApp(t, 100)
 	tests := []struct {
 		name       string
@@ -109,19 +110,19 @@ func TestUnmatchedRequestsUseErrorEnvelope(t *testing.T) {
 		{
 			"unknown api route",
 			http.MethodGet, "/api/nope",
-			404, "",
-			`{"error":{"status":404,"code":"route_not_found","title":"Page not found","message":"The requested endpoint does not exist."}}`,
+			http.StatusNotFound, "",
+			notFoundBody,
 		},
 		{
 			"unknown non-api route",
 			http.MethodGet, "/favicon.ico",
-			404, "",
-			`{"error":{"status":404,"code":"route_not_found","title":"Page not found","message":"The requested endpoint does not exist."}}`,
+			http.StatusNotFound, "",
+			notFoundBody,
 		},
 		{
 			"wrong method on known route",
 			http.MethodPost, "/api/health",
-			405, "GET",
+			http.StatusMethodNotAllowed, "GET",
 			`{"error":{"status":405,"code":"method_not_allowed","title":"Method not allowed","message":"This endpoint does not support that method."}}`,
 		},
 	}
