@@ -6,26 +6,32 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/url"
 	"time"
 )
 
 // Config is the validated application configuration.
 type Config struct {
-	DatabaseURL   string
-	Timezone      *time.Location
-	EncryptionKey []byte
-	ListenAddr    string
-	LogLevel      slog.Level
-	Dev           bool
+	DatabaseURL    string
+	Timezone       *time.Location
+	EncryptionKey  []byte
+	ListenAddr     string
+	LogLevel       slog.Level
+	Dev            bool
+	FrontendOrigin string
 }
 
 // Load reads and validates configuration using getenv (typically os.Getenv).
 func Load(getenv func(string) string) (Config, error) {
 	var errs []error
 	c := Config{
-		DatabaseURL: getenv("DATABASE_URL"),
-		ListenAddr:  orDefault(getenv("LISTEN_ADDR"), "127.0.0.1:8080"),
-		Dev:         getenv("APP_ENV") == "dev",
+		DatabaseURL:    getenv("DATABASE_URL"),
+		ListenAddr:     orDefault(getenv("LISTEN_ADDR"), "127.0.0.1:8080"),
+		Dev:            getenv("APP_ENV") == "dev",
+		FrontendOrigin: getenv("FRONTEND_ORIGIN"),
+	}
+	if err := validateOrigin(c.FrontendOrigin); err != nil {
+		errs = append(errs, err)
 	}
 	if c.DatabaseURL == "" {
 		errs = append(errs, errors.New("DATABASE_URL is required"))
@@ -52,6 +58,18 @@ func Load(getenv func(string) string) (Config, error) {
 		errs = append(errs, fmt.Errorf("LOG_LEVEL: %w", err))
 	}
 	return c, errors.Join(errs...)
+}
+
+func validateOrigin(origin string) error {
+	if origin == "" {
+		return errors.New("FRONTEND_ORIGIN is required")
+	}
+	u, err := url.Parse(origin)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" ||
+		u.Path != "" || u.RawQuery != "" || u.Fragment != "" || u.User != nil {
+		return fmt.Errorf("FRONTEND_ORIGIN %q must be a bare origin like https://app.example.com", origin)
+	}
+	return nil
 }
 
 func orDefault(v, def string) string {
