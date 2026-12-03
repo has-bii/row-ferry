@@ -49,14 +49,10 @@ func FromEnv(ctx context.Context, getenv func(string) string, logOut io.Writer, 
 }
 
 // New assembles the application from validated config: it opens the
-// database pool, applies migrations and builds the router.
+// database pool and builds the router. The schema must already be migrated.
 func New(ctx context.Context, cfg config.Config, logger *slog.Logger, opts ...Option) (*App, error) {
 	pool, err := database.Open(ctx, cfg.DatabaseURL)
 	if err != nil {
-		return nil, err
-	}
-	if err := database.Migrate(ctx, cfg.DatabaseURL); err != nil {
-		pool.Close()
 		return nil, err
 	}
 	a := &App{Config: cfg, Logger: logger, DB: pool, Clock: time.Now}

@@ -16,12 +16,10 @@ import (
 	"github.com/has-bii/row-ferry/backend/internal/module/auth"
 	"github.com/has-bii/row-ferry/backend/internal/platform/config"
 	"github.com/has-bii/row-ferry/backend/internal/platform/database"
-	"github.com/has-bii/row-ferry/backend/internal/platform/logging"
 )
 
 const usage = `usage:
   rowferry                     serve the API
-  rowferry migrate             apply database migrations
   rowferry user create --email EMAIL --name NAME --role admin|member
                                create a User; the password is read from stdin`
 
@@ -37,16 +35,6 @@ func Command(ctx context.Context, args []string, getenv func(string) string, std
 		}
 		defer a.Close()
 		return a.Run(ctx)
-	case args[0] == "migrate" && len(args) == 1:
-		cfg, err := config.Load(getenv)
-		if err != nil {
-			return fmt.Errorf("invalid configuration: %w", err)
-		}
-		if err := database.Migrate(ctx, cfg.DatabaseURL); err != nil {
-			return fmt.Errorf("migrate failed: %w", err)
-		}
-		logging.New(stdout, cfg.LogLevel).Info("migrations applied")
-		return nil
 	case len(args) >= 2 && args[0] == "user" && args[1] == "create":
 		return userCreate(ctx, args[2:], getenv, stdin, stdout)
 	}
@@ -77,9 +65,6 @@ func userCreate(ctx context.Context, args []string, getenv func(string) string, 
 	cfg, err := config.Load(getenv)
 	if err != nil {
 		return fmt.Errorf("invalid configuration: %w", err)
-	}
-	if err := database.Migrate(ctx, cfg.DatabaseURL); err != nil {
-		return fmt.Errorf("migrate failed: %w", err)
 	}
 	pool, err := database.Open(ctx, cfg.DatabaseURL)
 	if err != nil {

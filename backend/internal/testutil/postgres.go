@@ -3,13 +3,19 @@ package testutil
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"net/url"
+	"os"
+	"path/filepath"
+	"runtime"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/pressly/goose/v3"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
 	"github.com/testcontainers/testcontainers-go/wait"
@@ -55,8 +61,8 @@ func (p *Postgres) Terminate() {
 
 var dbSeq atomic.Int64
 
-// FreshDatabase creates a new, empty, unmigrated database on p and returns
-// its URL. The test is skipped when p is nil (Docker unavailable).
+// FreshDatabase creates a new database on p, applies the migrations from
+// internal/platform/database/migrations, and returns its URL. The test is skipped when p is nil (Docker unavailable).
 func FreshDatabase(t *testing.T, p *Postgres) string {
 	t.Helper()
 	if p == nil {
@@ -77,7 +83,26 @@ func FreshDatabase(t *testing.T, p *Postgres) string {
 		t.Fatalf("parse url: %v", err)
 	}
 	u.Path = "/" + name
+	migrate(t, u.String())
 	return u.String()
+}
+
+func migrate(t *testing.T, dbURL string) {
+	t.Helper()
+	_, file, _, _ := runtime.Caller(0)
+	dir := filepath.Join(filepath.Dir(file), "..", "platform", "database", "migrations")
+	db, err := sql.Open("pgx", dbURL)
+	if err != nil {
+		t.Fatalf("open database: %v", err)
+	}
+	defer db.Close()
+	p, err := goose.NewProvider(goose.DialectPostgres, db, os.DirFS(dir))
+	if err != nil {
+		t.Fatalf("goose provider: %v", err)
+	}
+	if _, err := p.Up(context.Background()); err != nil {
+		t.Fatalf("apply migrations: %v", err)
+	}
 }
 
 func dockerAvailable() (ok bool) {

@@ -2,6 +2,7 @@
 export
 
 SQLC_VERSION := v1.30.0
+GOOSE_VERSION := v3.30.2
 
 .PHONY: run test migrate sqlc db-up db-down
 
@@ -12,7 +13,7 @@ test:
 	go test ./...
 
 migrate:
-	go run ./cmd/rowferry migrate
+	go run github.com/pressly/goose/v3/cmd/goose@$(GOOSE_VERSION) -dir internal/platform/database/migrations postgres "$(DATABASE_URL)" up
 
 sqlc:
 	go run github.com/sqlc-dev/sqlc/cmd/sqlc@$(SQLC_VERSION) generate
