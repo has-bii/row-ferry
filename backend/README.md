@@ -8,13 +8,13 @@ Use the Go version declared in [`go.mod`](go.mod). Docker is needed for the dev 
 
 ```sh
 cp .env.example .env          # then set ENCRYPTION_KEY (openssl rand -base64 32)
-make db-up                    # start PostgreSQL only (compose.yaml)
+docker compose up -d --wait   # start PostgreSQL only (compose.yaml)
 make migrate                  # apply database migrations with goose
 make run                      # serve on 127.0.0.1:8080
 curl --fail http://127.0.0.1:8080/api/health
 ```
 
-The app itself runs natively; compose runs only PostgreSQL. `make db-down` stops it (data persists in the `pgdata` volume).
+The app itself runs natively; compose runs only PostgreSQL, matching the `DATABASE_URL` in `.env.example`. Any other reachable PostgreSQL works if `DATABASE_URL` points at it. `docker compose down` stops the database; data persists in the `pgdata` volume, and `docker compose down -v` wipes it.
 
 ## Make targets
 
