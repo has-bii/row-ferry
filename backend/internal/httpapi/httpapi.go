@@ -2,6 +2,7 @@
 package httpapi
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 	"time"
@@ -14,9 +15,16 @@ func WriteError(c *gin.Context, status int, code, message string) {
 	c.AbortWithStatusJSON(status, gin.H{"error": gin.H{"code": code, "message": message}})
 }
 
+// Pinger reports whether a dependency is reachable.
+type Pinger interface {
+	Ping(ctx context.Context) error
+}
+
+const healthPingTimeout = 2 * time.Second
+
 // NewRouter builds the router with logging, recovery, 404 handling,
 // the health endpoint and the empty /api/v1 group.
-func NewRouter(logger *slog.Logger) *gin.Engine {
+func NewRouter(logger *slog.Logger, db Pinger) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
 	r.Use(requestLogger(logger), gin.CustomRecovery(func(c *gin.Context, err any) {
@@ -31,6 +39,13 @@ func NewRouter(logger *slog.Logger) *gin.Engine {
 	})
 
 	r.GET("/api/health", func(c *gin.Context) {
+		ctx, cancel := context.WithTimeout(c.Request.Context(), healthPingTimeout)
+		defer cancel()
+		if err := db.Ping(ctx); err != nil {
+			logger.Warn("health: database unreachable", "error", err)
+			WriteError(c, http.StatusServiceUnavailable, "database_unavailable", "database is unreachable")
+			return
+		}
 		c.JSON(http.StatusOK, gin.H{"status": "ok"})
 	})
 	r.Group("/api/v1")

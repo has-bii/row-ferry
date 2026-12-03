@@ -9,9 +9,11 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/has-bii/row-ferry/backend/internal/httpapi"
 	"github.com/has-bii/row-ferry/backend/internal/platform/config"
+	"github.com/has-bii/row-ferry/backend/internal/platform/database"
 )
 
 const shutdownTimeout = 10 * time.Second
@@ -20,13 +22,26 @@ const shutdownTimeout = 10 * time.Second
 type App struct {
 	Config config.Config
 	Logger *slog.Logger
+	DB     *pgxpool.Pool
 	Router *gin.Engine
 }
 
-// New assembles the application from validated config.
-func New(cfg config.Config, logger *slog.Logger) *App {
-	return &App{Config: cfg, Logger: logger, Router: httpapi.NewRouter(logger)}
+// New assembles the application from validated config: it opens the
+// database pool, applies migrations and builds the router.
+func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, error) {
+	pool, err := database.Open(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return nil, err
+	}
+	if err := database.Migrate(ctx, cfg.DatabaseURL); err != nil {
+		pool.Close()
+		return nil, err
+	}
+	return &App{Config: cfg, Logger: logger, DB: pool, Router: httpapi.NewRouter(logger, pool)}, nil
 }
+
+// Close releases the database pool.
+func (a *App) Close() { a.DB.Close() }
 
 // Run serves HTTP until ctx is cancelled, then shuts down gracefully.
 func (a *App) Run(ctx context.Context) error {
