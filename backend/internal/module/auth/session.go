@@ -7,13 +7,14 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
-	"github.com/has-bii/row-ferry/backend/internal/platform/password"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/has-bii/row-ferry/backend/internal/module/session"
+	"github.com/has-bii/row-ferry/backend/internal/module/user"
+	"github.com/has-bii/row-ferry/backend/internal/platform/password"
 )
 
 // SessionLifetime is fixed from sign-in; sessions are never renewed.
@@ -29,7 +30,7 @@ var ErrNoSession = session.ErrNoSession
 // Session is a signed-in User. Token is the opaque secret given to the client.
 type Session struct {
 	Token     string
-	User      User
+	User      user.User
 	ExpiresAt time.Time
 }
 
@@ -70,23 +71,23 @@ func (s *Service) SignIn(ctx context.Context, email, plain string) (Session, err
 }
 
 // Authenticate returns the User behind token, or ErrNoSession.
-func (s *Service) Authenticate(ctx context.Context, token string) (User, error) {
+func (s *Service) Authenticate(ctx context.Context, token string) (user.User, error) {
 	if token == "" {
-		return User{}, ErrNoSession
+		return user.User{}, ErrNoSession
 	}
 	userID, err := s.sessions.ActiveUserID(ctx, hashToken(token), s.now())
 	if errors.Is(err, session.ErrNoSession) {
-		return User{}, ErrNoSession
+		return user.User{}, ErrNoSession
 	}
 	if err != nil {
-		return User{}, fmt.Errorf("load session: %w", err)
+		return user.User{}, fmt.Errorf("load session: %w", err)
 	}
 	row, err := s.q.GetUserByID(ctx, userID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return User{}, ErrNoSession
+		return user.User{}, ErrNoSession
 	}
 	if err != nil {
-		return User{}, fmt.Errorf("load user: %w", err)
+		return user.User{}, fmt.Errorf("load user: %w", err)
 	}
 	return toUser(row), nil
 }

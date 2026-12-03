@@ -8,6 +8,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/has-bii/row-ferry/backend/internal/module/user"
 	"github.com/has-bii/row-ferry/backend/internal/platform/httpx"
 )
 
@@ -20,7 +21,7 @@ func (s *Service) AuthenticateSession(ctx context.Context, token string) (httpx.
 	if err != nil {
 		return httpx.Principal{}, err
 	}
-	return httpx.Principal{UserID: u.ID, IsAdmin: u.Role == RoleAdmin, SessionToken: token}, nil
+	return httpx.Principal{UserID: u.ID, IsAdmin: u.Role == user.RoleAdmin, SessionToken: token}, nil
 }
 
 // Handlers serves the auth module's HTTP API.
@@ -44,7 +45,6 @@ func (h *Handlers) Mount(g httpx.Groups) {
 	g.Protected.GET("/me", h.me)
 	g.Protected.PATCH("/me", h.updateMe)
 	g.Protected.PUT("/me/password", h.changePassword)
-	h.mountUsers(g)
 }
 
 type updateMeRequest struct {
@@ -98,10 +98,10 @@ type signInRequest struct {
 }
 
 type userResponse struct {
-	ID          int64  `json:"id"`
-	Email       string `json:"email"`
-	DisplayName string `json:"displayName"`
-	Role        Role   `json:"role"`
+	ID          int64     `json:"id"`
+	Email       string    `json:"email"`
+	DisplayName string    `json:"displayName"`
+	Role        user.Role `json:"role"`
 }
 
 func (h *Handlers) signIn(c *gin.Context) {
@@ -161,7 +161,7 @@ func (h *Handlers) setCookie(c *gin.Context, value string, maxAge int) {
 }
 
 func writeValidationError(c *gin.Context, err error) bool {
-	var verr *ValidationError
+	var verr *user.ValidationError
 	if !errors.As(err, &verr) {
 		return false
 	}

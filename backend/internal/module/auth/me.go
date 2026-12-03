@@ -4,9 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/has-bii/row-ferry/backend/internal/platform/password"
 
+	"github.com/has-bii/row-ferry/backend/internal/module/user"
 	"github.com/has-bii/row-ferry/backend/internal/platform/database/dbgen"
+	"github.com/has-bii/row-ferry/backend/internal/platform/password"
 )
 
 // ErrWrongCurrentPassword is returned by ChangePassword when the current
@@ -15,14 +16,14 @@ var ErrWrongCurrentPassword = errors.New("current password is incorrect")
 
 // UpdateDisplayName sets the User's display name, trimmed. Errors are
 // *ValidationError for a blank name.
-func (s *Service) UpdateDisplayName(ctx context.Context, userID int64, displayName string) (User, error) {
-	name, err := validateDisplayName(displayName)
+func (s *Service) UpdateDisplayName(ctx context.Context, userID int64, displayName string) (user.User, error) {
+	name, err := user.NormalizeDisplayName(displayName)
 	if err != nil {
-		return User{}, err
+		return user.User{}, err
 	}
 	row, err := s.q.UpdateUserDisplayName(ctx, dbgen.UpdateUserDisplayNameParams{DisplayName: name, Now: timestamptz(s.now()), ID: userID})
 	if err != nil {
-		return User{}, fmt.Errorf("update display name: %w", err)
+		return user.User{}, fmt.Errorf("update display name: %w", err)
 	}
 	return toUser(row), nil
 }
@@ -42,7 +43,7 @@ func (s *Service) ChangePassword(ctx context.Context, userID int64, keepToken, c
 	if !ok {
 		return ErrWrongCurrentPassword
 	}
-	if err := validatePassword(next); err != nil {
+	if err := user.ValidatePassword(next); err != nil {
 		return err
 	}
 	newHash, err := password.Hash(next)

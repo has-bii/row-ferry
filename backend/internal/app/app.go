@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/has-bii/row-ferry/backend/internal/module/auth"
+	"github.com/has-bii/row-ferry/backend/internal/module/user"
 	"github.com/has-bii/row-ferry/backend/internal/platform/config"
 	"github.com/has-bii/row-ferry/backend/internal/platform/database"
 	"github.com/has-bii/row-ferry/backend/internal/platform/httpx"
@@ -63,6 +64,7 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger, opts ...Op
 	authSvc := auth.NewService(pool, a.Clock)
 	a.Router = newRouter(logger, pool, authSvc,
 		auth.NewHandlers(authSvc, logger, !cfg.Dev).Mount,
+		user.NewHandler(user.NewService(user.NewPostgresRepository(pool), user.NewPostgresTxRunner(pool), a.Clock), logger).Mount,
 	)
 	return a, nil
 }
