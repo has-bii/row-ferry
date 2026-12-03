@@ -21,7 +21,8 @@ The app itself runs natively; compose runs only PostgreSQL, matching the `DATABA
 | Target | What it does |
 | --- | --- |
 | `make run` | Run the API (run `make migrate` first) |
-| `make test` | Run all tests |
+| `make test` | Run unit tests (`go test ./...`) |
+| `make test-integration` | Run unit and integration tests (`-tags integration`; needs Docker) |
 | `make migrate` | Apply pending migrations with the goose CLI |
 | `make seed` | Create the first Admin from the `SEED_USER_*` env vars (run `make migrate` first) |
 
@@ -31,6 +32,6 @@ Migrations are goose SQL files in `internal/platform/database/migrations/`, appl
 
 ## Tests
 
-`go test ./...` runs everything. Integration tests use `testutil.StartPostgres`, which starts PostgreSQL with testcontainers-go, and `testutil.FreshDatabase`, which applies the migrations to each new database; they skip when Docker is unavailable.
+`make test` runs the unit tests; `make test-integration` also runs the tests behind the `integration` build tag. Integration tests use `testutil.StartPostgres`, which starts PostgreSQL with testcontainers-go, and `testutil.FreshDatabase`, which applies the migrations to each new database; they skip when Docker is unavailable.
 
 See the [frontend README](../frontend/README.md) to run the web app against the API.
