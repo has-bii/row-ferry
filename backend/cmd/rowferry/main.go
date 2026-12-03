@@ -9,6 +9,8 @@ import (
 	"syscall"
 
 	"github.com/has-bii/row-ferry/backend/internal/app"
+	"github.com/has-bii/row-ferry/backend/internal/platform/config"
+	"github.com/has-bii/row-ferry/backend/internal/platform/logging"
 )
 
 func main() {
@@ -22,9 +24,10 @@ func main() {
 }
 
 func run(ctx context.Context) error {
-	a, err := app.FromEnv(os.Getenv, os.Stdout)
+	cfg, err := config.Load(os.Getenv)
 	if err != nil {
-		return fmt.Errorf("startup failed: %w", err)
+		return fmt.Errorf("invalid configuration: %w", err)
 	}
-	return a.Run(ctx)
+	logger := logging.New(os.Stdout, cfg.LogLevel)
+	return app.New(cfg, logger).Run(ctx)
 }

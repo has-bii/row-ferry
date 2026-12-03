@@ -4,8 +4,6 @@ package app
 import (
 	"context"
 	"errors"
-	"fmt"
-	"io"
 	"log/slog"
 	"net/http"
 	"time"
@@ -13,7 +11,6 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/has-bii/row-ferry/backend/internal/platform/config"
-	"github.com/has-bii/row-ferry/backend/internal/platform/logging"
 )
 
 const shutdownTimeout = 10 * time.Second
@@ -22,16 +19,6 @@ type App struct {
 	Config config.Config
 	Logger *slog.Logger
 	Router *gin.Engine
-}
-
-// FromEnv loads config via getenv, builds the JSON logger writing to logOut,
-// then calls New.
-func FromEnv(getenv func(string) string, logOut io.Writer) (*App, error) {
-	cfg, err := config.Load(getenv)
-	if err != nil {
-		return nil, fmt.Errorf("invalid configuration: %w", err)
-	}
-	return New(cfg, logging.New(logOut, cfg.LogLevel)), nil
 }
 
 func New(cfg config.Config, logger *slog.Logger) *App {
