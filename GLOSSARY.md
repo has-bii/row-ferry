@@ -5,7 +5,16 @@ RowFerry moves records between databases on a recurring schedule and can transfo
 ## Language
 
 **User**:
-A person who signs in to RowFerry. Every User can access every **Project**.
+A person who signs in to RowFerry. Every User can access every **Project**. Users cannot sign themselves up. An **Admin** creates them. A disabled User cannot sign in. Users are disabled, never deleted.
+
+**Role**:
+What a **User** is allowed to manage. A User is either an **Admin** or a **Member**.
+
+**Admin**:
+A **User** who manages Users: creates them, disables and re-enables them, changes their **Role**, and sets their password. There is always at least one active Admin.
+
+**Member**:
+A **User** who is not an **Admin**.
 
 **Project**:
 A named grouping that owns a set of **Transfers**.
