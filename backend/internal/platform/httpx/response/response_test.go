@@ -40,6 +40,13 @@ func TestSuccessResponses(t *testing.T) {
 			if rec.Code != tt.wantStatus {
 				t.Fatalf("status = %d, want %d", rec.Code, tt.wantStatus)
 			}
+			wantType := "application/json; charset=utf-8"
+			if tt.wantBody == "" {
+				wantType = ""
+			}
+			if got := rec.Header().Get("Content-Type"); got != wantType {
+				t.Fatalf("Content-Type = %q, want %q", got, wantType)
+			}
 			if got := rec.Body.String(); got != tt.wantBody {
 				t.Fatalf("body = %s, want %s", got, tt.wantBody)
 			}
@@ -71,6 +78,12 @@ func TestErrorResponses(t *testing.T) {
 			apperr.Validation(map[string]string{"name": "is required"}),
 			400,
 			`{"error":{"status":400,"code":"validation_failed","title":"Invalid input","message":"Please fix the highlighted fields.","details":{"name":"is required"}}}`,
+		},
+		{
+			"typed nil app error is treated as unknown",
+			error((*apperr.Error)(nil)),
+			500,
+			`{"error":{"status":500,"code":"internal_error","title":"Something went wrong","message":"An unexpected error occurred. Please try again."}}`,
 		},
 		{
 			"unknown error hides its message",

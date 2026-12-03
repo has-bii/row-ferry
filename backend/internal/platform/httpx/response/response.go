@@ -41,7 +41,7 @@ var internalError = apperr.Internal("internal_error", "Something went wrong", "A
 // *apperr.Error are logged and reported as a generic 500.
 func Error(c *gin.Context, err error) {
 	var ae *apperr.Error
-	if !errors.As(err, &ae) {
+	if !errors.As(err, &ae) || ae == nil {
 		slog.ErrorContext(c.Request.Context(), "unhandled error", "err", err, "method", c.Request.Method, "path", c.Request.URL.Path)
 		ae = internalError
 	}
