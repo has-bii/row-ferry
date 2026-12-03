@@ -36,7 +36,6 @@ type Groups struct {
 	Protected *gin.RouterGroup
 }
 
-// Mount registers a module's handlers.
 type Mount func(Groups)
 
 // Middleware is the cross-cutting middleware NewRouter installs. Global runs

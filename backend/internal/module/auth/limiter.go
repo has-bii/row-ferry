@@ -16,7 +16,6 @@ type failureWindow struct {
 	count int
 }
 
-// signInLimiter counts failed sign-ins per email and IP in memory (ADR 0001).
 type signInLimiter struct {
 	mu       sync.Mutex
 	now      func() time.Time

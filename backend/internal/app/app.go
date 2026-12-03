@@ -33,7 +33,6 @@ type App struct {
 	Clock  func() time.Time
 }
 
-// Option customises how New assembles the App.
 type Option func(*App)
 
 // WithClock makes the App read the current time from now instead of time.Now.
@@ -78,7 +77,6 @@ func newRouter(logger *slog.Logger, db httpx.Pinger, sessions httpx.Authenticato
 	}, mounts...)
 }
 
-// Close releases the database pool.
 func (a *App) Close() { a.DB.Close() }
 
 // Run serves HTTP until ctx is cancelled, then shuts down gracefully.

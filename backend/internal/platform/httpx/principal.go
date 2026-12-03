@@ -7,7 +7,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// SessionCookieName is the cookie carrying the opaque session token.
 const SessionCookieName = "rowferry_session"
 
 // ErrUnauthenticated is what an Authenticator returns for a token that does

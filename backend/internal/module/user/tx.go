@@ -26,7 +26,6 @@ func (r postgresRepos) Sessions() session.Repository { return session.NewPostgre
 
 type postgresTxRunner struct{ db database.Beginner }
 
-// NewPostgresTxRunner returns a TxRunner whose transactions start on db.
 func NewPostgresTxRunner(db database.Beginner) TxRunner {
 	return postgresTxRunner{db: db}
 }

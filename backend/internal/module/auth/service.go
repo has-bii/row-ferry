@@ -33,7 +33,6 @@ func NewService(users user.Repository, sessions session.Repository, tx user.TxRu
 	return &Service{users: users, sessions: sessions, tx: tx, now: now}
 }
 
-// SignIn checks the credentials and starts a new session.
 func (s *Service) SignIn(ctx context.Context, email, plain string) (SignedIn, error) {
 	u, err := s.users.GetByEmail(ctx, strings.TrimSpace(email))
 	if errors.Is(err, user.ErrNotFound) {
@@ -91,7 +90,8 @@ func (s *Service) Authenticate(ctx context.Context, token string) (user.User, er
 	return u, nil
 }
 
-// AuthenticateSession implements httpx.Authenticator.
+var _ httpx.Authenticator = (*Service)(nil)
+
 func (s *Service) AuthenticateSession(ctx context.Context, token string) (httpx.Principal, error) {
 	u, err := s.Authenticate(ctx, token)
 	if errors.Is(err, session.ErrNoSession) {
@@ -103,7 +103,6 @@ func (s *Service) AuthenticateSession(ctx context.Context, token string) (httpx.
 	return httpx.Principal{UserID: u.ID, IsAdmin: u.Role == user.RoleAdmin, SessionToken: token}, nil
 }
 
-// SignOut revokes the session behind token.
 func (s *Service) SignOut(ctx context.Context, token string) error {
 	return s.sessions.Delete(ctx, hashToken(token))
 }

@@ -18,7 +18,6 @@ import (
 	"github.com/has-bii/row-ferry/backend/internal/testutil"
 )
 
-// pg is shared by all tests in this package; nil when Docker is unavailable.
 var pg *testutil.Postgres
 
 func TestMain(m *testing.M) {

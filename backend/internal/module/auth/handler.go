@@ -11,7 +11,6 @@ import (
 	"github.com/has-bii/row-ferry/backend/internal/platform/httpx"
 )
 
-// Handlers serves the auth module's HTTP API.
 type Handlers struct {
 	svc          *Service
 	logger       *slog.Logger

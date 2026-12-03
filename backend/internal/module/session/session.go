@@ -21,7 +21,6 @@ type Session struct {
 	ExpiresAt time.Time
 }
 
-// Repository stores Sessions.
 type Repository interface {
 	Create(ctx context.Context, s Session) error
 	// ActiveUserID returns the User behind idHash, or ErrNoSession when the

@@ -155,8 +155,7 @@ func (s *Service) SetPassword(ctx context.Context, id int64, plain string) error
 
 // change runs apply on the locked User in one transaction. When removesAdmin
 // is set and the User is an active Admin, the change is refused if no other
-// active Admin remains. Every active Admin row is locked first, so concurrent
-// changes serialise on the check.
+// active Admin remains.
 func (s *Service) change(ctx context.Context, id int64, removesAdmin bool, apply func(Repos, User) error) error {
 	return s.tx.InTx(ctx, func(r Repos) error {
 		admins, err := r.Users().LockActiveAdminIDs(ctx)
