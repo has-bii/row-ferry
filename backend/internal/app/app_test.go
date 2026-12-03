@@ -122,7 +122,7 @@ func TestUnmatchedRequestsUseErrorEnvelope(t *testing.T) {
 		{
 			"wrong method on known route",
 			http.MethodPost, "/api/health",
-			http.StatusMethodNotAllowed, "GET",
+			http.StatusMethodNotAllowed, "GET, HEAD",
 			`{"error":{"status":405,"code":"method_not_allowed","title":"Method not allowed","message":"This endpoint does not support that method."}}`,
 		},
 	}
@@ -144,5 +144,15 @@ func TestUnmatchedRequestsUseErrorEnvelope(t *testing.T) {
 				t.Fatalf("body = %s\nwant %s", got, tt.wantBody)
 			}
 		})
+	}
+}
+
+func TestHealthAnswersHead(t *testing.T) {
+	a := newApp(t, 100)
+	rec := httptest.NewRecorder()
+	a.Router.ServeHTTP(rec, httptest.NewRequest(http.MethodHead, "/api/health", nil))
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
 	}
 }

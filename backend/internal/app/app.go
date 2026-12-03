@@ -43,9 +43,11 @@ func New(cfg config.Config, logger *slog.Logger) *App {
 	}))
 	r.Use(middleware.RateLimiter(cfg.RateLimitRPS, cfg.RateLimitBurst))
 	api := r.Group("/api")
-	api.GET(healthPath, func(c *gin.Context) {
+	health := func(c *gin.Context) {
 		response.OK(c, gin.H{"status": "ok"})
-	})
+	}
+	api.GET(healthPath, health)
+	api.HEAD(healthPath, health)
 	r.NoRoute(func(c *gin.Context) {
 		response.Error(c, apperr.NotFound("route_not_found", "Page not found", "The requested endpoint does not exist."))
 	})
