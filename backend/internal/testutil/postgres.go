@@ -28,7 +28,7 @@ func StartPostgres(ctx context.Context) (*Postgres, error) {
 	if !dockerAvailable() {
 		return nil, nil
 	}
-	c, err := postgres.Run(ctx, "postgres:17-alpine",
+	c, err := postgres.Run(ctx, "postgres:19-alpine",
 		postgres.WithDatabase("rowferry"),
 		postgres.WithUsername("rowferry"),
 		postgres.WithPassword("rowferry"),
