@@ -42,9 +42,9 @@ func (h *Handlers) Mount(g httpapi.Groups) {
 	g.Public.POST("/auth/sign-in", h.signIn)
 	g.Protected.POST("/auth/sign-out", h.signOut)
 	g.Protected.GET("/me", h.me)
-<<<<<<< HEAD
 	g.Protected.PATCH("/me", h.updateMe)
 	g.Protected.PUT("/me/password", h.changePassword)
+	h.mountUsers(g)
 }
 
 type updateMeRequest struct {
