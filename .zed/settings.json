@@ -1,6 +1,11 @@
 {
 	"read_only_files": ["**/routeTree.gen.ts", "..."],
 	"lsp": {
+		"gopls": {
+			"initialization_options": {
+				"buildFlags": ["-tags=integration"]
+			}
+		},
 		"biome": {
 			"settings": {
 				"config_path": "frontend/biome.json"
