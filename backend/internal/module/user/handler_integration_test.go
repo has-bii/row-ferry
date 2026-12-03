@@ -140,22 +140,6 @@ func TestCreateUserRejectsBadInput(t *testing.T) {
 	}
 }
 
-func TestMemberIsForbiddenFromUserAdmin(t *testing.T) {
-	a := apptest.New(t, pg)
-	apptest.MustCreateUser(t, "member@example.com", "member", "member password")
-	member := apptest.SignIn(t, a.Router, "member@example.com", "member password")
-
-	for _, r := range []struct{ method, path, body string }{
-		{http.MethodGet, "/api/v1/users", ""},
-		{http.MethodGet, "/api/v1/users/1", ""},
-		{http.MethodPost, "/api/v1/users", newUserJSON("x@example.com", "cobol rules", "admin")},
-	} {
-		if rec := apptest.Request(a.Router, r.method, r.path, r.body, member); rec.Code != http.StatusForbidden {
-			t.Errorf("%s %s status = %d, want 403", r.method, r.path, rec.Code)
-		}
-	}
-}
-
 func TestNoSignupEndpoint(t *testing.T) {
 	a := apptest.New(t, pg)
 	admin := signInAdmin(t, a.Router)
@@ -388,6 +372,9 @@ func TestMemberIsForbiddenFromUserManagement(t *testing.T) {
 	member := apptest.SignIn(t, a.Router, "member@example.com", "member password")
 
 	for _, r := range []struct{ method, path, body string }{
+		{http.MethodGet, "/api/v1/users", ""},
+		{http.MethodGet, "/api/v1/users/1", ""},
+		{http.MethodPost, "/api/v1/users", newUserJSON("x@example.com", "cobol rules", "admin")},
 		{http.MethodPatch, "/api/v1/users/1", `{"role":"admin"}`},
 		{http.MethodPost, "/api/v1/users/1/disable", "{}"},
 		{http.MethodPost, "/api/v1/users/1/enable", "{}"},

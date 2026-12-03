@@ -27,7 +27,7 @@ func TestHealthOKWithReachableDatabase(t *testing.T) {
 
 func TestHealth503WhenDatabaseUnavailable(t *testing.T) {
 	a := apptest.New(t, pg)
-	a.DB.Close() // a closed pool fails every ping, deterministically
+	a.DB.Close()
 	apptest.AssertError(t, apptest.Request(a.Router, http.MethodGet, "/api/health", "", nil), http.StatusServiceUnavailable, "database_unavailable")
 }
 
