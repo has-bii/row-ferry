@@ -1,7 +1,6 @@
 package auth
 
 import (
-	"context"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -11,18 +10,6 @@ import (
 	"github.com/has-bii/row-ferry/backend/internal/module/user"
 	"github.com/has-bii/row-ferry/backend/internal/platform/httpx"
 )
-
-// AuthenticateSession implements httpx.Authenticator.
-func (s *Service) AuthenticateSession(ctx context.Context, token string) (httpx.Principal, error) {
-	u, err := s.Authenticate(ctx, token)
-	if errors.Is(err, ErrNoSession) {
-		return httpx.Principal{}, httpx.ErrUnauthenticated
-	}
-	if err != nil {
-		return httpx.Principal{}, err
-	}
-	return httpx.Principal{UserID: u.ID, IsAdmin: u.Role == user.RoleAdmin, SessionToken: token}, nil
-}
 
 // Handlers serves the auth module's HTTP API.
 type Handlers struct {
@@ -47,10 +34,6 @@ func (h *Handlers) Mount(g httpx.Groups) {
 	g.Protected.PUT("/me/password", h.changePassword)
 }
 
-type updateMeRequest struct {
-	DisplayName string `json:"displayName"`
-}
-
 func (h *Handlers) updateMe(c *gin.Context) {
 	var req updateMeRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -66,11 +49,6 @@ func (h *Handlers) updateMe(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, userResponse{ID: u.ID, Email: u.Email, DisplayName: u.DisplayName, Role: u.Role})
-}
-
-type changePasswordRequest struct {
-	CurrentPassword string `json:"currentPassword"`
-	NewPassword     string `json:"newPassword"`
 }
 
 func (h *Handlers) changePassword(c *gin.Context) {
@@ -90,18 +68,6 @@ func (h *Handlers) changePassword(c *gin.Context) {
 	default:
 		c.Status(http.StatusNoContent)
 	}
-}
-
-type signInRequest struct {
-	Email    string `json:"email"`
-	Password string `json:"password"`
-}
-
-type userResponse struct {
-	ID          int64     `json:"id"`
-	Email       string    `json:"email"`
-	DisplayName string    `json:"displayName"`
-	Role        user.Role `json:"role"`
 }
 
 func (h *Handlers) signIn(c *gin.Context) {
