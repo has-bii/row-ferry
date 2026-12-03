@@ -1,10 +1,10 @@
+//go:build integration
+
 package database_test
 
 import (
 	"context"
 	"errors"
-	"fmt"
-	"os"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -12,20 +12,6 @@ import (
 	"github.com/has-bii/row-ferry/backend/internal/platform/database"
 	"github.com/has-bii/row-ferry/backend/internal/testutil"
 )
-
-var pg *testutil.Postgres
-
-func TestMain(m *testing.M) {
-	var err error
-	pg, err = testutil.StartPostgres(context.Background())
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
-	code := m.Run()
-	pg.Terminate()
-	os.Exit(code)
-}
 
 func openPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
