@@ -7,89 +7,122 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/has-bii/row-ferry/backend/internal/platform/database"
-	"github.com/has-bii/row-ferry/backend/internal/platform/database/dbgen"
 )
 
 const pgUniqueViolation = "23505"
 
 type postgresRepository struct {
-	q *dbgen.Queries
+	db database.DB
 }
 
 // NewPostgresRepository returns a Repository that runs on db, which may be a
 // pool or a transaction.
 func NewPostgresRepository(db database.DB) Repository {
-	return &postgresRepository{q: dbgen.New(db)}
+	return &postgresRepository{db: db}
 }
+
+const userColumns = `id, email, display_name, password_hash, role, disabled_at`
+
+const createSQL = `
+INSERT INTO users (email, display_name, password_hash, role, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $5)
+RETURNING ` + userColumns
 
 func (r *postgresRepository) Create(ctx context.Context, u User, now time.Time) (User, error) {
-	return one(r.q.CreateUser(ctx, dbgen.CreateUserParams{
-		Email:        u.Email,
-		DisplayName:  u.DisplayName,
-		PasswordHash: u.PasswordHash,
-		Role:         dbgen.UserRole(u.Role),
-		Now:          timestamptz(now),
-	}))
+	return one(r.db.QueryRow(ctx, createSQL, u.Email, u.DisplayName, u.PasswordHash, string(u.Role), now))
 }
+
+const getByIDSQL = `SELECT ` + userColumns + ` FROM users WHERE id = $1`
 
 func (r *postgresRepository) GetByID(ctx context.Context, id int64) (User, error) {
-	return one(r.q.GetUserByID(ctx, id))
+	return one(r.db.QueryRow(ctx, getByIDSQL, id))
 }
+
+const getByEmailSQL = `SELECT ` + userColumns + ` FROM users WHERE lower(email) = lower($1)`
 
 func (r *postgresRepository) GetByEmail(ctx context.Context, email string) (User, error) {
-	return one(r.q.GetUserByEmail(ctx, email))
+	return one(r.db.QueryRow(ctx, getByEmailSQL, email))
 }
 
+const listSQL = `SELECT ` + userColumns + ` FROM users ORDER BY id`
+
 func (r *postgresRepository) List(ctx context.Context) ([]User, error) {
-	rows, err := r.q.ListUsers(ctx)
+	rows, err := r.db.Query(ctx, listSQL)
 	if err != nil {
 		return nil, err
 	}
-	users := make([]User, len(rows))
-	for i, row := range rows {
-		users[i] = toUser(row)
+	users, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (User, error) {
+		return scanUser(row)
+	})
+	if err != nil {
+		return nil, err
+	}
+	if users == nil {
+		users = []User{}
 	}
 	return users, nil
 }
 
+const getByIDForUpdateSQL = getByIDSQL + ` FOR UPDATE`
+
 func (r *postgresRepository) GetByIDForUpdate(ctx context.Context, id int64) (User, error) {
-	return one(r.q.GetUserByIDForUpdate(ctx, id))
+	return one(r.db.QueryRow(ctx, getByIDForUpdateSQL, id))
 }
+
+const lockActiveAdminIDsSQL = `
+SELECT id FROM users
+WHERE role = 'admin' AND disabled_at IS NULL
+ORDER BY id
+FOR UPDATE`
 
 func (r *postgresRepository) LockActiveAdminIDs(ctx context.Context) ([]int64, error) {
-	return r.q.LockActiveAdminIDs(ctx)
+	rows, err := r.db.Query(ctx, lockActiveAdminIDsSQL)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[int64])
 }
+
+const updateProfileSQL = `
+UPDATE users SET email = $1, display_name = $2, role = $3, updated_at = $4
+WHERE id = $5
+RETURNING ` + userColumns
 
 func (r *postgresRepository) UpdateProfile(ctx context.Context, u User, now time.Time) (User, error) {
-	return one(r.q.UpdateUserProfile(ctx, dbgen.UpdateUserProfileParams{
-		ID:          u.ID,
-		Email:       u.Email,
-		DisplayName: u.DisplayName,
-		Role:        dbgen.UserRole(u.Role),
-		Now:         timestamptz(now),
-	}))
+	return one(r.db.QueryRow(ctx, updateProfileSQL, u.Email, u.DisplayName, string(u.Role), now, u.ID))
 }
+
+const updateDisplayNameSQL = `
+UPDATE users SET display_name = $1, updated_at = $2
+WHERE id = $3
+RETURNING ` + userColumns
 
 func (r *postgresRepository) UpdateDisplayName(ctx context.Context, id int64, name string, now time.Time) (User, error) {
-	return one(r.q.UpdateUserDisplayName(ctx, dbgen.UpdateUserDisplayNameParams{ID: id, DisplayName: name, Now: timestamptz(now)}))
+	return one(r.db.QueryRow(ctx, updateDisplayNameSQL, name, now, id))
 }
+
+const setDisabledAtSQL = `
+UPDATE users SET disabled_at = $1, updated_at = $2
+WHERE id = $3
+RETURNING ` + userColumns
 
 func (r *postgresRepository) SetDisabledAt(ctx context.Context, id int64, at *time.Time, now time.Time) (User, error) {
-	var disabledAt pgtype.Timestamptz
-	if at != nil {
-		disabledAt = timestamptz(*at)
-	}
-	return one(r.q.SetUserDisabledAt(ctx, dbgen.SetUserDisabledAtParams{ID: id, DisabledAt: disabledAt, Now: timestamptz(now)}))
+	return one(r.db.QueryRow(ctx, setDisabledAtSQL, at, now, id))
 }
+
+const setPasswordHashSQL = `
+UPDATE users SET password_hash = $1, updated_at = $2
+WHERE id = $3`
 
 func (r *postgresRepository) SetPasswordHash(ctx context.Context, id int64, hash string, now time.Time) error {
-	return r.q.UpdateUserPasswordHash(ctx, dbgen.UpdateUserPasswordHashParams{ID: id, PasswordHash: hash, Now: timestamptz(now)})
+	_, err := r.db.Exec(ctx, setPasswordHashSQL, hash, now, id)
+	return err
 }
 
-func one(row dbgen.User, err error) (User, error) {
+func one(row pgx.Row) (User, error) {
+	u, err := scanUser(row)
 	var pgErr *pgconn.PgError
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
@@ -99,18 +132,15 @@ func one(row dbgen.User, err error) (User, error) {
 	case err != nil:
 		return User{}, err
 	}
-	return toUser(row), nil
+	return u, nil
 }
 
-func toUser(row dbgen.User) User {
-	u := User{ID: row.ID, Email: row.Email, DisplayName: row.DisplayName, PasswordHash: row.PasswordHash, Role: Role(row.Role)}
-	if row.DisabledAt.Valid {
-		at := row.DisabledAt.Time
-		u.DisabledAt = &at
+func scanUser(row pgx.Row) (User, error) {
+	var u User
+	var role string
+	if err := row.Scan(&u.ID, &u.Email, &u.DisplayName, &u.PasswordHash, &role, &u.DisabledAt); err != nil {
+		return User{}, err
 	}
-	return u
-}
-
-func timestamptz(t time.Time) pgtype.Timestamptz {
-	return pgtype.Timestamptz{Time: t, Valid: true}
+	u.Role = Role(role)
+	return u, nil
 }
