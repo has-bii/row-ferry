@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/has-bii/row-ferry/backend/internal/platform/password"
 	"net/http"
 	"strconv"
 	"strings"
@@ -13,8 +14,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/has-bii/row-ferry/backend/internal/httpapi"
 	"github.com/has-bii/row-ferry/backend/internal/platform/database/dbgen"
+	"github.com/has-bii/row-ferry/backend/internal/platform/httpx"
 )
 
 // ErrLastAdmin is returned when a change would leave no active Admin.
@@ -107,11 +108,11 @@ func (s *Service) setDisabled(ctx context.Context, id int64, at pgtype.Timestamp
 
 // SetUserPassword replaces the User's password and revokes all of their
 // sessions. Errors are *ValidationError or ErrUserNotFound.
-func (s *Service) SetUserPassword(ctx context.Context, id int64, password string) error {
-	if err := validatePassword(password); err != nil {
+func (s *Service) SetUserPassword(ctx context.Context, id int64, plain string) error {
+	if err := validatePassword(plain); err != nil {
 		return err
 	}
-	hash, err := hashPassword(password)
+	hash, err := password.Hash(plain)
 	if err != nil {
 		return fmt.Errorf("hash password: %w", err)
 	}
@@ -173,7 +174,7 @@ func (h *Handlers) updateUser(c *gin.Context) {
 	}
 	var req updateUserRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		httpapi.WriteError(c, http.StatusBadRequest, "invalid_json", "request body must be a JSON object")
+		httpx.WriteError(c, http.StatusBadRequest, "invalid_json", "request body must be a JSON object")
 		return
 	}
 	u, err := h.svc.UpdateUser(c.Request.Context(), id, UserChanges(req))
@@ -201,7 +202,7 @@ func (h *Handlers) setUserPassword(c *gin.Context) {
 	}
 	var req setPasswordRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		httpapi.WriteError(c, http.StatusBadRequest, "invalid_json", "request body must be a JSON object")
+		httpx.WriteError(c, http.StatusBadRequest, "invalid_json", "request body must be a JSON object")
 		return
 	}
 	if err := h.svc.SetUserPassword(c.Request.Context(), id, req.Password); err != nil {
@@ -214,7 +215,7 @@ func (h *Handlers) setUserPassword(c *gin.Context) {
 func userIDParam(c *gin.Context) (int64, bool) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
-		httpapi.WriteError(c, http.StatusNotFound, "user_not_found", ErrUserNotFound.Error())
+		httpx.WriteError(c, http.StatusNotFound, "user_not_found", ErrUserNotFound.Error())
 		return 0, false
 	}
 	return id, true
@@ -224,11 +225,11 @@ func (h *Handlers) writeUserResult(c *gin.Context, op string, u User, err error)
 	switch {
 	case writeValidationError(c, err):
 	case errors.Is(err, ErrUserNotFound):
-		httpapi.WriteError(c, http.StatusNotFound, "user_not_found", ErrUserNotFound.Error())
+		httpx.WriteError(c, http.StatusNotFound, "user_not_found", ErrUserNotFound.Error())
 	case errors.Is(err, ErrDuplicateEmail):
-		httpapi.WriteError(c, http.StatusConflict, "duplicate_email", ErrDuplicateEmail.Error())
+		httpx.WriteError(c, http.StatusConflict, "duplicate_email", ErrDuplicateEmail.Error())
 	case errors.Is(err, ErrLastAdmin):
-		httpapi.WriteError(c, http.StatusConflict, "last_admin", ErrLastAdmin.Error())
+		httpx.WriteError(c, http.StatusConflict, "last_admin", ErrLastAdmin.Error())
 	case err != nil:
 		h.internalError(c, op, err)
 	default:

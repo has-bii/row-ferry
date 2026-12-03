@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/has-bii/row-ferry/backend/internal/platform/password"
 
 	"github.com/has-bii/row-ferry/backend/internal/platform/database/dbgen"
 )
@@ -34,7 +35,7 @@ func (s *Service) ChangePassword(ctx context.Context, userID int64, keepToken, c
 	if err != nil {
 		return fmt.Errorf("load password hash: %w", err)
 	}
-	ok, err := verifyPassword(hash, current)
+	ok, err := password.Verify(hash, current)
 	if err != nil {
 		return fmt.Errorf("verify password: %w", err)
 	}
@@ -44,7 +45,7 @@ func (s *Service) ChangePassword(ctx context.Context, userID int64, keepToken, c
 	if err := validatePassword(next); err != nil {
 		return err
 	}
-	newHash, err := hashPassword(next)
+	newHash, err := password.Hash(next)
 	if err != nil {
 		return fmt.Errorf("hash password: %w", err)
 	}

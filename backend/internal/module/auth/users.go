@@ -4,13 +4,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/middleware"
 	"net/http"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/has-bii/row-ferry/backend/internal/httpapi"
+	"github.com/has-bii/row-ferry/backend/internal/platform/httpx"
 )
 
 // ErrUserNotFound is returned when no User has the requested id.
@@ -60,8 +61,8 @@ type createUserRequest struct {
 	Role        string `json:"role"`
 }
 
-func (h *Handlers) mountUsers(g httpapi.Groups) {
-	admin := g.Protected.Group("/users", httpapi.RequireAdmin())
+func (h *Handlers) mountUsers(g httpx.Groups) {
+	admin := g.Protected.Group("/users", middleware.RequireAdmin())
 	admin.POST("", h.createUser)
 	admin.GET("", h.listUsers)
 	admin.GET("/:id", h.getUser)
@@ -71,14 +72,14 @@ func (h *Handlers) mountUsers(g httpapi.Groups) {
 func (h *Handlers) createUser(c *gin.Context) {
 	var req createUserRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		httpapi.WriteError(c, http.StatusBadRequest, "invalid_json", "request body must be a JSON object")
+		httpx.WriteError(c, http.StatusBadRequest, "invalid_json", "request body must be a JSON object")
 		return
 	}
 	u, err := h.svc.CreateUser(c.Request.Context(), NewUser{Email: req.Email, DisplayName: req.DisplayName, Password: req.Password, Role: Role(req.Role)})
 	switch {
 	case writeValidationError(c, err):
 	case errors.Is(err, ErrDuplicateEmail):
-		httpapi.WriteError(c, http.StatusConflict, "duplicate_email", ErrDuplicateEmail.Error())
+		httpx.WriteError(c, http.StatusConflict, "duplicate_email", ErrDuplicateEmail.Error())
 	case err != nil:
 		h.internalError(c, "create user", err)
 	default:
@@ -102,12 +103,12 @@ func (h *Handlers) listUsers(c *gin.Context) {
 func (h *Handlers) getUser(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
-		httpapi.WriteError(c, http.StatusNotFound, "user_not_found", ErrUserNotFound.Error())
+		httpx.WriteError(c, http.StatusNotFound, "user_not_found", ErrUserNotFound.Error())
 		return
 	}
 	u, err := h.svc.GetUser(c.Request.Context(), id)
 	if errors.Is(err, ErrUserNotFound) {
-		httpapi.WriteError(c, http.StatusNotFound, "user_not_found", ErrUserNotFound.Error())
+		httpx.WriteError(c, http.StatusNotFound, "user_not_found", ErrUserNotFound.Error())
 		return
 	}
 	if err != nil {

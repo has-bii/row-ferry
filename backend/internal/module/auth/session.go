@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"github.com/has-bii/row-ferry/backend/internal/platform/password"
 	"strings"
 	"time"
 
@@ -34,16 +35,16 @@ type Session struct {
 }
 
 // SignIn checks the credentials and starts a new session.
-func (s *Service) SignIn(ctx context.Context, email, password string) (Session, error) {
+func (s *Service) SignIn(ctx context.Context, email, plain string) (Session, error) {
 	row, err := s.q.GetUserByEmail(ctx, strings.TrimSpace(email))
 	if errors.Is(err, pgx.ErrNoRows) {
-		_, _ = verifyPassword(dummyHash, password)
+		_, _ = password.Verify(dummyHash, plain)
 		return Session{}, ErrInvalidCredentials
 	}
 	if err != nil {
 		return Session{}, fmt.Errorf("load user: %w", err)
 	}
-	ok, err := verifyPassword(row.PasswordHash, password)
+	ok, err := password.Verify(row.PasswordHash, plain)
 	if err != nil {
 		return Session{}, fmt.Errorf("verify password: %w", err)
 	}
@@ -95,7 +96,7 @@ func hashToken(token string) []byte {
 }
 
 var dummyHash = func() string {
-	h, err := hashPassword("rowferry-timing-equaliser")
+	h, err := password.Hash("rowferry-timing-equaliser")
 	if err != nil {
 		panic(err)
 	}

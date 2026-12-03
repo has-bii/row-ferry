@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/has-bii/row-ferry/backend/internal/platform/password"
 	"net/mail"
 	"strings"
 	"time"
@@ -110,7 +111,7 @@ func (s *Service) CreateUser(ctx context.Context, u NewUser) (User, error) {
 	if err := validatePassword(u.Password); err != nil {
 		return User{}, err
 	}
-	hash, err := hashPassword(u.Password)
+	hash, err := password.Hash(u.Password)
 	if err != nil {
 		return User{}, fmt.Errorf("hash password: %w", err)
 	}
