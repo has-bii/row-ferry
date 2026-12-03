@@ -65,6 +65,7 @@ func (h *Handlers) mountUsers(g httpapi.Groups) {
 	admin.POST("", h.createUser)
 	admin.GET("", h.listUsers)
 	admin.GET("/:id", h.getUser)
+	h.mountUserManagement(admin)
 }
 
 func (h *Handlers) createUser(c *gin.Context) {
