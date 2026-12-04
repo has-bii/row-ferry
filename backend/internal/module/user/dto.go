@@ -102,14 +102,15 @@ type UserResponse struct {
 	CreatedAt time.Time `json:"createdAt"`
 }
 
-func toUserResponse(u User) UserResponse {
+// ToUserResponse is the wire form of u, shared by every endpoint that returns a User.
+func ToUserResponse(u User) UserResponse {
 	return UserResponse{ID: u.ID, Email: u.Email, Name: u.Name, Role: u.Role, CreatedAt: u.CreatedAt}
 }
 
 func toUserResponses(users []User) []UserResponse {
 	out := make([]UserResponse, len(users))
 	for i, u := range users {
-		out[i] = toUserResponse(u)
+		out[i] = ToUserResponse(u)
 	}
 	return out
 }

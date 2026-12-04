@@ -54,6 +54,7 @@ func New(cfg config.Config, logger *slog.Logger, db Pinger, auth middleware.Auth
 		MaxAge:           12 * time.Hour,
 	}))
 	r.Use(middleware.RateLimiter(cfg.RateLimitRPS, cfg.RateLimitBurst))
+	r.Use(middleware.CSRF(cfg.FrontendOrigin))
 	api := r.Group("/api")
 	api.GET(healthPath, health)
 	api.HEAD(healthPath, health)

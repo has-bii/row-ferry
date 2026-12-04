@@ -8,16 +8,16 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/has-bii/row-ferry/backend/internal/app"
+	"github.com/has-bii/row-ferry/backend/internal/module/auth"
+	"github.com/has-bii/row-ferry/backend/internal/module/session"
 	"github.com/has-bii/row-ferry/backend/internal/module/user"
 	"github.com/has-bii/row-ferry/backend/internal/platform/config"
 	"github.com/has-bii/row-ferry/backend/internal/platform/database"
-	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/middleware"
 	"github.com/has-bii/row-ferry/backend/internal/platform/logging"
 )
-
-var everyoneIsAdmin = middleware.StaticAuthenticator(middleware.Principal{Role: middleware.RoleAdmin})
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -41,6 +41,9 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("connect to database: %w", err)
 	}
 	defer pool.Close()
-	users := user.NewHandler(user.NewService(user.NewStore(pool)))
-	return app.New(cfg, logger, pool, everyoneIsAdmin, users).Run(ctx)
+	userStore := user.NewStore(pool)
+	users := user.NewHandler(user.NewService(userStore))
+	authSvc := auth.NewService(userStore, session.NewStore(pool), time.Now)
+	authHandler := auth.NewHandler(authSvc, !cfg.Dev)
+	return app.New(cfg, logger, pool, auth.NewAuthenticator(authSvc), authHandler, users).Run(ctx)
 }

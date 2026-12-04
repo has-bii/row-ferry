@@ -128,6 +128,13 @@ func (s *store) LockAdmins(ctx context.Context) (int, error) {
 	return len(ids), nil
 }
 
+func (s *store) EndSessions(ctx context.Context, id uuid.UUID) error {
+	if err := s.q.DeleteSessionsByUser(ctx, id); err != nil {
+		return mapErr("end sessions", err)
+	}
+	return nil
+}
+
 func mapErr(op string, err error) error {
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrNotFound

@@ -66,3 +66,7 @@ func ServiceUnavailable(code, title, message string) *Error {
 func Validation(fields map[string]string) *Error {
 	return BadRequest("validation_failed", "Invalid input", "Please fix the highlighted fields.").WithDetails(fields)
 }
+
+func UnsupportedMediaType(code, title, message string) *Error {
+	return newError(http.StatusUnsupportedMediaType, code, title, message)
+}

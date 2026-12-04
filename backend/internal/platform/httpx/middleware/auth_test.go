@@ -16,6 +16,10 @@ type authFunc func(*http.Request) (middleware.Principal, error)
 
 func (f authFunc) Authenticate(r *http.Request) (middleware.Principal, error) { return f(r) }
 
+func as(p middleware.Principal) authFunc {
+	return func(*http.Request) (middleware.Principal, error) { return p, nil }
+}
+
 func serveAuth(t *testing.T, a middleware.Authenticator, extra ...gin.HandlerFunc) (*httptest.ResponseRecorder, middleware.Principal) {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
@@ -48,7 +52,7 @@ func assertResponse(t *testing.T, rec *httptest.ResponseRecorder, status int, bo
 func TestRequireAuthStoresPrincipal(t *testing.T) {
 	want := middleware.Principal{UserID: uuid.Must(uuid.NewV7()), Role: middleware.RoleMember}
 
-	rec, got := serveAuth(t, middleware.StaticAuthenticator(want))
+	rec, got := serveAuth(t, as(want))
 
 	if rec.Code != http.StatusOK || got != want {
 		t.Fatalf("status = %d, principal = %+v, want 200 and %+v", rec.Code, got, want)
@@ -76,7 +80,7 @@ func TestRequireAuthReportsOtherFailuresAsInternal(t *testing.T) {
 }
 
 func TestRequireAdminRejectsMember(t *testing.T) {
-	a := middleware.StaticAuthenticator(middleware.Principal{UserID: uuid.Must(uuid.NewV7()), Role: middleware.RoleMember})
+	a := as(middleware.Principal{UserID: uuid.Must(uuid.NewV7()), Role: middleware.RoleMember})
 
 	rec, _ := serveAuth(t, a, middleware.RequireAdmin())
 
@@ -84,7 +88,7 @@ func TestRequireAdminRejectsMember(t *testing.T) {
 }
 
 func TestRequireAdminAllowsAdmin(t *testing.T) {
-	a := middleware.StaticAuthenticator(middleware.Principal{UserID: uuid.Must(uuid.NewV7()), Role: middleware.RoleAdmin})
+	a := as(middleware.Principal{UserID: uuid.Must(uuid.NewV7()), Role: middleware.RoleAdmin})
 
 	rec, _ := serveAuth(t, a, middleware.RequireAdmin())
 

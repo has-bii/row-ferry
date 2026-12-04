@@ -81,6 +81,8 @@ type Store interface {
 	// LockAdmins returns how many Admins exist and, inside Tx, locks those
 	// Users until the transaction ends.
 	LockAdmins(ctx context.Context) (int, error)
+	// EndSessions ends every Session of the User id.
+	EndSessions(ctx context.Context, id uuid.UUID) error
 	// Tx runs fn in one transaction, committing only when fn returns nil.
 	// The Store given to fn runs inside that transaction; calling Tx on it fails.
 	Tx(ctx context.Context, fn func(Store) error) error
@@ -112,7 +114,8 @@ type Service interface {
 	List(ctx context.Context) ([]User, error)
 	// Update changes the User id on behalf of actorID. It returns
 	// ErrSelfManage, *ValidationError when the password breaks policy,
-	// ErrNotFound, ErrEmailTaken, or ErrLastAdmin.
+	// ErrNotFound, ErrEmailTaken, or ErrLastAdmin. Setting a password ends
+	// all of that User's Sessions.
 	Update(ctx context.Context, actorID, id uuid.UUID, in UpdateInput) (User, error)
 	// Delete removes the User id on behalf of actorID. It returns
 	// ErrSelfManage, ErrNotFound, or ErrLastAdmin.

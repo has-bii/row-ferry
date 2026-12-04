@@ -43,6 +43,15 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 	return i, err
 }
 
+const deleteSessionsByUser = `-- name: DeleteSessionsByUser :exec
+DELETE FROM sessions WHERE "userId" = $1
+`
+
+func (q *Queries) DeleteSessionsByUser(ctx context.Context, userid uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteSessionsByUser, userid)
+	return err
+}
+
 const deleteUserByID = `-- name: DeleteUserByID :execrows
 DELETE FROM users WHERE id = $1
 `

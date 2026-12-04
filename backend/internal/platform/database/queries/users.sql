@@ -26,3 +26,6 @@ DELETE FROM users WHERE id = $1;
 
 -- name: LockAdmins :many
 SELECT id FROM users WHERE role = 'admin' ORDER BY id FOR UPDATE;
+
+-- name: DeleteSessionsByUser :exec
+DELETE FROM sessions WHERE "userId" = $1;

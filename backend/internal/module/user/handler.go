@@ -53,7 +53,7 @@ func (h *Handler) create(c *gin.Context) {
 		response.Error(c, toAppErr(err))
 		return
 	}
-	response.Created(c, toUserResponse(u))
+	response.Created(c, ToUserResponse(u))
 }
 
 func (h *Handler) list(c *gin.Context) {
@@ -89,7 +89,7 @@ func (h *Handler) update(c *gin.Context) {
 		response.Error(c, toAppErr(err))
 		return
 	}
-	response.OK(c, toUserResponse(u))
+	response.OK(c, ToUserResponse(u))
 }
 
 func (h *Handler) delete(c *gin.Context) {

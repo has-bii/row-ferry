@@ -24,6 +24,14 @@ type fakeStore struct {
 	deletedIn []bool
 	updated   []user.UpdateParams
 	updatedIn []bool
+	ended     []uuid.UUID
+	endedIn   []bool
+}
+
+func (f *fakeStore) EndSessions(_ context.Context, id uuid.UUID) error {
+	f.ended = append(f.ended, id)
+	f.endedIn = append(f.endedIn, f.inTx)
+	return nil
 }
 
 func (f *fakeStore) UpdateByID(_ context.Context, id uuid.UUID, p user.UpdateParams) (user.User, error) {
@@ -335,5 +343,35 @@ func TestUpdateDemotingAdminWhenAnotherRemainsRunsInTransaction(t *testing.T) {
 
 	if got.Role != user.RoleMember || !store.updatedIn[0] {
 		t.Errorf("role = %s in tx %v, want member in tx", got.Role, store.updatedIn[0])
+	}
+}
+
+func TestUpdateSettingPasswordEndsTargetSessionsInSameTx(t *testing.T) {
+	actor := user.User{ID: uuid.New(), Role: user.RoleAdmin}
+	target := user.User{ID: uuid.New(), Role: user.RoleMember}
+	store := &fakeStore{users: []user.User{actor, target}}
+	pw := "new-password"
+
+	if _, err := user.NewService(store).Update(context.Background(), actor.ID, target.ID, user.UpdateInput{Password: &pw}); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+
+	if !reflect.DeepEqual(store.ended, []uuid.UUID{target.ID}) || !store.endedIn[0] || !store.updatedIn[0] {
+		t.Errorf("ended = %v in tx %v, update in tx %v; want target's Sessions ended with the update in one tx", store.ended, store.endedIn, store.updatedIn)
+	}
+}
+
+func TestUpdateWithoutPasswordKeepsSessions(t *testing.T) {
+	actor := user.User{ID: uuid.New(), Role: user.RoleAdmin}
+	target := user.User{ID: uuid.New(), Role: user.RoleMember}
+	store := &fakeStore{users: []user.User{actor, target}}
+	name := "Robert"
+
+	if _, err := user.NewService(store).Update(context.Background(), actor.ID, target.ID, user.UpdateInput{Name: &name}); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+
+	if len(store.ended) != 0 {
+		t.Errorf("ended = %v, want none", store.ended)
 	}
 }

@@ -33,17 +33,6 @@ type Authenticator interface {
 	Authenticate(r *http.Request) (Principal, error)
 }
 
-type staticAuthenticator Principal
-
-func (s staticAuthenticator) Authenticate(*http.Request) (Principal, error) {
-	return Principal(s), nil
-}
-
-// StaticAuthenticator treats every request as made by p.
-func StaticAuthenticator(p Principal) Authenticator {
-	return staticAuthenticator(p)
-}
-
 const principalKey = "rowferry.principal"
 
 var (
