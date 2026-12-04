@@ -12,6 +12,7 @@ import (
 // AccessLog logs one line per request after it completes: Info below 400,
 // Warn for 4xx, Error for 5xx. Successful requests to skipPaths, with or
 // without a trailing slash, are not logged; failures on them still are.
+// Lines carry request_id only when logger comes from logging.New.
 func AccessLog(logger *slog.Logger, skipPaths ...string) gin.HandlerFunc {
 	skip := make(map[string]bool, len(skipPaths))
 	for _, p := range skipPaths {

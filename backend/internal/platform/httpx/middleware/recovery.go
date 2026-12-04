@@ -18,6 +18,7 @@ import (
 // Error with the request context, and responds with the 500 error envelope.
 // http.ErrAbortHandler is re-panicked so net/http aborts the connection. A
 // broken client connection, or a response already started, is only logged.
+// Lines carry request_id only when logger comes from logging.New.
 func Recovery(logger *slog.Logger) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		defer func() {
