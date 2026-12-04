@@ -10,6 +10,8 @@ Each domain area is one flat Go package under `backend/internal/module/<name>`. 
 - `dto.go`: request and response types, `Validate()` on each request, and domain-to-response mappers.
 - `handler.go`: HTTP handlers, `toAppErr`, and `RegisterRoutes`.
 
+Wire each module's Store, Service, and Handler in `app.Build` (`backend/internal/app/wire.go`); `main` only opens the pool and calls it.
+
 ## Layer rules
 
 - **Handler**: parse the request, call the request's `Validate()` for input rules (required fields, formats, lengths, enums), call the Service, and write through `response` (see `http-responses.md`). Every request goes through the Service, even plain reads.

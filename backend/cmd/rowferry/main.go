@@ -10,9 +10,6 @@ import (
 	"syscall"
 
 	"github.com/has-bii/row-ferry/backend/internal/app"
-	"github.com/has-bii/row-ferry/backend/internal/module/auth"
-	"github.com/has-bii/row-ferry/backend/internal/module/session"
-	"github.com/has-bii/row-ferry/backend/internal/module/user"
 	"github.com/has-bii/row-ferry/backend/internal/platform/config"
 	"github.com/has-bii/row-ferry/backend/internal/platform/database"
 	"github.com/has-bii/row-ferry/backend/internal/platform/logging"
@@ -40,9 +37,5 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("connect to database: %w", err)
 	}
 	defer pool.Close()
-	userStore := user.NewStore(pool)
-	users := user.NewHandler(user.NewService(userStore))
-	authSvc := auth.NewService(userStore, session.NewStore(pool))
-	authHandler := auth.NewHandler(authSvc, !cfg.Dev)
-	return app.New(cfg, logger, pool, auth.NewAuthenticator(authSvc), authHandler, users).Run(ctx)
+	return app.Build(cfg, logger, pool).Run(ctx)
 }
