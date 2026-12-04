@@ -21,3 +21,7 @@ Before writing or keeping any code comment or lint suppression, follow `docs/age
 ### HTTP responses
 
 Before writing a handler or returning an error to one, follow `docs/agents/http-responses.md`.
+
+### Modules
+
+Before adding or changing a module under `backend/internal/module`, follow `docs/agents/modules.md`.
