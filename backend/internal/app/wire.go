@@ -11,7 +11,7 @@ import (
 	"github.com/has-bii/row-ferry/backend/internal/platform/config"
 )
 
-// Build wires every module onto pool and returns the App.
+// Build does not take ownership of pool; the caller closes it after Run returns.
 func Build(cfg config.Config, logger *slog.Logger, pool *pgxpool.Pool) *App {
 	userStore := user.NewStore(pool)
 	users := user.NewHandler(user.NewService(userStore))
