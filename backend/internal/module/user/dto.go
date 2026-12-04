@@ -56,6 +56,9 @@ func (r UpdateUserRequest) Validate() map[string]string {
 	if r.Role != nil {
 		checkRole(fields, *r.Role)
 	}
+	if r.Password != nil && *r.Password == "" {
+		fields["password"] = "Password is required."
+	}
 	if len(fields) == 0 {
 		return nil
 	}

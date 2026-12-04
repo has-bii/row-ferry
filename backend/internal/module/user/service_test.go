@@ -66,14 +66,14 @@ func (f *fakeStore) GetByID(_ context.Context, id uuid.UUID) (user.User, error) 
 	return user.User{}, user.ErrNotFound
 }
 
-func (f *fakeStore) LockAdmins(context.Context) ([]uuid.UUID, error) {
-	var ids []uuid.UUID
+func (f *fakeStore) LockAdmins(context.Context) (int, error) {
+	n := 0
 	for _, u := range f.users {
 		if u.Role == user.RoleAdmin {
-			ids = append(ids, u.ID)
+			n++
 		}
 	}
-	return ids, nil
+	return n, nil
 }
 
 func (f *fakeStore) DeleteByID(_ context.Context, id uuid.UUID) error {

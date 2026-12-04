@@ -120,12 +120,12 @@ func (s *store) DeleteByID(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
-func (s *store) LockAdmins(ctx context.Context) ([]uuid.UUID, error) {
+func (s *store) LockAdmins(ctx context.Context) (int, error) {
 	ids, err := s.q.LockAdmins(ctx)
 	if err != nil {
-		return nil, mapErr("lock admins", err)
+		return 0, mapErr("lock admins", err)
 	}
-	return ids, nil
+	return len(ids), nil
 }
 
 func mapErr(op string, err error) error {

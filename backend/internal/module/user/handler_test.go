@@ -278,6 +278,7 @@ func TestUpdateUserRejectsInvalidShape(t *testing.T) {
 		{"bad email", `{"email":"bob"}`, `{"email":"Enter a valid email address."}`},
 		{"blank name", `{"name":"  "}`, `{"name":"Name is required."}`},
 		{"unknown role", `{"role":"owner"}`, `{"role":"Role must be admin or member."}`},
+		{"empty password", `{"password":""}`, `{"password":"Password is required."}`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

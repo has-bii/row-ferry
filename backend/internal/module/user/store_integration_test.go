@@ -286,12 +286,12 @@ func mustCreateAdmin(t *testing.T, s user.Store, email string) user.User {
 	return u
 }
 
-func TestLockAdminsReturnsOnlyAdmins(t *testing.T) {
+func TestLockAdminsCountsOnlyAdmins(t *testing.T) {
 	s := newStore(t)
-	a := mustCreateAdmin(t, s, "a@x.com")
+	mustCreateAdmin(t, s, "a@x.com")
 	mustCreate(t, s, "bob@x.com")
-	c := mustCreateAdmin(t, s, "c@x.com")
-	var got []uuid.UUID
+	mustCreateAdmin(t, s, "c@x.com")
+	var got int
 
 	err := s.Tx(context.Background(), func(tx user.Store) error {
 		var err error
@@ -302,9 +302,8 @@ func TestLockAdminsReturnsOnlyAdmins(t *testing.T) {
 		t.Fatalf("tx: %v", err)
 	}
 
-	want := map[uuid.UUID]bool{a.ID: true, c.ID: true}
-	if len(got) != len(want) || !want[got[0]] || !want[got[1]] {
-		t.Errorf("got %v, want %v", got, []uuid.UUID{a.ID, c.ID})
+	if got != 2 {
+		t.Errorf("got %d Admins, want 2", got)
 	}
 }
 

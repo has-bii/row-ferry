@@ -97,7 +97,7 @@ func ensureNotLastAdmin(ctx context.Context, tx Store, id uuid.UUID) error {
 	if err != nil {
 		return err
 	}
-	if target.Role == RoleAdmin && len(admins) <= 1 {
+	if target.Role == RoleAdmin && admins <= 1 {
 		return ErrLastAdmin
 	}
 	return nil

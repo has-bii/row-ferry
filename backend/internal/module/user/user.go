@@ -78,9 +78,9 @@ type Store interface {
 	UpdateByID(ctx context.Context, id uuid.UUID, p UpdateParams) (User, error)
 	// DeleteByID returns ErrNotFound when no User has id.
 	DeleteByID(ctx context.Context, id uuid.UUID) error
-	// LockAdmins returns every Admin's ID and, inside Tx, locks those Users
-	// until the transaction ends.
-	LockAdmins(ctx context.Context) ([]uuid.UUID, error)
+	// LockAdmins returns how many Admins exist and, inside Tx, locks those
+	// Users until the transaction ends.
+	LockAdmins(ctx context.Context) (int, error)
 	// Tx runs fn in one transaction, committing only when fn returns nil.
 	// The Store given to fn runs inside that transaction; calling Tx on it fails.
 	Tx(ctx context.Context, fn func(Store) error) error
