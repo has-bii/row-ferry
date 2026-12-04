@@ -382,3 +382,20 @@ func TestChangeOwnPasswordOfMissingUserIsNotFound(t *testing.T) {
 		t.Fatalf("err = %v, want ErrNotFound", err)
 	}
 }
+
+func TestChangeOwnPasswordToTheCurrentOneIsAllowed(t *testing.T) {
+	me := newUser(user.RoleMember)
+	hash, err := password.Hash("correct horse")
+	if err != nil {
+		t.Fatal(err)
+	}
+	me.PasswordHash = hash
+	store := &fakeStore{users: []user.User{me}}
+
+	if err := user.NewService(store).ChangeOwnPassword(context.Background(), me.ID, "correct horse"); err != nil {
+		t.Fatalf("change: %v", err)
+	}
+	if len(store.updated) != 1 {
+		t.Errorf("updated %d times, want 1", len(store.updated))
+	}
+}
