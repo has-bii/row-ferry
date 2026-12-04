@@ -1,0 +1,22 @@
+-- name: GetUserByID :one
+SELECT * FROM users WHERE id = $1;
+
+-- name: ListUsers :many
+SELECT * FROM users ORDER BY "createdAt", id;
+
+-- name: CreateUser :one
+INSERT INTO users (email, name, role, "passwordHash")
+VALUES ($1, $2, $3, $4)
+RETURNING *;
+
+-- name: UpdateUserByID :one
+UPDATE users SET
+    email = COALESCE(sqlc.narg('email'), email),
+    name = COALESCE(sqlc.narg('name'), name),
+    role = COALESCE(sqlc.narg('role'), role),
+    "passwordHash" = COALESCE(sqlc.narg('password_hash'), "passwordHash")
+WHERE id = $1
+RETURNING *;
+
+-- name: DeleteUserByID :execrows
+DELETE FROM users WHERE id = $1;
