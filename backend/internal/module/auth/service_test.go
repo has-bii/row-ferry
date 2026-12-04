@@ -17,7 +17,23 @@ import (
 var now = time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC)
 
 type fakeUsers struct {
-	users []user.User
+	users   []user.User
+	updated []user.UpdateParams
+}
+
+func (f *fakeUsers) UpdateByID(_ context.Context, id uuid.UUID, p user.UpdateParams) (user.User, error) {
+	for i, u := range f.users {
+		if u.ID != id {
+			continue
+		}
+		f.updated = append(f.updated, p)
+		if p.PasswordHash != nil {
+			u.PasswordHash = *p.PasswordHash
+		}
+		f.users[i] = u
+		return u, nil
+	}
+	return user.User{}, user.ErrNotFound
 }
 
 func (f *fakeUsers) GetByEmail(_ context.Context, email string) (user.User, error) {
@@ -79,7 +95,7 @@ func newBob(t *testing.T) user.User {
 }
 
 func newService(users *fakeUsers, sessions *fakeSessions) auth.Service {
-	return auth.NewService(users, sessions, nil)
+	return auth.NewService(users, sessions)
 }
 
 func TestSignInStartsDaylongSessionStoringOnlyTokenHash(t *testing.T) {
@@ -182,5 +198,62 @@ func TestMeReturnsUserOrUnauthenticated(t *testing.T) {
 	}
 	if _, err := svc.Me(context.Background(), uuid.New()); !errors.Is(err, auth.ErrUnauthenticated) {
 		t.Errorf("err = %v, want ErrUnauthenticated", err)
+	}
+}
+
+func TestChangePasswordStoresOnlyAHashForThatUser(t *testing.T) {
+	bob, other := newBob(t), newBob(t)
+	other.ID = uuid.New()
+	users := &fakeUsers{users: []user.User{other, bob}}
+
+	if err := newService(users, &fakeSessions{}).ChangePassword(context.Background(), bob.ID, "battery staple"); err != nil {
+		t.Fatalf("change: %v", err)
+	}
+
+	if users.users[0].PasswordHash != other.PasswordHash {
+		t.Errorf("other user's password changed")
+	}
+	p := users.updated[0]
+	if p.Email != nil || p.Name != nil || p.Role != nil {
+		t.Errorf("update = %+v, want password only", p)
+	}
+	ok, err := password.Verify(users.users[1].PasswordHash, "battery staple")
+	if err != nil || !ok {
+		t.Errorf("stored hash does not verify the password: ok=%v err=%v", ok, err)
+	}
+}
+
+func TestChangePasswordToTheCurrentOneIsAllowed(t *testing.T) {
+	bob := newBob(t)
+	users := &fakeUsers{users: []user.User{bob}}
+
+	if err := newService(users, &fakeSessions{}).ChangePassword(context.Background(), bob.ID, "correct-horse"); err != nil {
+		t.Fatalf("change: %v", err)
+	}
+	if len(users.updated) != 1 {
+		t.Errorf("updated %d times, want 1", len(users.updated))
+	}
+}
+
+func TestChangePasswordBreakingPolicyIsRejected(t *testing.T) {
+	bob := newBob(t)
+	users := &fakeUsers{users: []user.User{bob}}
+
+	err := newService(users, &fakeSessions{}).ChangePassword(context.Background(), bob.ID, "short")
+
+	var ve *user.ValidationError
+	if !errors.As(err, &ve) || ve.Fields["password"] != "Password must be 8 to 64 characters." {
+		t.Fatalf("err = %v, want password ValidationError", err)
+	}
+	if len(users.updated) != 0 {
+		t.Errorf("updated %+v", users.updated)
+	}
+}
+
+func TestChangePasswordOfDeletedUserIsUnauthenticated(t *testing.T) {
+	err := newService(&fakeUsers{}, &fakeSessions{}).ChangePassword(context.Background(), uuid.New(), "battery staple")
+
+	if !errors.Is(err, auth.ErrUnauthenticated) {
+		t.Fatalf("err = %v, want ErrUnauthenticated", err)
 	}
 }

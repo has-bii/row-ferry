@@ -16,16 +16,15 @@ import (
 type service struct {
 	users     Users
 	sessions  session.Store
-	passwords Passwords
 	dummyHash string
 }
 
-func NewService(users Users, sessions session.Store, passwords Passwords) Service {
+func NewService(users Users, sessions session.Store) Service {
 	dummy, err := password.Hash("rowferry-unknown-user")
 	if err != nil {
 		panic(fmt.Sprintf("hash dummy password: %v", err))
 	}
-	return &service{users: users, sessions: sessions, passwords: passwords, dummyHash: dummy}
+	return &service{users: users, sessions: sessions, dummyHash: dummy}
 }
 
 func (s *service) SignIn(ctx context.Context, email, plain string) (SignedIn, error) {
@@ -85,7 +84,11 @@ func (s *service) Me(ctx context.Context, id uuid.UUID) (user.User, error) {
 }
 
 func (s *service) ChangePassword(ctx context.Context, id uuid.UUID, plain string) error {
-	err := s.passwords.ChangeOwnPassword(ctx, id, plain)
+	hash, err := user.HashPassword(plain)
+	if err != nil {
+		return err
+	}
+	_, err = s.users.UpdateByID(ctx, id, user.UpdateParams{PasswordHash: &hash})
 	if errors.Is(err, user.ErrNotFound) {
 		return ErrUnauthenticated
 	}

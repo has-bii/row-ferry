@@ -25,7 +25,7 @@ func NewService(store Store) Service {
 }
 
 func (s *service) Create(ctx context.Context, in CreateInput) (User, error) {
-	hash, err := hashPassword(in.Password)
+	hash, err := HashPassword(in.Password)
 	if err != nil {
 		return User{}, err
 	}
@@ -47,7 +47,7 @@ func (s *service) Update(ctx context.Context, actorID, id uuid.UUID, in UpdateIn
 	}
 	p := UpdateParams{Role: in.Role}
 	if in.Password != nil {
-		hash, err := hashPassword(*in.Password)
+		hash, err := HashPassword(*in.Password)
 		if err != nil {
 			return User{}, err
 		}
@@ -88,15 +88,6 @@ func (s *service) Delete(ctx context.Context, actorID, id uuid.UUID) error {
 	})
 }
 
-func (s *service) ChangeOwnPassword(ctx context.Context, id uuid.UUID, plain string) error {
-	hash, err := hashPassword(plain)
-	if err != nil {
-		return err
-	}
-	_, err = s.store.UpdateByID(ctx, id, UpdateParams{PasswordHash: &hash})
-	return err
-}
-
 func ensureNotLastAdmin(ctx context.Context, tx Store, id uuid.UUID) error {
 	admins, err := tx.LockAdmins(ctx)
 	if err != nil {
@@ -112,7 +103,8 @@ func ensureNotLastAdmin(ctx context.Context, tx Store, id uuid.UUID) error {
 	return nil
 }
 
-func hashPassword(plain string) (string, error) {
+// HashPassword returns *ValidationError when plain breaks the password policy.
+func HashPassword(plain string) (string, error) {
 	if n := utf8.RuneCountInString(plain); n < minPasswordLen || n > maxPasswordLen {
 		return "", &ValidationError{Fields: map[string]string{
 			"password": fmt.Sprintf("Password must be %d to %d characters.", minPasswordLen, maxPasswordLen),

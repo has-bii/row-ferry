@@ -20,19 +20,14 @@ var (
 	ErrUnauthenticated = errors.New("unauthenticated")
 )
 
-// Users is the part of user.Store that auth reads.
+// Users is the part of user.Store that auth uses.
 type Users interface {
 	// GetByEmail ignores letter case and returns user.ErrNotFound when no User has email.
 	GetByEmail(ctx context.Context, email string) (user.User, error)
 	// GetByID returns user.ErrNotFound when no User has id.
 	GetByID(ctx context.Context, id uuid.UUID) (user.User, error)
-}
-
-// Passwords is the part of user.Service that auth uses to change a User's own password.
-type Passwords interface {
-	// ChangeOwnPassword returns *user.ValidationError when the password breaks
-	// policy, or user.ErrNotFound.
-	ChangeOwnPassword(ctx context.Context, id uuid.UUID, password string) error
+	// UpdateByID returns the updated User or user.ErrNotFound.
+	UpdateByID(ctx context.Context, id uuid.UUID, p user.UpdateParams) (user.User, error)
 }
 
 // SignedIn is the result of a successful sign-in. Token goes to the client

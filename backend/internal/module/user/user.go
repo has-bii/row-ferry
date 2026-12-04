@@ -117,8 +117,4 @@ type Service interface {
 	// Delete removes the User id on behalf of actorID. It returns
 	// ErrSelfManage, ErrNotFound, or ErrLastAdmin.
 	Delete(ctx context.Context, actorID, id uuid.UUID) error
-	// ChangeOwnPassword sets the password of the User id, who is acting on
-	// their own account. It returns *ValidationError when the password breaks
-	// policy, or ErrNotFound.
-	ChangeOwnPassword(ctx context.Context, id uuid.UUID, password string) error
 }
