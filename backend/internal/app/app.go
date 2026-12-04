@@ -19,7 +19,14 @@ import (
 const (
 	shutdownTimeout = 10 * time.Second
 	healthPath      = "/health"
+	dbHealthPath    = "/health/database"
+	dbPingTimeout   = 2 * time.Second
 )
+
+// Pinger reports whether RowFerry's database answers.
+type Pinger interface {
+	Ping(ctx context.Context) error
+}
 
 type App struct {
 	Config config.Config
@@ -27,11 +34,11 @@ type App struct {
 	Router *gin.Engine
 }
 
-func New(cfg config.Config, logger *slog.Logger) *App {
+func New(cfg config.Config, logger *slog.Logger, db Pinger) *App {
 	r := gin.New()
 	r.HandleMethodNotAllowed = true
 	r.Use(middleware.RequestID())
-	r.Use(middleware.AccessLog(logger, "/api"+healthPath))
+	r.Use(middleware.AccessLog(logger, "/api"+healthPath, "/api"+dbHealthPath))
 	r.Use(middleware.Recovery(logger))
 	r.Use(cors.New(cors.Config{
 		AllowOrigins:     []string{cfg.FrontendOrigin},
@@ -48,6 +55,18 @@ func New(cfg config.Config, logger *slog.Logger) *App {
 	}
 	api.GET(healthPath, health)
 	api.HEAD(healthPath, health)
+	dbHealth := func(c *gin.Context) {
+		ctx, cancel := context.WithTimeout(c.Request.Context(), dbPingTimeout)
+		defer cancel()
+		if err := db.Ping(ctx); err != nil {
+			logger.Warn("database ping failed", "err", err)
+			response.Error(c, apperr.ServiceUnavailable("database_unavailable", "Database unavailable", "The database cannot be reached right now. Please try again shortly."))
+			return
+		}
+		response.OK(c, gin.H{"status": "ok"})
+	}
+	api.GET(dbHealthPath, dbHealth)
+	api.HEAD(dbHealthPath, dbHealth)
 	r.NoRoute(func(c *gin.Context) {
 		response.Error(c, apperr.NotFound("route_not_found", "Page not found", "The requested endpoint does not exist."))
 	})

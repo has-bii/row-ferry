@@ -58,6 +58,10 @@ func Internal(code, title, message string) *Error {
 	return newError(http.StatusInternalServerError, code, title, message)
 }
 
+func ServiceUnavailable(code, title, message string) *Error {
+	return newError(http.StatusServiceUnavailable, code, title, message)
+}
+
 // Validation reports invalid input, keyed by field name.
 func Validation(fields map[string]string) *Error {
 	return BadRequest("validation_failed", "Invalid input", "Please fix the highlighted fields.").WithDetails(fields)

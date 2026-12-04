@@ -1,6 +1,8 @@
 package app
 
 import (
+	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -15,8 +17,12 @@ const frontendOrigin = "http://localhost:5173"
 func newApp(t *testing.T, burst int) *App {
 	t.Helper()
 	cfg := config.Config{FrontendOrigin: frontendOrigin, RateLimitRPS: 1, RateLimitBurst: burst}
-	return New(cfg, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	return New(cfg, slog.New(slog.NewTextHandler(io.Discard, nil)), fakePinger{})
 }
+
+type fakePinger struct{ err error }
+
+func (f fakePinger) Ping(context.Context) error { return f.err }
 
 func preflight(t *testing.T, origin string) *httptest.ResponseRecorder {
 	t.Helper()
@@ -154,5 +160,40 @@ func TestHealthAnswersHead(t *testing.T) {
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+}
+
+func TestDatabaseHealth(t *testing.T) {
+	const okBody = `{"data":{"status":"ok"}}`
+	const downBody = `{"error":{"status":503,"code":"database_unavailable","title":"Database unavailable","message":"The database cannot be reached right now. Please try again shortly."}}`
+	tests := []struct {
+		name       string
+		method     string
+		pingErr    error
+		wantStatus int
+		wantBody   string
+	}{
+		{"GET reachable", http.MethodGet, nil, http.StatusOK, okBody},
+		{"HEAD reachable", http.MethodHead, nil, http.StatusOK, okBody},
+		{"GET unreachable", http.MethodGet, errors.New("connection refused"), http.StatusServiceUnavailable, downBody},
+		{"HEAD unreachable", http.MethodHead, errors.New("connection refused"), http.StatusServiceUnavailable, downBody},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := config.Config{FrontendOrigin: frontendOrigin, RateLimitRPS: 1, RateLimitBurst: 100}
+			a := New(cfg, slog.New(slog.NewTextHandler(io.Discard, nil)), fakePinger{err: tt.pingErr})
+			rec := httptest.NewRecorder()
+			a.Router.ServeHTTP(rec, httptest.NewRequest(tt.method, "/api/health/database", nil))
+
+			if rec.Code != tt.wantStatus {
+				t.Fatalf("status = %d, want %d", rec.Code, tt.wantStatus)
+			}
+			if got := rec.Header().Get("Content-Type"); got != "application/json; charset=utf-8" {
+				t.Fatalf("Content-Type = %q", got)
+			}
+			if got := rec.Body.String(); got != tt.wantBody {
+				t.Fatalf("body = %s\nwant %s", got, tt.wantBody)
+			}
+		})
 	}
 }
