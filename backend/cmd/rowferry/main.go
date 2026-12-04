@@ -10,10 +10,16 @@ import (
 	"syscall"
 
 	"github.com/has-bii/row-ferry/backend/internal/app"
+	"github.com/has-bii/row-ferry/backend/internal/module/user"
 	"github.com/has-bii/row-ferry/backend/internal/platform/config"
 	"github.com/has-bii/row-ferry/backend/internal/platform/database"
+	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/middleware"
 	"github.com/has-bii/row-ferry/backend/internal/platform/logging"
 )
+
+// stubAdmin treats every request as an Admin until the auth module
+// implements Sessions.
+var stubAdmin = middleware.StaticAuthenticator(middleware.Principal{Role: middleware.RoleAdmin})
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -37,5 +43,6 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("connect to database: %w", err)
 	}
 	defer pool.Close()
-	return app.New(cfg, logger, pool).Run(ctx)
+	users := user.NewHandler(user.NewService(user.NewStore(pool)))
+	return app.New(cfg, logger, pool, stubAdmin, users).Run(ctx)
 }

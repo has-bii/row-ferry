@@ -17,7 +17,7 @@ const frontendOrigin = "http://localhost:5173"
 func newApp(t *testing.T, burst int, db Pinger) *App {
 	t.Helper()
 	cfg := config.Config{FrontendOrigin: frontendOrigin, RateLimitRPS: 1, RateLimitBurst: burst}
-	return New(cfg, slog.New(slog.NewTextHandler(io.Discard, nil)), db)
+	return New(cfg, slog.New(slog.NewTextHandler(io.Discard, nil)), db, nil)
 }
 
 type fakePinger struct{ err error }

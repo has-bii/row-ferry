@@ -28,13 +28,18 @@ type Pinger interface {
 	Ping(ctx context.Context) error
 }
 
+// Module mounts its routes under /api.
+type Module interface {
+	RegisterRoutes(r gin.IRouter, auth middleware.Authenticator)
+}
+
 type App struct {
 	Config config.Config
 	Logger *slog.Logger
 	Router *gin.Engine
 }
 
-func New(cfg config.Config, logger *slog.Logger, db Pinger) *App {
+func New(cfg config.Config, logger *slog.Logger, db Pinger, auth middleware.Authenticator, modules ...Module) *App {
 	r := gin.New()
 	r.HandleMethodNotAllowed = true
 	r.Use(middleware.RequestID())
@@ -55,6 +60,9 @@ func New(cfg config.Config, logger *slog.Logger, db Pinger) *App {
 	dbHealth := databaseHealth(logger, db)
 	api.GET(dbHealthPath, dbHealth)
 	api.HEAD(dbHealthPath, dbHealth)
+	for _, m := range modules {
+		m.RegisterRoutes(api, auth)
+	}
 	r.NoRoute(func(c *gin.Context) {
 		response.Error(c, apperr.NotFound("route_not_found", "Page not found", "The requested endpoint does not exist."))
 	})
