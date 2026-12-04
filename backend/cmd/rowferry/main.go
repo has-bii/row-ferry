@@ -17,9 +17,7 @@ import (
 	"github.com/has-bii/row-ferry/backend/internal/platform/logging"
 )
 
-// stubAdmin treats every request as an Admin until the auth module
-// implements Sessions.
-var stubAdmin = middleware.StaticAuthenticator(middleware.Principal{Role: middleware.RoleAdmin})
+var everyoneIsAdmin = middleware.StaticAuthenticator(middleware.Principal{Role: middleware.RoleAdmin})
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -44,5 +42,5 @@ func run(ctx context.Context) error {
 	}
 	defer pool.Close()
 	users := user.NewHandler(user.NewService(user.NewStore(pool)))
-	return app.New(cfg, logger, pool, stubAdmin, users).Run(ctx)
+	return app.New(cfg, logger, pool, everyoneIsAdmin, users).Run(ctx)
 }

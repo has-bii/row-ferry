@@ -11,7 +11,6 @@ import (
 	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/response"
 )
 
-// Role mirrors the User Role values without importing the user module.
 type Role string
 
 const (
@@ -70,7 +69,7 @@ func RequireAuth(a Authenticator) gin.HandlerFunc {
 	}
 }
 
-// RequireAdmin rejects non-Admins. It must run after RequireAuth.
+// RequireAdmin rejects non-Admins, including requests RequireAuth did not identify.
 func RequireAdmin() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if PrincipalFrom(c).Role != RoleAdmin {
