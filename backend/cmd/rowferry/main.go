@@ -11,6 +11,7 @@ import (
 
 	"github.com/has-bii/row-ferry/backend/internal/app"
 	"github.com/has-bii/row-ferry/backend/internal/platform/config"
+	"github.com/has-bii/row-ferry/backend/internal/platform/database"
 	"github.com/has-bii/row-ferry/backend/internal/platform/logging"
 )
 
@@ -31,5 +32,10 @@ func run(ctx context.Context) error {
 	}
 	logger := logging.New(os.Stdout, cfg.LogLevel)
 	slog.SetDefault(logger)
-	return app.New(cfg, logger).Run(ctx)
+	pool, err := database.New(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return fmt.Errorf("connect to database: %w", err)
+	}
+	defer pool.Close()
+	return app.New(cfg, logger, pool).Run(ctx)
 }
