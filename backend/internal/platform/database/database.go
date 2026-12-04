@@ -11,10 +11,18 @@ import (
 )
 
 //go:embed migrations/*.sql
-var embedded embed.FS
+var migrationFiles embed.FS
 
 // Migrations holds the goose migrations, rooted at the migrations directory.
-var Migrations, _ = fs.Sub(embedded, "migrations")
+var Migrations = mustSub(migrationFiles, "migrations")
+
+func mustSub(fsys fs.FS, dir string) fs.FS {
+	sub, err := fs.Sub(fsys, dir)
+	if err != nil {
+		panic(fmt.Sprintf("embedded migrations: %v", err))
+	}
+	return sub
+}
 
 // New opens a pool to databaseURL and fails if the database does not answer a ping.
 func New(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {

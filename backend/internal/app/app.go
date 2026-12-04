@@ -50,21 +50,9 @@ func New(cfg config.Config, logger *slog.Logger, db Pinger) *App {
 	}))
 	r.Use(middleware.RateLimiter(cfg.RateLimitRPS, cfg.RateLimitBurst))
 	api := r.Group("/api")
-	health := func(c *gin.Context) {
-		response.OK(c, gin.H{"status": "ok"})
-	}
 	api.GET(healthPath, health)
 	api.HEAD(healthPath, health)
-	dbHealth := func(c *gin.Context) {
-		ctx, cancel := context.WithTimeout(c.Request.Context(), dbPingTimeout)
-		defer cancel()
-		if err := db.Ping(ctx); err != nil {
-			logger.Warn("database ping failed", "err", err)
-			response.Error(c, apperr.ServiceUnavailable("database_unavailable", "Database unavailable", "The database cannot be reached right now. Please try again shortly."))
-			return
-		}
-		response.OK(c, gin.H{"status": "ok"})
-	}
+	dbHealth := databaseHealth(logger, db)
 	api.GET(dbHealthPath, dbHealth)
 	api.HEAD(dbHealthPath, dbHealth)
 	r.NoRoute(func(c *gin.Context) {
@@ -74,6 +62,23 @@ func New(cfg config.Config, logger *slog.Logger, db Pinger) *App {
 		response.Error(c, apperr.MethodNotAllowed("method_not_allowed", "Method not allowed", "This endpoint does not support that method."))
 	})
 	return &App{Config: cfg, Logger: logger, Router: r}
+}
+
+func health(c *gin.Context) {
+	response.OK(c, gin.H{"status": "ok"})
+}
+
+func databaseHealth(logger *slog.Logger, db Pinger) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		ctx, cancel := context.WithTimeout(c.Request.Context(), dbPingTimeout)
+		defer cancel()
+		if err := db.Ping(ctx); err != nil {
+			logger.Warn("database ping failed", "err", err)
+			response.Error(c, apperr.ServiceUnavailable("database_unavailable", "Database unavailable", "The database cannot be reached right now. Please try again shortly."))
+			return
+		}
+		response.OK(c, gin.H{"status": "ok"})
+	}
 }
 
 // Run serves HTTP until ctx is cancelled, then shuts down gracefully.

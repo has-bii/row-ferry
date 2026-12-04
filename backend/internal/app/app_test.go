@@ -14,10 +14,10 @@ import (
 
 const frontendOrigin = "http://localhost:5173"
 
-func newApp(t *testing.T, burst int) *App {
+func newApp(t *testing.T, burst int, db Pinger) *App {
 	t.Helper()
 	cfg := config.Config{FrontendOrigin: frontendOrigin, RateLimitRPS: 1, RateLimitBurst: burst}
-	return New(cfg, slog.New(slog.NewTextHandler(io.Discard, nil)), fakePinger{})
+	return New(cfg, slog.New(slog.NewTextHandler(io.Discard, nil)), db)
 }
 
 type fakePinger struct{ err error }
@@ -26,7 +26,7 @@ func (f fakePinger) Ping(context.Context) error { return f.err }
 
 func preflight(t *testing.T, origin string) *httptest.ResponseRecorder {
 	t.Helper()
-	a := newApp(t, 1)
+	a := newApp(t, 1, fakePinger{})
 	req := httptest.NewRequest(http.MethodOptions, "/api/health", nil)
 	req.Header.Set("Origin", origin)
 	req.Header.Set("Access-Control-Request-Method", http.MethodGet)
@@ -58,7 +58,7 @@ func TestPreflightFromOtherOriginIsNotAllowed(t *testing.T) {
 }
 
 func TestRequestsBeyondRateLimitAreRejectedWithCORSHeaders(t *testing.T) {
-	a := newApp(t, 2)
+	a := newApp(t, 2, fakePinger{})
 	get := func() *httptest.ResponseRecorder {
 		req := httptest.NewRequest(http.MethodGet, "/api/health", nil)
 		req.Header.Set("Origin", frontendOrigin)
@@ -90,7 +90,7 @@ func TestRequestsBeyondRateLimitAreRejectedWithCORSHeaders(t *testing.T) {
 }
 
 func TestPreflightIsNotRateLimited(t *testing.T) {
-	a := newApp(t, 0)
+	a := newApp(t, 0, fakePinger{})
 	req := httptest.NewRequest(http.MethodOptions, "/api/health", nil)
 	req.Header.Set("Origin", frontendOrigin)
 	req.Header.Set("Access-Control-Request-Method", http.MethodGet)
@@ -104,7 +104,7 @@ func TestPreflightIsNotRateLimited(t *testing.T) {
 
 func TestUnmatchedRequestsUseErrorEnvelope(t *testing.T) {
 	const notFoundBody = `{"error":{"status":404,"code":"route_not_found","title":"Page not found","message":"The requested endpoint does not exist."}}`
-	a := newApp(t, 100)
+	a := newApp(t, 100, fakePinger{})
 	tests := []struct {
 		name       string
 		method     string
@@ -154,7 +154,7 @@ func TestUnmatchedRequestsUseErrorEnvelope(t *testing.T) {
 }
 
 func TestHealthAnswersHead(t *testing.T) {
-	a := newApp(t, 100)
+	a := newApp(t, 100, fakePinger{})
 	rec := httptest.NewRecorder()
 	a.Router.ServeHTTP(rec, httptest.NewRequest(http.MethodHead, "/api/health", nil))
 
@@ -180,8 +180,7 @@ func TestDatabaseHealth(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			cfg := config.Config{FrontendOrigin: frontendOrigin, RateLimitRPS: 1, RateLimitBurst: 100}
-			a := New(cfg, slog.New(slog.NewTextHandler(io.Discard, nil)), fakePinger{err: tt.pingErr})
+			a := newApp(t, 100, fakePinger{err: tt.pingErr})
 			rec := httptest.NewRecorder()
 			a.Router.ServeHTTP(rec, httptest.NewRequest(tt.method, "/api/health/database", nil))
 
