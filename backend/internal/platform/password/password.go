@@ -24,14 +24,14 @@ const (
 	argonSaltLen = 16
 )
 
-// ErrPolicy means a password is not MinLen to MaxLen characters long.
-var ErrPolicy = errors.New("password breaks policy")
+// ValidLength reports whether password is MinLen to MaxLen characters long.
+func ValidLength(password string) bool {
+	n := utf8.RuneCountInString(password)
+	return n >= MinLen && n <= MaxLen
+}
 
-// Hash returns an argon2id PHC-style encoding of password, or ErrPolicy.
+// Hash returns an argon2id PHC-style encoding of password.
 func Hash(password string) (string, error) {
-	if n := utf8.RuneCountInString(password); n < MinLen || n > MaxLen {
-		return "", ErrPolicy
-	}
 	salt := make([]byte, argonSaltLen)
 	if _, err := rand.Read(salt); err != nil {
 		return "", err

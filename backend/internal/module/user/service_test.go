@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"reflect"
-	"strings"
 	"testing"
 	"time"
 
@@ -121,43 +120,6 @@ func TestCreateStoresNormalizedEmailAndHashedPassword(t *testing.T) {
 	ok, err := password.Verify(store.created[0].PasswordHash, "correct horse")
 	if err != nil || !ok {
 		t.Errorf("stored hash does not verify the password: ok=%v err=%v", ok, err)
-	}
-}
-
-func TestCreatePasswordLengthCountsCharacters(t *testing.T) {
-	tests := []struct {
-		name     string
-		password string
-		wantErr  bool
-	}{
-		{"7 characters is too short", "abcdefg", true},
-		{"8 characters is allowed", "abcdefgh", false},
-		{"8 multibyte characters is allowed", "ééééééé€", false},
-		{"64 characters is allowed", strings.Repeat("a", 64), false},
-		{"65 characters is too long", strings.Repeat("a", 65), true},
-		{"spaces count and are kept", "   a    ", false},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			store := &fakeStore{}
-			in := validInput()
-			in.Password = tt.password
-
-			_, err := user.NewService(store).Create(context.Background(), in)
-
-			if tt.wantErr {
-				if !errors.Is(err, password.ErrPolicy) {
-					t.Fatalf("err = %v, want ErrPolicy", err)
-				}
-				return
-			}
-			if err != nil {
-				t.Fatalf("err = %v", err)
-			}
-			if ok, _ := password.Verify(store.created[0].PasswordHash, tt.password); !ok {
-				t.Errorf("stored hash does not verify %q", tt.password)
-			}
-		})
 	}
 }
 
@@ -284,21 +246,6 @@ func TestUpdateSelfIsRejected(t *testing.T) {
 
 	if !errors.Is(err, user.ErrSelfManage) {
 		t.Fatalf("err = %v, want ErrSelfManage", err)
-	}
-	if len(store.updated) != 0 {
-		t.Errorf("updated %+v", store.updated)
-	}
-}
-
-func TestUpdatePasswordBreakingPolicyIsRejected(t *testing.T) {
-	actor := newUser(user.RoleAdmin)
-	target := newUser(user.RoleMember)
-	store := &fakeStore{users: []user.User{actor, target}}
-
-	_, err := user.NewService(store).Update(context.Background(), actor.ID, target.ID, user.UpdateInput{Password: ptr("short")})
-
-	if !errors.Is(err, password.ErrPolicy) {
-		t.Fatalf("err = %v, want ErrPolicy", err)
 	}
 	if len(store.updated) != 0 {
 		t.Errorf("updated %+v", store.updated)

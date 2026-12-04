@@ -1,11 +1,14 @@
 package user
 
 import (
+	"fmt"
 	"net/mail"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/has-bii/row-ferry/backend/internal/platform/password"
 )
 
 type CreateUserRequest struct {
@@ -22,9 +25,7 @@ func (r CreateUserRequest) Validate() map[string]string {
 	checkEmail(fields, r.Email)
 	checkName(fields, r.Name)
 	checkRole(fields, r.Role)
-	if r.Password == "" {
-		fields["password"] = "Password is required."
-	}
+	checkPassword(fields, r.Password)
 	if len(fields) == 0 {
 		return nil
 	}
@@ -56,8 +57,8 @@ func (r UpdateUserRequest) Validate() map[string]string {
 	if r.Role != nil {
 		checkRole(fields, *r.Role)
 	}
-	if r.Password != nil && *r.Password == "" {
-		fields["password"] = "Password is required."
+	if r.Password != nil {
+		checkPassword(fields, *r.Password)
 	}
 	if len(fields) == 0 {
 		return nil
@@ -113,4 +114,13 @@ func toUserResponses(users []User) []UserResponse {
 		out[i] = ToUserResponse(u)
 	}
 	return out
+}
+
+func checkPassword(fields map[string]string, p string) {
+	switch {
+	case p == "":
+		fields["password"] = "Password is required."
+	case !password.ValidLength(p):
+		fields["password"] = fmt.Sprintf("Password must be %d to %d characters.", password.MinLen, password.MaxLen)
+	}
 }

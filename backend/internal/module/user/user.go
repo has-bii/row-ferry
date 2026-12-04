@@ -96,14 +96,12 @@ type UpdateInput struct {
 
 // Service applies the rules for administering Users.
 type Service interface {
-	// Create returns password.ErrPolicy when the password breaks policy and
-	// ErrEmailTaken when the email is in use.
+	// Create returns ErrEmailTaken when the email is in use.
 	Create(ctx context.Context, in CreateInput) (User, error)
 	// List returns every User, oldest first.
 	List(ctx context.Context) ([]User, error)
 	// Update changes the User id on behalf of actorID. It returns
-	// ErrSelfManage, password.ErrPolicy when the password breaks policy,
-	// ErrNotFound, ErrEmailTaken, or ErrLastAdmin.
+	// ErrSelfManage, ErrNotFound, ErrEmailTaken, or ErrLastAdmin.
 	Update(ctx context.Context, actorID, id uuid.UUID, in UpdateInput) (User, error)
 	// Delete removes the User id on behalf of actorID. It returns
 	// ErrSelfManage, ErrNotFound, or ErrLastAdmin.

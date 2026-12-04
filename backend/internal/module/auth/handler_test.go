@@ -15,7 +15,6 @@ import (
 	"github.com/has-bii/row-ferry/backend/internal/module/session"
 	"github.com/has-bii/row-ferry/backend/internal/module/user"
 	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/middleware"
-	"github.com/has-bii/row-ferry/backend/internal/platform/password"
 )
 
 var (
@@ -32,12 +31,11 @@ type fakeService struct {
 	meID                        uuid.UUID
 	changedID                   uuid.UUID
 	changedPassword             string
-	changeErr                   error
 }
 
 func (f *fakeService) ChangePassword(_ context.Context, id uuid.UUID, password string) error {
 	f.changedID, f.changedPassword = id, password
-	return f.changeErr
+	return nil
 }
 
 func (f *fakeService) SignIn(_ context.Context, email, password string) (auth.SignedIn, error) {
@@ -213,11 +211,13 @@ func TestChangePasswordRequiresPassword(t *testing.T) {
 
 func TestChangePasswordBreakingPolicyIs400(t *testing.T) {
 	svc := &fakeService{
-		holders:   map[string]session.Holder{"tok": {UserID: bobID, Role: user.RoleMember}},
-		changeErr: password.ErrPolicy,
+		holders: map[string]session.Holder{"tok": {UserID: bobID, Role: user.RoleMember}},
 	}
 
 	rec := serve(t, svc, http.MethodPost, "/api/auth/password", `{"password":"short"}`, "tok")
 
 	assertJSON(t, rec, http.StatusBadRequest, `{"error":{"status":400,"code":"validation_failed","title":"Invalid input","message":"Please fix the highlighted fields.","details":{"password":"Password must be 8 to 64 characters."}}}`)
+	if svc.changedPassword != "" {
+		t.Errorf("service was called with %q", svc.changedPassword)
+	}
 }

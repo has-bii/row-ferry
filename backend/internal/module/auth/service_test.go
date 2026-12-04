@@ -235,20 +235,6 @@ func TestChangePasswordToTheCurrentOneIsAllowed(t *testing.T) {
 	}
 }
 
-func TestChangePasswordBreakingPolicyIsRejected(t *testing.T) {
-	bob := newBob(t)
-	users := &fakeUsers{users: []user.User{bob}}
-
-	err := newService(users, &fakeSessions{}).ChangePassword(context.Background(), bob.ID, "short")
-
-	if !errors.Is(err, password.ErrPolicy) {
-		t.Fatalf("err = %v, want ErrPolicy", err)
-	}
-	if len(users.updated) != 0 {
-		t.Errorf("updated %+v", users.updated)
-	}
-}
-
 func TestChangePasswordOfDeletedUserIsUnauthenticated(t *testing.T) {
 	err := newService(&fakeUsers{}, &fakeSessions{}).ChangePassword(context.Background(), uuid.New(), "battery staple")
 

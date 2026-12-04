@@ -1,6 +1,11 @@
 package auth
 
-import "strings"
+import (
+	"fmt"
+	"strings"
+
+	"github.com/has-bii/row-ferry/backend/internal/platform/password"
+)
 
 type LoginRequest struct {
 	Email    string `json:"email"`
@@ -30,8 +35,11 @@ type ChangePasswordRequest struct {
 // Validate checks the request's shape and returns messages keyed by JSON
 // field, or nil when it is well formed.
 func (r ChangePasswordRequest) Validate() map[string]string {
-	if r.Password == "" {
+	switch {
+	case r.Password == "":
 		return map[string]string{"password": "Password is required."}
+	case !password.ValidLength(r.Password):
+		return map[string]string{"password": fmt.Sprintf("Password must be %d to %d characters.", password.MinLen, password.MaxLen)}
 	}
 	return nil
 }

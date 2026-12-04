@@ -2,7 +2,6 @@ package user
 
 import (
 	"errors"
-	"fmt"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -10,20 +9,16 @@ import (
 	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/apperr"
 	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/middleware"
 	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/response"
-	"github.com/has-bii/row-ferry/backend/internal/platform/password"
 )
 
 var (
-	errInvalidJSON    = apperr.BadRequest("invalid_json", "Invalid request", "The request body must be valid JSON.")
-	errEmailTaken     = apperr.Conflict("email_taken", "Email already in use", "Another user already has this email address.")
-	errNotFound       = apperr.NotFound("user_not_found", "User not found", "This user does not exist or was deleted.")
-	errInvalidID      = apperr.BadRequest("invalid_user_id", "Invalid user ID", "The user ID in the address is not valid.")
-	errSelfManage     = apperr.Forbidden("self_manage_forbidden", "Not allowed on your own account", "You cannot change or delete your own account here.")
-	errEmptyUpdate    = apperr.BadRequest("empty_update", "Nothing to update", "Provide at least one field to change.")
-	errLastAdmin      = apperr.Conflict("last_admin", "Last Admin", "RowFerry must keep at least one Admin.")
-	errPasswordPolicy = apperr.Validation(map[string]string{
-		"password": fmt.Sprintf("Password must be %d to %d characters.", password.MinLen, password.MaxLen),
-	})
+	errInvalidJSON = apperr.BadRequest("invalid_json", "Invalid request", "The request body must be valid JSON.")
+	errEmailTaken  = apperr.Conflict("email_taken", "Email already in use", "Another user already has this email address.")
+	errNotFound    = apperr.NotFound("user_not_found", "User not found", "This user does not exist or was deleted.")
+	errInvalidID   = apperr.BadRequest("invalid_user_id", "Invalid user ID", "The user ID in the address is not valid.")
+	errSelfManage  = apperr.Forbidden("self_manage_forbidden", "Not allowed on your own account", "You cannot change or delete your own account here.")
+	errEmptyUpdate = apperr.BadRequest("empty_update", "Nothing to update", "Provide at least one field to change.")
+	errLastAdmin   = apperr.Conflict("last_admin", "Last Admin", "RowFerry must keep at least one Admin.")
 )
 
 type Handler struct {
@@ -121,8 +116,6 @@ func pathID(c *gin.Context) (uuid.UUID, bool) {
 
 func toAppErr(err error) error {
 	switch {
-	case errors.Is(err, password.ErrPolicy):
-		return errPasswordPolicy
 	case errors.Is(err, ErrEmailTaken):
 		return errEmailTaken
 	case errors.Is(err, ErrNotFound):

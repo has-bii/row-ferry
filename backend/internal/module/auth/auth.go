@@ -51,7 +51,6 @@ type Service interface {
 	Me(ctx context.Context, id uuid.UUID) (user.User, error)
 	// ChangePassword sets the password of the User id without asking for the
 	// current one and leaves their Sessions open. It returns
-	// password.ErrPolicy when the password breaks policy, or
 	// ErrUnauthenticated when the User no longer exists.
 	ChangePassword(ctx context.Context, id uuid.UUID, password string) error
 }

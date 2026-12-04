@@ -12,7 +12,7 @@ Each domain area is one flat Go package under `backend/internal/module/<name>`. 
 
 ## Layer rules
 
-- **Handler**: parse the request, call the request's `Validate()` for shape (required fields, formats, enums), call the Service, and write through `response` (see `http-responses.md`). Every request goes through the Service, even plain reads.
+- **Handler**: parse the request, call the request's `Validate()` for input rules (required fields, formats, lengths, enums), call the Service, and write through `response` (see `http-responses.md`). Every request goes through the Service, even plain reads.
 - **Service**: decides business rules that need domain knowledge (uniqueness, policies, invariants). Rule failures with field-level messages return `*ValidationError`; others return sentinels. ADR 0003 explains why the Service stays free of HTTP.
 - **Store**: one method per database operation. Returns `ErrNotFound`-style sentinels, never `pgx` errors.
 - **DTOs**: domain types carry no JSON tags. Everything on the wire goes through a response type, so new domain fields stay private until exposed on purpose.

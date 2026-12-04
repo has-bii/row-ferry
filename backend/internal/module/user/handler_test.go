@@ -14,7 +14,6 @@ import (
 
 	"github.com/has-bii/row-ferry/backend/internal/module/user"
 	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/middleware"
-	"github.com/has-bii/row-ferry/backend/internal/platform/password"
 )
 
 var (
@@ -120,10 +119,12 @@ func TestCreateUserRejectsInvalidShape(t *testing.T) {
 		details string
 	}{
 		{"all missing", `{}`, `{"email":"Email is required.","name":"Name is required.","password":"Password is required.","role":"Role must be admin or member."}`},
-		{"bad email", `{"email":"bob","name":"Bob","role":"member","password":"x"}`, `{"email":"Enter a valid email address."}`},
-		{"display-name email", `{"email":"Bob <bob@x.com>","name":"Bob","role":"member","password":"x"}`, `{"email":"Enter a valid email address."}`},
-		{"blank name", `{"email":"bob@x.com","name":"   ","role":"member","password":"x"}`, `{"name":"Name is required."}`},
-		{"unknown role", `{"email":"bob@x.com","name":"Bob","role":"owner","password":"x"}`, `{"role":"Role must be admin or member."}`},
+		{"bad email", `{"email":"bob","name":"Bob","role":"member","password":"correct horse"}`, `{"email":"Enter a valid email address."}`},
+		{"display-name email", `{"email":"Bob <bob@x.com>","name":"Bob","role":"member","password":"correct horse"}`, `{"email":"Enter a valid email address."}`},
+		{"blank name", `{"email":"bob@x.com","name":"   ","role":"member","password":"correct horse"}`, `{"name":"Name is required."}`},
+		{"unknown role", `{"email":"bob@x.com","name":"Bob","role":"owner","password":"correct horse"}`, `{"role":"Role must be admin or member."}`},
+		{"7-character password", `{"email":"bob@x.com","name":"Bob","role":"member","password":"abcdefg"}`, `{"password":"Password must be 8 to 64 characters."}`},
+		{"65-character password", `{"email":"bob@x.com","name":"Bob","role":"member","password":"` + strings.Repeat("a", 65) + `"}`, `{"password":"Password must be 8 to 64 characters."}`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -134,6 +135,25 @@ func TestCreateUserRejectsInvalidShape(t *testing.T) {
 			assertResponse(t, rec, 400, `{"error":{"status":400,"code":"validation_failed","title":"Invalid input","message":"Please fix the highlighted fields.","details":`+tt.details+`}}`)
 			if svc.got != nil {
 				t.Errorf("service was called with %+v", svc.got)
+			}
+		})
+	}
+}
+
+func TestCreateUserPasswordLengthCountsCharacters(t *testing.T) {
+	for name, pw := range map[string]string{
+		"8 characters":           "abcdefgh",
+		"8 multibyte characters": "ééééééé€",
+		"64 characters":          strings.Repeat("a", 64),
+		"spaces count":           "   a    ",
+	} {
+		t.Run(name, func(t *testing.T) {
+			svc := &fakeService{}
+
+			rec := serve(t, svc, http.MethodPost, `{"email":"bob@x.com","name":"Bob","role":"member","password":"`+pw+`"}`)
+
+			if rec.Code != 201 || svc.got == nil || svc.got.Password != pw {
+				t.Errorf("status = %d, service got %+v", rec.Code, svc.got)
 			}
 		})
 	}
@@ -153,7 +173,6 @@ func TestCreateUserMapsServiceErrors(t *testing.T) {
 		body   string
 	}{
 		{"email taken", user.ErrEmailTaken, 409, `{"error":{"status":409,"code":"email_taken","title":"Email already in use","message":"Another user already has this email address."}}`},
-		{"password policy", password.ErrPolicy, 400, `{"error":{"status":400,"code":"validation_failed","title":"Invalid input","message":"Please fix the highlighted fields.","details":{"password":"Password must be 8 to 64 characters."}}}`},
 		{"unexpected", errors.New("boom"), 500, `{"error":{"status":500,"code":"internal_error","title":"Something went wrong","message":"An unexpected error occurred. Please try again."}}`},
 	}
 	for _, tt := range tests {
@@ -286,6 +305,7 @@ func TestUpdateUserRejectsInvalidShape(t *testing.T) {
 		{"blank name", `{"name":"  "}`, `{"name":"Name is required."}`},
 		{"unknown role", `{"role":"owner"}`, `{"role":"Role must be admin or member."}`},
 		{"empty password", `{"password":""}`, `{"password":"Password is required."}`},
+		{"short password", `{"password":"short"}`, `{"password":"Password must be 8 to 64 characters."}`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -329,7 +349,6 @@ func TestUpdateUserMapsServiceErrors(t *testing.T) {
 		{"self", user.ErrSelfManage, 403, selfManageBody},
 		{"last admin", user.ErrLastAdmin, 409, lastAdminBody},
 		{"email taken", user.ErrEmailTaken, 409, `{"error":{"status":409,"code":"email_taken","title":"Email already in use","message":"Another user already has this email address."}}`},
-		{"password policy", password.ErrPolicy, 400, `{"error":{"status":400,"code":"validation_failed","title":"Invalid input","message":"Please fix the highlighted fields.","details":{"password":"Password must be 8 to 64 characters."}}}`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
