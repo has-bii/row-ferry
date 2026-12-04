@@ -28,21 +28,45 @@ func setup(t *testing.T) (*pgxpool.Pool, session.Store, user.User) {
 	return pool, session.NewStore(pool), u
 }
 
-func mustCreate(t *testing.T, s session.Store, userID uuid.UUID, expiresAt time.Time) []byte {
+func mustCreate(t *testing.T, s session.Store, userID uuid.UUID) []byte {
 	t.Helper()
 	_, id, err := session.NewToken()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Create(context.Background(), session.CreateParams{ID: id, UserID: userID, ExpiresAt: expiresAt}); err != nil {
+	if _, err := s.Create(context.Background(), session.CreateParams{ID: id, UserID: userID}); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	return id
 }
 
+func expire(t *testing.T, pool *pgxpool.Pool, id []byte) {
+	t.Helper()
+	if _, err := pool.Exec(context.Background(), `UPDATE sessions SET "expiresAt" = now() - interval '1 second' WHERE id = $1`, id); err != nil {
+		t.Fatalf("expire session: %v", err)
+	}
+}
+
+func TestCreateExpiresTwentyFourHoursAfterCreation(t *testing.T) {
+	_, s, u := setup(t)
+	_, id, err := session.NewToken()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := s.Create(context.Background(), session.CreateParams{ID: id, UserID: u.ID})
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+
+	if d := got.ExpiresAt.Sub(got.CreatedAt); d != 24*time.Hour {
+		t.Errorf("expiresAt - createdAt = %v, want 24h", d)
+	}
+}
+
 func TestGetHolderReturnsUserAndCurrentRole(t *testing.T) {
 	pool, s, u := setup(t)
-	id := mustCreate(t, s, u.ID, time.Now().Add(time.Hour))
+	id := mustCreate(t, s, u.ID)
 	member := user.RoleMember
 	if _, err := user.NewStore(pool).UpdateByID(context.Background(), u.ID, user.UpdateParams{Role: &member}); err != nil {
 		t.Fatal(err)
@@ -58,8 +82,9 @@ func TestGetHolderReturnsUserAndCurrentRole(t *testing.T) {
 }
 
 func TestGetHolderIgnoresExpiredAndUnknownSessions(t *testing.T) {
-	_, s, u := setup(t)
-	expired := mustCreate(t, s, u.ID, time.Now().Add(-time.Second))
+	pool, s, u := setup(t)
+	expired := mustCreate(t, s, u.ID)
+	expire(t, pool, expired)
 
 	for name, id := range map[string][]byte{"expired": expired, "unknown": session.IDFor("nope")} {
 		if _, err := s.GetHolder(context.Background(), id); !errors.Is(err, session.ErrNotFound) {
@@ -70,7 +95,7 @@ func TestGetHolderIgnoresExpiredAndUnknownSessions(t *testing.T) {
 
 func TestDeleteEndsSession(t *testing.T) {
 	_, s, u := setup(t)
-	id := mustCreate(t, s, u.ID, time.Now().Add(time.Hour))
+	id := mustCreate(t, s, u.ID)
 
 	if err := s.Delete(context.Background(), id); err != nil {
 		t.Fatal(err)
@@ -82,8 +107,8 @@ func TestDeleteEndsSession(t *testing.T) {
 
 func TestDeleteExpiredByUserKeepsActiveSessions(t *testing.T) {
 	pool, s, u := setup(t)
-	mustCreate(t, s, u.ID, time.Now().Add(-time.Second))
-	active := mustCreate(t, s, u.ID, time.Now().Add(time.Hour))
+	expire(t, pool, mustCreate(t, s, u.ID))
+	active := mustCreate(t, s, u.ID)
 
 	if err := s.DeleteExpiredByUser(context.Background(), u.ID); err != nil {
 		t.Fatal(err)
@@ -97,45 +122,14 @@ func TestDeleteExpiredByUserKeepsActiveSessions(t *testing.T) {
 	}
 }
 
-func TestDeleteByUserExceptKeepsOnlyKept(t *testing.T) {
-	_, s, u := setup(t)
-	keep := mustCreate(t, s, u.ID, time.Now().Add(time.Hour))
-	other := mustCreate(t, s, u.ID, time.Now().Add(time.Hour))
-
-	if err := s.DeleteByUserExcept(context.Background(), u.ID, keep); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := s.GetHolder(context.Background(), keep); err != nil {
-		t.Errorf("kept: %v", err)
-	}
-	if _, err := s.GetHolder(context.Background(), other); !errors.Is(err, session.ErrNotFound) {
-		t.Errorf("other: err = %v, want ErrNotFound", err)
-	}
-}
-
 func TestDeletingUserEndsTheirSessions(t *testing.T) {
 	pool, s, u := setup(t)
-	id := mustCreate(t, s, u.ID, time.Now().Add(time.Hour))
+	id := mustCreate(t, s, u.ID)
 
 	if err := user.NewStore(pool).DeleteByID(context.Background(), u.ID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.GetHolder(context.Background(), id); !errors.Is(err, session.ErrNotFound) {
 		t.Errorf("err = %v, want ErrNotFound", err)
-	}
-}
-
-func TestUserStoreEndSessionsEndsAllOfThatUsersSessions(t *testing.T) {
-	pool, s, u := setup(t)
-	a := mustCreate(t, s, u.ID, time.Now().Add(time.Hour))
-	b := mustCreate(t, s, u.ID, time.Now().Add(time.Hour))
-
-	if err := user.NewStore(pool).EndSessions(context.Background(), u.ID); err != nil {
-		t.Fatal(err)
-	}
-	for _, id := range [][]byte{a, b} {
-		if _, err := s.GetHolder(context.Background(), id); !errors.Is(err, session.ErrNotFound) {
-			t.Errorf("err = %v, want ErrNotFound", err)
-		}
 	}
 }

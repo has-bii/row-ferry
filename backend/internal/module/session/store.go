@@ -22,7 +22,7 @@ func NewStore(conn db.DBTX) Store {
 }
 
 func (s *store) Create(ctx context.Context, p CreateParams) (Session, error) {
-	row, err := s.q.CreateSession(ctx, db.CreateSessionParams{ID: p.ID, UserId: p.UserID, ExpiresAt: p.ExpiresAt})
+	row, err := s.q.CreateSession(ctx, db.CreateSessionParams{ID: p.ID, UserId: p.UserID})
 	if err != nil {
 		return Session{}, fmt.Errorf("create session: %w", err)
 	}
@@ -50,13 +50,6 @@ func (s *store) Delete(ctx context.Context, id []byte) error {
 func (s *store) DeleteExpiredByUser(ctx context.Context, userID uuid.UUID) error {
 	if err := s.q.DeleteExpiredSessionsByUser(ctx, userID); err != nil {
 		return fmt.Errorf("delete expired sessions: %w", err)
-	}
-	return nil
-}
-
-func (s *store) DeleteByUserExcept(ctx context.Context, userID uuid.UUID, keepID []byte) error {
-	if err := s.q.DeleteSessionsByUserExcept(ctx, db.DeleteSessionsByUserExceptParams{UserId: userID, KeepID: keepID}); err != nil {
-		return fmt.Errorf("delete other sessions: %w", err)
 	}
 	return nil
 }

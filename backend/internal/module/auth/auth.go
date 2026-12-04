@@ -38,7 +38,7 @@ type SignedIn struct {
 
 // Service signs Users in and out and identifies them by Session token.
 type Service interface {
-	// SignIn starts a Session lasting session.Lifetime and returns
+	// SignIn starts a 24-hour Session and returns
 	// ErrInvalidCredentials when email and password match no User.
 	SignIn(ctx context.Context, email, password string) (SignedIn, error)
 	// SignOut ends the Session of token. Unknown tokens are ignored.

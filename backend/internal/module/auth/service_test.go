@@ -48,7 +48,7 @@ type fakeSessions struct {
 
 func (f *fakeSessions) Create(_ context.Context, p session.CreateParams) (session.Session, error) {
 	f.created = append(f.created, p)
-	return session.Session{ID: p.ID, UserID: p.UserID, CreatedAt: now, ExpiresAt: p.ExpiresAt}, nil
+	return session.Session{ID: p.ID, UserID: p.UserID, CreatedAt: now, ExpiresAt: now.Add(24 * time.Hour)}, nil
 }
 
 func (f *fakeSessions) Delete(_ context.Context, id []byte) error {
@@ -79,7 +79,7 @@ func newBob(t *testing.T) user.User {
 }
 
 func newService(users *fakeUsers, sessions *fakeSessions) auth.Service {
-	return auth.NewService(users, sessions, func() time.Time { return now })
+	return auth.NewService(users, sessions)
 }
 
 func TestSignInStartsDaylongSessionStoringOnlyTokenHash(t *testing.T) {
@@ -92,13 +92,13 @@ func TestSignInStartsDaylongSessionStoringOnlyTokenHash(t *testing.T) {
 	}
 
 	if got.User.ID != bob.ID || got.Token == "" || !got.ExpiresAt.Equal(now.Add(24*time.Hour)) {
-		t.Errorf("signed in = %+v, want bob, a token, and expiry 24h from now", got)
+		t.Errorf("signed in = %+v, want bob, a token, and the stored expiry", got)
 	}
 	if len(sessions.created) != 1 {
 		t.Fatalf("created = %d sessions, want 1", len(sessions.created))
 	}
 	c := sessions.created[0]
-	if string(c.ID) != string(session.IDFor(got.Token)) || c.UserID != bob.ID || !c.ExpiresAt.Equal(got.ExpiresAt) {
+	if string(c.ID) != string(session.IDFor(got.Token)) || c.UserID != bob.ID {
 		t.Errorf("stored = %+v, want hash of token for bob", c)
 	}
 }

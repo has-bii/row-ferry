@@ -8,7 +8,6 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
-	"time"
 
 	"github.com/has-bii/row-ferry/backend/internal/app"
 	"github.com/has-bii/row-ferry/backend/internal/module/auth"
@@ -43,7 +42,7 @@ func run(ctx context.Context) error {
 	defer pool.Close()
 	userStore := user.NewStore(pool)
 	users := user.NewHandler(user.NewService(userStore))
-	authSvc := auth.NewService(userStore, session.NewStore(pool), time.Now)
+	authSvc := auth.NewService(userStore, session.NewStore(pool))
 	authHandler := auth.NewHandler(authSvc, !cfg.Dev)
 	return app.New(cfg, logger, pool, auth.NewAuthenticator(authSvc), authHandler, users).Run(ctx)
 }

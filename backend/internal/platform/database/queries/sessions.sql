@@ -1,6 +1,6 @@
 -- name: CreateSession :one
 INSERT INTO sessions (id, "userId", "expiresAt")
-VALUES ($1, $2, $3)
+VALUES ($1, $2, now() + interval '24 hours')
 RETURNING *;
 
 -- name: GetActiveSession :one
@@ -14,6 +14,3 @@ DELETE FROM sessions WHERE id = $1;
 
 -- name: DeleteExpiredSessionsByUser :exec
 DELETE FROM sessions WHERE "userId" = $1 AND "expiresAt" <= now();
-
--- name: DeleteSessionsByUserExcept :exec
-DELETE FROM sessions WHERE "userId" = $1 AND id <> sqlc.arg(keep_id);

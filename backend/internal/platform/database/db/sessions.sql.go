@@ -7,25 +7,23 @@ package db
 
 import (
 	"context"
-	"time"
 
 	"github.com/google/uuid"
 )
 
 const createSession = `-- name: CreateSession :one
 INSERT INTO sessions (id, "userId", "expiresAt")
-VALUES ($1, $2, $3)
+VALUES ($1, $2, now() + interval '24 hours')
 RETURNING id, "userId", "createdAt", "expiresAt"
 `
 
 type CreateSessionParams struct {
-	ID        []byte    `json:"id"`
-	UserId    uuid.UUID `json:"userId"`
-	ExpiresAt time.Time `json:"expiresAt"`
+	ID     []byte    `json:"id"`
+	UserId uuid.UUID `json:"userId"`
 }
 
 func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error) {
-	row := q.db.QueryRow(ctx, createSession, arg.ID, arg.UserId, arg.ExpiresAt)
+	row := q.db.QueryRow(ctx, createSession, arg.ID, arg.UserId)
 	var i Session
 	err := row.Scan(
 		&i.ID,
@@ -51,20 +49,6 @@ DELETE FROM sessions WHERE id = $1
 
 func (q *Queries) DeleteSession(ctx context.Context, id []byte) error {
 	_, err := q.db.Exec(ctx, deleteSession, id)
-	return err
-}
-
-const deleteSessionsByUserExcept = `-- name: DeleteSessionsByUserExcept :exec
-DELETE FROM sessions WHERE "userId" = $1 AND id <> $2
-`
-
-type DeleteSessionsByUserExceptParams struct {
-	UserId uuid.UUID `json:"userId"`
-	KeepID []byte    `json:"keepId"`
-}
-
-func (q *Queries) DeleteSessionsByUserExcept(ctx context.Context, arg DeleteSessionsByUserExceptParams) error {
-	_, err := q.db.Exec(ctx, deleteSessionsByUserExcept, arg.UserId, arg.KeepID)
 	return err
 }
 

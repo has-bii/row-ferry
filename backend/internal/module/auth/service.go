@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 
 	"github.com/google/uuid"
 
@@ -17,17 +16,15 @@ import (
 type service struct {
 	users     Users
 	sessions  session.Store
-	now       func() time.Time
 	dummyHash string
 }
 
-// NewService returns a Service that reads the time from now.
-func NewService(users Users, sessions session.Store, now func() time.Time) Service {
+func NewService(users Users, sessions session.Store) Service {
 	dummy, err := password.Hash("rowferry-unknown-user")
 	if err != nil {
 		panic(fmt.Sprintf("hash dummy password: %v", err))
 	}
-	return &service{users: users, sessions: sessions, now: now, dummyHash: dummy}
+	return &service{users: users, sessions: sessions, dummyHash: dummy}
 }
 
 func (s *service) SignIn(ctx context.Context, email, plain string) (SignedIn, error) {
@@ -56,7 +53,7 @@ func (s *service) SignIn(ctx context.Context, email, plain string) (SignedIn, er
 	if err != nil {
 		return SignedIn{}, fmt.Errorf("new session token: %w", err)
 	}
-	sess, err := s.sessions.Create(ctx, session.CreateParams{ID: id, UserID: u.ID, ExpiresAt: s.now().Add(session.Lifetime)})
+	sess, err := s.sessions.Create(ctx, session.CreateParams{ID: id, UserID: u.ID})
 	if err != nil {
 		return SignedIn{}, err
 	}

@@ -61,26 +61,17 @@ func (s *service) Update(ctx context.Context, actorID, id uuid.UUID, in UpdateIn
 		name := strings.TrimSpace(*in.Name)
 		p.Name = &name
 	}
-	demoting := in.Role != nil && *in.Role == RoleMember
-	settingPassword := p.PasswordHash != nil
-	if !demoting && !settingPassword {
+	if in.Role == nil || *in.Role != RoleMember {
 		return s.store.UpdateByID(ctx, id, p)
 	}
 	var updated User
 	err := s.store.Tx(ctx, func(tx Store) error {
-		if demoting {
-			if err := ensureNotLastAdmin(ctx, tx, id); err != nil {
-				return err
-			}
-		}
-		var err error
-		if updated, err = tx.UpdateByID(ctx, id, p); err != nil {
+		if err := ensureNotLastAdmin(ctx, tx, id); err != nil {
 			return err
 		}
-		if settingPassword {
-			return tx.EndSessions(ctx, id)
-		}
-		return nil
+		var err error
+		updated, err = tx.UpdateByID(ctx, id, p)
+		return err
 	})
 	return updated, err
 }
