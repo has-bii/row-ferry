@@ -1,3 +1,4 @@
+// Package auth owns sign-in, sign-out, /me, and identifying Users by Session cookie.
 package auth
 
 import (
