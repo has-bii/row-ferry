@@ -241,9 +241,8 @@ func TestChangePasswordBreakingPolicyIsRejected(t *testing.T) {
 
 	err := newService(users, &fakeSessions{}).ChangePassword(context.Background(), bob.ID, "short")
 
-	var ve *user.ValidationError
-	if !errors.As(err, &ve) || ve.Fields["password"] != "Password must be 8 to 64 characters." {
-		t.Fatalf("err = %v, want password ValidationError", err)
+	if !errors.Is(err, password.ErrPolicy) {
+		t.Fatalf("err = %v, want ErrPolicy", err)
 	}
 	if len(users.updated) != 0 {
 		t.Errorf("updated %+v", users.updated)

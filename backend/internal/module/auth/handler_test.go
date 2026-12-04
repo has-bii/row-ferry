@@ -15,6 +15,7 @@ import (
 	"github.com/has-bii/row-ferry/backend/internal/module/session"
 	"github.com/has-bii/row-ferry/backend/internal/module/user"
 	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/middleware"
+	"github.com/has-bii/row-ferry/backend/internal/platform/password"
 )
 
 var (
@@ -213,7 +214,7 @@ func TestChangePasswordRequiresPassword(t *testing.T) {
 func TestChangePasswordBreakingPolicyIs400(t *testing.T) {
 	svc := &fakeService{
 		holders:   map[string]session.Holder{"tok": {UserID: bobID, Role: user.RoleMember}},
-		changeErr: &user.ValidationError{Fields: map[string]string{"password": "Password must be 8 to 64 characters."}},
+		changeErr: password.ErrPolicy,
 	}
 
 	rec := serve(t, svc, http.MethodPost, "/api/auth/password", `{"password":"short"}`, "tok")

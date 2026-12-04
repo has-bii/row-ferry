@@ -2,6 +2,7 @@ package auth
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -11,6 +12,7 @@ import (
 	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/apperr"
 	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/middleware"
 	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/response"
+	"github.com/has-bii/row-ferry/backend/internal/platform/password"
 )
 
 // CookieName is the cookie that carries the Session token.
@@ -19,7 +21,10 @@ const CookieName = "rowferry_session"
 var (
 	errInvalidJSON        = apperr.BadRequest("invalid_json", "Invalid request", "The request body must be valid JSON.")
 	errInvalidCredentials = apperr.Unauthorized("invalid_credentials", "Sign-in failed", "The email or password is incorrect.")
-	errUnauthenticated    = apperr.Unauthorized("unauthenticated", "Sign in required", "Please sign in to continue.")
+	errPasswordPolicy     = apperr.Validation(map[string]string{
+		"password": fmt.Sprintf("Password must be %d to %d characters.", password.MinLen, password.MaxLen),
+	})
+	errUnauthenticated = apperr.Unauthorized("unauthenticated", "Sign in required", "Please sign in to continue.")
 )
 
 type Handler struct {
@@ -134,10 +139,9 @@ func (a authenticator) Authenticate(r *http.Request) (middleware.Principal, erro
 }
 
 func toAppErr(err error) error {
-	var ve *user.ValidationError
 	switch {
-	case errors.As(err, &ve):
-		return apperr.Validation(ve.Fields)
+	case errors.Is(err, password.ErrPolicy):
+		return errPasswordPolicy
 	case errors.Is(err, ErrInvalidCredentials):
 		return errInvalidCredentials
 	case errors.Is(err, ErrUnauthenticated):

@@ -4,16 +4,10 @@ import (
 	"context"
 	"fmt"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/google/uuid"
 
 	"github.com/has-bii/row-ferry/backend/internal/platform/password"
-)
-
-const (
-	minPasswordLen = 8
-	maxPasswordLen = 64
 )
 
 type service struct {
@@ -25,7 +19,7 @@ func NewService(store Store) Service {
 }
 
 func (s *service) Create(ctx context.Context, in CreateInput) (User, error) {
-	hash, err := HashPassword(in.Password)
+	hash, err := hashPassword(in.Password)
 	if err != nil {
 		return User{}, err
 	}
@@ -47,7 +41,7 @@ func (s *service) Update(ctx context.Context, actorID, id uuid.UUID, in UpdateIn
 	}
 	p := UpdateParams{Role: in.Role}
 	if in.Password != nil {
-		hash, err := HashPassword(*in.Password)
+		hash, err := hashPassword(*in.Password)
 		if err != nil {
 			return User{}, err
 		}
@@ -103,13 +97,7 @@ func ensureNotLastAdmin(ctx context.Context, tx Store, id uuid.UUID) error {
 	return nil
 }
 
-// HashPassword returns *ValidationError when plain breaks the password policy.
-func HashPassword(plain string) (string, error) {
-	if n := utf8.RuneCountInString(plain); n < minPasswordLen || n > maxPasswordLen {
-		return "", &ValidationError{Fields: map[string]string{
-			"password": fmt.Sprintf("Password must be %d to %d characters.", minPasswordLen, maxPasswordLen),
-		}}
-	}
+func hashPassword(plain string) (string, error) {
 	hash, err := password.Hash(plain)
 	if err != nil {
 		return "", fmt.Errorf("hash password: %w", err)

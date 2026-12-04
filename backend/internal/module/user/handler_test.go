@@ -14,6 +14,7 @@ import (
 
 	"github.com/has-bii/row-ferry/backend/internal/module/user"
 	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/middleware"
+	"github.com/has-bii/row-ferry/backend/internal/platform/password"
 )
 
 var (
@@ -152,7 +153,7 @@ func TestCreateUserMapsServiceErrors(t *testing.T) {
 		body   string
 	}{
 		{"email taken", user.ErrEmailTaken, 409, `{"error":{"status":409,"code":"email_taken","title":"Email already in use","message":"Another user already has this email address."}}`},
-		{"password policy", &user.ValidationError{Fields: map[string]string{"password": "Password must be 8 to 64 characters."}}, 400, `{"error":{"status":400,"code":"validation_failed","title":"Invalid input","message":"Please fix the highlighted fields.","details":{"password":"Password must be 8 to 64 characters."}}}`},
+		{"password policy", password.ErrPolicy, 400, `{"error":{"status":400,"code":"validation_failed","title":"Invalid input","message":"Please fix the highlighted fields.","details":{"password":"Password must be 8 to 64 characters."}}}`},
 		{"unexpected", errors.New("boom"), 500, `{"error":{"status":500,"code":"internal_error","title":"Something went wrong","message":"An unexpected error occurred. Please try again."}}`},
 	}
 	for _, tt := range tests {
@@ -328,7 +329,7 @@ func TestUpdateUserMapsServiceErrors(t *testing.T) {
 		{"self", user.ErrSelfManage, 403, selfManageBody},
 		{"last admin", user.ErrLastAdmin, 409, lastAdminBody},
 		{"email taken", user.ErrEmailTaken, 409, `{"error":{"status":409,"code":"email_taken","title":"Email already in use","message":"Another user already has this email address."}}`},
-		{"password policy", &user.ValidationError{Fields: map[string]string{"password": "Password must be 8 to 64 characters."}}, 400, `{"error":{"status":400,"code":"validation_failed","title":"Invalid input","message":"Please fix the highlighted fields.","details":{"password":"Password must be 8 to 64 characters."}}}`},
+		{"password policy", password.ErrPolicy, 400, `{"error":{"status":400,"code":"validation_failed","title":"Invalid input","message":"Please fix the highlighted fields.","details":{"password":"Password must be 8 to 64 characters."}}}`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -38,15 +38,6 @@ var (
 	ErrLastAdmin = errors.New("last admin")
 )
 
-// ValidationError reports business-rule failures keyed by input field.
-type ValidationError struct {
-	Fields map[string]string
-}
-
-func (e *ValidationError) Error() string {
-	return "invalid user input"
-}
-
 // CreateParams describes a new User. Every field is required; PasswordHash
 // must already be hashed.
 type CreateParams struct {
@@ -105,13 +96,13 @@ type UpdateInput struct {
 
 // Service applies the rules for administering Users.
 type Service interface {
-	// Create returns *ValidationError when the password breaks policy and
+	// Create returns password.ErrPolicy when the password breaks policy and
 	// ErrEmailTaken when the email is in use.
 	Create(ctx context.Context, in CreateInput) (User, error)
 	// List returns every User, oldest first.
 	List(ctx context.Context) ([]User, error)
 	// Update changes the User id on behalf of actorID. It returns
-	// ErrSelfManage, *ValidationError when the password breaks policy,
+	// ErrSelfManage, password.ErrPolicy when the password breaks policy,
 	// ErrNotFound, ErrEmailTaken, or ErrLastAdmin.
 	Update(ctx context.Context, actorID, id uuid.UUID, in UpdateInput) (User, error)
 	// Delete removes the User id on behalf of actorID. It returns

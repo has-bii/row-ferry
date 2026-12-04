@@ -145,11 +145,9 @@ func TestCreatePasswordLengthCountsCharacters(t *testing.T) {
 
 			_, err := user.NewService(store).Create(context.Background(), in)
 
-			var ve *user.ValidationError
 			if tt.wantErr {
-				want := map[string]string{"password": "Password must be 8 to 64 characters."}
-				if !errors.As(err, &ve) || !reflect.DeepEqual(ve.Fields, want) {
-					t.Fatalf("err = %v, want validation error %v", err, want)
+				if !errors.Is(err, password.ErrPolicy) {
+					t.Fatalf("err = %v, want ErrPolicy", err)
 				}
 				return
 			}
@@ -299,9 +297,8 @@ func TestUpdatePasswordBreakingPolicyIsRejected(t *testing.T) {
 
 	_, err := user.NewService(store).Update(context.Background(), actor.ID, target.ID, user.UpdateInput{Password: ptr("short")})
 
-	var ve *user.ValidationError
-	if !errors.As(err, &ve) || ve.Fields["password"] != "Password must be 8 to 64 characters." {
-		t.Fatalf("err = %v, want password ValidationError", err)
+	if !errors.Is(err, password.ErrPolicy) {
+		t.Fatalf("err = %v, want ErrPolicy", err)
 	}
 	if len(store.updated) != 0 {
 		t.Errorf("updated %+v", store.updated)

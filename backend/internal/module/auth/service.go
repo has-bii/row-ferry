@@ -84,9 +84,9 @@ func (s *service) Me(ctx context.Context, id uuid.UUID) (user.User, error) {
 }
 
 func (s *service) ChangePassword(ctx context.Context, id uuid.UUID, plain string) error {
-	hash, err := user.HashPassword(plain)
+	hash, err := password.Hash(plain)
 	if err != nil {
-		return err
+		return fmt.Errorf("hash password: %w", err)
 	}
 	_, err = s.users.UpdateByID(ctx, id, user.UpdateParams{PasswordHash: &hash})
 	if errors.Is(err, user.ErrNotFound) {
