@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/has-bii/row-ferry/backend/internal/platform/database/db"
 )
@@ -17,13 +18,35 @@ const (
 	uniqueViolation = "23505"
 )
 
+var errNestedTx = errors.New("user store: already in a transaction")
+
 type store struct {
-	q *db.Queries
+	conn db.DBTX
+	q    *db.Queries
 }
 
 // NewStore returns a Store that runs on conn, a pool or a transaction.
 func NewStore(conn db.DBTX) Store {
-	return &store{q: db.New(conn)}
+	return &store{conn: conn, q: db.New(conn)}
+}
+
+func (s *store) Tx(ctx context.Context, fn func(Store) error) error {
+	pool, ok := s.conn.(*pgxpool.Pool)
+	if !ok {
+		return errNestedTx
+	}
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin: %w", err)
+	}
+	defer tx.Rollback(ctx)
+	if err := fn(NewStore(tx)); err != nil {
+		return err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit: %w", err)
+	}
+	return nil
 }
 
 func (s *store) GetByID(ctx context.Context, id uuid.UUID) (User, error) {
@@ -95,6 +118,14 @@ func (s *store) DeleteByID(ctx context.Context, id uuid.UUID) error {
 		return ErrNotFound
 	}
 	return nil
+}
+
+func (s *store) LockAdmins(ctx context.Context) ([]uuid.UUID, error) {
+	ids, err := s.q.LockAdmins(ctx)
+	if err != nil {
+		return nil, mapErr("lock admins", err)
+	}
+	return ids, nil
 }
 
 func mapErr(op string, err error) error {

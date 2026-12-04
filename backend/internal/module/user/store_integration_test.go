@@ -221,3 +221,124 @@ func TestGetByEmailMissingIsNotFound(t *testing.T) {
 		t.Fatalf("err = %v, want ErrNotFound", err)
 	}
 }
+
+var errBoom = errors.New("boom")
+
+func TestTxCommitsWhenFnSucceeds(t *testing.T) {
+	s := newStore(t)
+	var created user.User
+
+	err := s.Tx(context.Background(), func(tx user.Store) error {
+		created = mustCreate(t, tx, "bob@x.com")
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("tx: %v", err)
+	}
+
+	if _, err := s.GetByID(context.Background(), created.ID); err != nil {
+		t.Fatalf("get after commit: %v", err)
+	}
+}
+
+func TestTxRollsBackWhenFnFails(t *testing.T) {
+	s := newStore(t)
+	var created user.User
+
+	err := s.Tx(context.Background(), func(tx user.Store) error {
+		created = mustCreate(t, tx, "bob@x.com")
+		return errBoom
+	})
+	if !errors.Is(err, errBoom) {
+		t.Fatalf("err = %v, want errBoom", err)
+	}
+
+	if _, err := s.GetByID(context.Background(), created.ID); !errors.Is(err, user.ErrNotFound) {
+		t.Fatalf("get after rollback err = %v, want ErrNotFound", err)
+	}
+}
+
+func TestTxInsideTxFails(t *testing.T) {
+	s := newStore(t)
+	var inner error
+
+	err := s.Tx(context.Background(), func(tx user.Store) error {
+		inner = tx.Tx(context.Background(), func(user.Store) error { return nil })
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("outer tx: %v", err)
+	}
+
+	if inner == nil {
+		t.Fatal("nested tx err = nil, want an error")
+	}
+}
+
+func mustCreateAdmin(t *testing.T, s user.Store, email string) user.User {
+	t.Helper()
+	u, err := s.Create(context.Background(), user.CreateParams{
+		Email: email, Name: "Admin", Role: user.RoleAdmin, PasswordHash: "hash",
+	})
+	if err != nil {
+		t.Fatalf("create %s: %v", email, err)
+	}
+	return u
+}
+
+func TestLockAdminsReturnsOnlyAdmins(t *testing.T) {
+	s := newStore(t)
+	a := mustCreateAdmin(t, s, "a@x.com")
+	mustCreate(t, s, "bob@x.com")
+	c := mustCreateAdmin(t, s, "c@x.com")
+	var got []uuid.UUID
+
+	err := s.Tx(context.Background(), func(tx user.Store) error {
+		var err error
+		got, err = tx.LockAdmins(context.Background())
+		return err
+	})
+	if err != nil {
+		t.Fatalf("tx: %v", err)
+	}
+
+	want := map[uuid.UUID]bool{a.ID: true, c.ID: true}
+	if len(got) != len(want) || !want[got[0]] || !want[got[1]] {
+		t.Errorf("got %v, want %v", got, []uuid.UUID{a.ID, c.ID})
+	}
+}
+
+func TestLockAdminsBlocksAnotherTransactionUntilCommit(t *testing.T) {
+	s := newStore(t)
+	mustCreateAdmin(t, s, "a@x.com")
+	locked := make(chan struct{})
+	release := make(chan struct{})
+	done := make(chan error, 1)
+
+	go func() {
+		done <- s.Tx(context.Background(), func(tx user.Store) error {
+			if _, err := tx.LockAdmins(context.Background()); err != nil {
+				return err
+			}
+			close(locked)
+			<-release
+			return nil
+		})
+	}()
+	<-locked
+
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	err := s.Tx(ctx, func(tx user.Store) error {
+		_, err := tx.LockAdmins(ctx)
+		return err
+	})
+	close(release)
+
+	if err == nil {
+		t.Fatal("second LockAdmins succeeded while the first transaction held the lock")
+	}
+	if err := <-done; err != nil {
+		t.Fatalf("first tx: %v", err)
+	}
+}

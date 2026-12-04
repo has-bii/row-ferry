@@ -23,3 +23,6 @@ RETURNING *;
 
 -- name: DeleteUserByID :execrows
 DELETE FROM users WHERE id = $1;
+
+-- name: LockAdmins :many
+SELECT id FROM users WHERE role = 'admin' ORDER BY id FOR UPDATE;

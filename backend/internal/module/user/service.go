@@ -6,6 +6,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/google/uuid"
+
 	"github.com/has-bii/row-ferry/backend/internal/platform/password"
 )
 
@@ -23,14 +25,9 @@ func NewService(store Store) Service {
 }
 
 func (s *service) Create(ctx context.Context, in CreateInput) (User, error) {
-	if n := utf8.RuneCountInString(in.Password); n < minPasswordLen || n > maxPasswordLen {
-		return User{}, &ValidationError{Fields: map[string]string{
-			"password": fmt.Sprintf("Password must be %d to %d characters.", minPasswordLen, maxPasswordLen),
-		}}
-	}
-	hash, err := password.Hash(in.Password)
+	hash, err := hashPassword(in.Password)
 	if err != nil {
-		return User{}, fmt.Errorf("hash password: %w", err)
+		return User{}, err
 	}
 	return s.store.Create(ctx, CreateParams{
 		Email:        normalizeEmail(in.Email),
@@ -42,6 +39,81 @@ func (s *service) Create(ctx context.Context, in CreateInput) (User, error) {
 
 func (s *service) List(ctx context.Context) ([]User, error) {
 	return s.store.List(ctx)
+}
+
+func (s *service) Update(ctx context.Context, actorID, id uuid.UUID, in UpdateInput) (User, error) {
+	if actorID == id {
+		return User{}, ErrSelfManage
+	}
+	p := UpdateParams{Role: in.Role}
+	if in.Password != nil {
+		hash, err := hashPassword(*in.Password)
+		if err != nil {
+			return User{}, err
+		}
+		p.PasswordHash = &hash
+	}
+	if in.Email != nil {
+		email := normalizeEmail(*in.Email)
+		p.Email = &email
+	}
+	if in.Name != nil {
+		name := strings.TrimSpace(*in.Name)
+		p.Name = &name
+	}
+	if in.Role == nil || *in.Role != RoleMember {
+		return s.store.UpdateByID(ctx, id, p)
+	}
+	var updated User
+	err := s.store.Tx(ctx, func(tx Store) error {
+		if err := ensureNotLastAdmin(ctx, tx, id); err != nil {
+			return err
+		}
+		var err error
+		updated, err = tx.UpdateByID(ctx, id, p)
+		return err
+	})
+	return updated, err
+}
+
+func (s *service) Delete(ctx context.Context, actorID, id uuid.UUID) error {
+	if actorID == id {
+		return ErrSelfManage
+	}
+	return s.store.Tx(ctx, func(tx Store) error {
+		if err := ensureNotLastAdmin(ctx, tx, id); err != nil {
+			return err
+		}
+		return tx.DeleteByID(ctx, id)
+	})
+}
+
+func ensureNotLastAdmin(ctx context.Context, tx Store, id uuid.UUID) error {
+	admins, err := tx.LockAdmins(ctx)
+	if err != nil {
+		return err
+	}
+	target, err := tx.GetByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	if target.Role == RoleAdmin && len(admins) <= 1 {
+		return ErrLastAdmin
+	}
+	return nil
+}
+
+func hashPassword(plain string) (string, error) {
+	if n := utf8.RuneCountInString(plain); n < minPasswordLen || n > maxPasswordLen {
+		return "", &ValidationError{Fields: map[string]string{
+			"password": fmt.Sprintf("Password must be %d to %d characters.", minPasswordLen, maxPasswordLen),
+		}}
+	}
+	hash, err := password.Hash(plain)
+	if err != nil {
+		return "", fmt.Errorf("hash password: %w", err)
+	}
+	return hash, nil
 }
 
 // normalizeEmail returns email trimmed and lowercased, the form Users are stored under.

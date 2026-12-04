@@ -19,18 +19,9 @@ type CreateUserRequest struct {
 // field, or nil when it is well formed.
 func (r CreateUserRequest) Validate() map[string]string {
 	fields := map[string]string{}
-	email := strings.TrimSpace(r.Email)
-	if email == "" {
-		fields["email"] = "Email is required."
-	} else if addr, err := mail.ParseAddress(email); err != nil || addr.Address != email {
-		fields["email"] = "Enter a valid email address."
-	}
-	if strings.TrimSpace(r.Name) == "" {
-		fields["name"] = "Name is required."
-	}
-	if r.Role != RoleAdmin && r.Role != RoleMember {
-		fields["role"] = "Role must be admin or member."
-	}
+	checkEmail(fields, r.Email)
+	checkName(fields, r.Name)
+	checkRole(fields, r.Role)
 	if r.Password == "" {
 		fields["password"] = "Password is required."
 	}
@@ -38,6 +29,62 @@ func (r CreateUserRequest) Validate() map[string]string {
 		return nil
 	}
 	return fields
+}
+
+// UpdateUserRequest changes only the fields present in the body.
+type UpdateUserRequest struct {
+	Email    *string `json:"email"`
+	Name     *string `json:"name"`
+	Role     *Role   `json:"role"`
+	Password *string `json:"password"`
+}
+
+func (r UpdateUserRequest) isEmpty() bool {
+	return r.Email == nil && r.Name == nil && r.Role == nil && r.Password == nil
+}
+
+// Validate checks each present field the way CreateUserRequest does and
+// returns messages keyed by JSON field, or nil when it is well formed.
+func (r UpdateUserRequest) Validate() map[string]string {
+	fields := map[string]string{}
+	if r.Email != nil {
+		checkEmail(fields, *r.Email)
+	}
+	if r.Name != nil {
+		checkName(fields, *r.Name)
+	}
+	if r.Role != nil {
+		checkRole(fields, *r.Role)
+	}
+	if len(fields) == 0 {
+		return nil
+	}
+	return fields
+}
+
+func (r UpdateUserRequest) toInput() UpdateInput {
+	return UpdateInput{Email: r.Email, Name: r.Name, Role: r.Role, Password: r.Password}
+}
+
+func checkEmail(fields map[string]string, raw string) {
+	email := strings.TrimSpace(raw)
+	if email == "" {
+		fields["email"] = "Email is required."
+	} else if addr, err := mail.ParseAddress(email); err != nil || addr.Address != email {
+		fields["email"] = "Enter a valid email address."
+	}
+}
+
+func checkName(fields map[string]string, name string) {
+	if strings.TrimSpace(name) == "" {
+		fields["name"] = "Name is required."
+	}
+}
+
+func checkRole(fields map[string]string, role Role) {
+	if role != RoleAdmin && role != RoleMember {
+		fields["role"] = "Role must be admin or member."
+	}
 }
 
 func (r CreateUserRequest) toInput() CreateInput {

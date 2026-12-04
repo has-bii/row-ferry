@@ -32,6 +32,10 @@ var (
 	ErrNotFound = errors.New("user not found")
 	// ErrEmailTaken means another User already has the email, compared case-insensitively.
 	ErrEmailTaken = errors.New("email already taken")
+	// ErrSelfManage means an Admin tried to manage their own account.
+	ErrSelfManage = errors.New("cannot manage own user")
+	// ErrLastAdmin means the change would leave RowFerry without an Admin.
+	ErrLastAdmin = errors.New("last admin")
 )
 
 // ValidationError reports business-rule failures keyed by input field.
@@ -74,6 +78,12 @@ type Store interface {
 	UpdateByID(ctx context.Context, id uuid.UUID, p UpdateParams) (User, error)
 	// DeleteByID returns ErrNotFound when no User has id.
 	DeleteByID(ctx context.Context, id uuid.UUID) error
+	// LockAdmins returns every Admin's ID and, inside Tx, locks those Users
+	// until the transaction ends.
+	LockAdmins(ctx context.Context) ([]uuid.UUID, error)
+	// Tx runs fn in one transaction, committing only when fn returns nil.
+	// The Store given to fn runs inside that transaction; calling Tx on it fails.
+	Tx(ctx context.Context, fn func(Store) error) error
 }
 
 // CreateInput describes a new User as an Admin enters it. Password is plain text.
@@ -84,6 +94,15 @@ type CreateInput struct {
 	Password string
 }
 
+// UpdateInput changes a User as an Admin enters it. A nil field is left
+// unchanged; Password is plain text.
+type UpdateInput struct {
+	Email    *string
+	Name     *string
+	Role     *Role
+	Password *string
+}
+
 // Service applies the rules for administering Users.
 type Service interface {
 	// Create returns *ValidationError when the password breaks policy and
@@ -91,4 +110,11 @@ type Service interface {
 	Create(ctx context.Context, in CreateInput) (User, error)
 	// List returns every User, oldest first.
 	List(ctx context.Context) ([]User, error)
+	// Update changes the User id on behalf of actorID. It returns
+	// ErrSelfManage, *ValidationError when the password breaks policy,
+	// ErrNotFound, ErrEmailTaken, or ErrLastAdmin.
+	Update(ctx context.Context, actorID, id uuid.UUID, in UpdateInput) (User, error)
+	// Delete removes the User id on behalf of actorID. It returns
+	// ErrSelfManage, ErrNotFound, or ErrLastAdmin.
+	Delete(ctx context.Context, actorID, id uuid.UUID) error
 }

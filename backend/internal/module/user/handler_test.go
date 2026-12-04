@@ -28,6 +28,25 @@ type fakeService struct {
 	createErr error
 	users     []user.User
 	listErr   error
+	actorID   uuid.UUID
+	deletedID uuid.UUID
+	deleteErr error
+	updatedID uuid.UUID
+	gotUpdate *user.UpdateInput
+	updateErr error
+}
+
+func (f *fakeService) Update(_ context.Context, actorID, id uuid.UUID, in user.UpdateInput) (user.User, error) {
+	f.actorID, f.updatedID, f.gotUpdate = actorID, id, &in
+	if f.updateErr != nil {
+		return user.User{}, f.updateErr
+	}
+	return bob, nil
+}
+
+func (f *fakeService) Delete(_ context.Context, actorID, id uuid.UUID) error {
+	f.actorID, f.deletedID = actorID, id
+	return f.deleteErr
 }
 
 func (f *fakeService) Create(_ context.Context, in user.CreateInput) (user.User, error) {
@@ -42,13 +61,13 @@ func (f *fakeService) List(context.Context) ([]user.User, error) {
 	return f.users, f.listErr
 }
 
-func serveAs(t *testing.T, role middleware.Role, svc user.Service, method, body string) *httptest.ResponseRecorder {
+func serveAs(t *testing.T, role middleware.Role, svc user.Service, method, path, body string) *httptest.ResponseRecorder {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	auth := middleware.StaticAuthenticator(middleware.Principal{UserID: uuid.Must(uuid.NewV7()), Role: role})
+	auth := middleware.StaticAuthenticator(middleware.Principal{UserID: adminID, Role: role})
 	user.NewHandler(svc).RegisterRoutes(r.Group("/api"), auth)
-	req := httptest.NewRequest(method, "/api/users", strings.NewReader(body))
+	req := httptest.NewRequest(method, path, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, req)
@@ -57,7 +76,7 @@ func serveAs(t *testing.T, role middleware.Role, svc user.Service, method, body 
 
 func serve(t *testing.T, svc user.Service, method, body string) *httptest.ResponseRecorder {
 	t.Helper()
-	return serveAs(t, middleware.RoleAdmin, svc, method, body)
+	return serveAs(t, middleware.RoleAdmin, svc, method, "/api/users", body)
 }
 
 func assertResponse(t *testing.T, rec *httptest.ResponseRecorder, status int, body string) {
@@ -152,16 +171,163 @@ func TestListUsersWithNoUsersReturnsEmptyArray(t *testing.T) {
 }
 
 func TestUserRoutesAreAdminOnly(t *testing.T) {
-	for _, method := range []string{http.MethodGet, http.MethodPost} {
+	routes := []struct{ method, path string }{
+		{http.MethodGet, "/api/users"},
+		{http.MethodPost, "/api/users"},
+		{http.MethodPatch, bobPath},
+		{http.MethodDelete, bobPath},
+	}
+	for _, rt := range routes {
+		t.Run(rt.method, func(t *testing.T) {
+			svc := &fakeService{}
+
+			rec := serveAs(t, middleware.RoleMember, svc, rt.method, rt.path, validBody)
+
+			assertResponse(t, rec, 403, `{"error":{"status":403,"code":"admin_required","title":"Admins only","message":"Only an Admin can do this."}}`)
+			if svc.got != nil || svc.actorID != uuid.Nil {
+				t.Errorf("service was called")
+			}
+		})
+	}
+}
+
+var adminID = uuid.MustParse("01900000-0000-7000-8000-0000000000aa")
+
+func serveAt(t *testing.T, svc user.Service, method, path, body string) *httptest.ResponseRecorder {
+	t.Helper()
+	return serveAs(t, middleware.RoleAdmin, svc, method, path, body)
+}
+
+const bobPath = "/api/users/01900000-0000-7000-8000-000000000001"
+
+func TestDeleteUserReturnsNoContent(t *testing.T) {
+	svc := &fakeService{}
+
+	rec := serveAt(t, svc, http.MethodDelete, bobPath, "")
+
+	if rec.Code != 204 || rec.Body.Len() != 0 {
+		t.Errorf("status = %d body = %q, want 204 and no body", rec.Code, rec.Body.String())
+	}
+	if svc.actorID != adminID || svc.deletedID != bobID {
+		t.Errorf("service got actor %s id %s, want %s %s", svc.actorID, svc.deletedID, adminID, bobID)
+	}
+}
+
+func TestUserByIDRoutesRejectMalformedID(t *testing.T) {
+	for _, method := range []string{http.MethodPatch, http.MethodDelete} {
 		t.Run(method, func(t *testing.T) {
 			svc := &fakeService{}
 
-			rec := serveAs(t, middleware.RoleMember, svc, method, validBody)
+			rec := serveAt(t, svc, method, "/api/users/not-a-uuid", `{"name":"Bob"}`)
 
-			assertResponse(t, rec, 403, `{"error":{"status":403,"code":"admin_required","title":"Admins only","message":"Only an Admin can do this."}}`)
-			if svc.got != nil {
+			assertResponse(t, rec, 400, `{"error":{"status":400,"code":"invalid_user_id","title":"Invalid user ID","message":"The user ID in the address is not valid."}}`)
+			if svc.actorID != uuid.Nil {
 				t.Errorf("service was called")
 			}
+		})
+	}
+}
+
+var (
+	notFoundBody   = `{"error":{"status":404,"code":"user_not_found","title":"User not found","message":"This user does not exist or was deleted."}}`
+	selfManageBody = `{"error":{"status":403,"code":"self_manage_forbidden","title":"Not allowed on your own account","message":"You cannot change or delete your own account here."}}`
+	lastAdminBody  = `{"error":{"status":409,"code":"last_admin","title":"Last Admin","message":"RowFerry must keep at least one Admin."}}`
+)
+
+func TestDeleteUserMapsServiceErrors(t *testing.T) {
+	tests := []struct {
+		name   string
+		err    error
+		status int
+		body   string
+	}{
+		{"not found", user.ErrNotFound, 404, notFoundBody},
+		{"self", user.ErrSelfManage, 403, selfManageBody},
+		{"last admin", user.ErrLastAdmin, 409, lastAdminBody},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := serveAt(t, &fakeService{deleteErr: tt.err}, http.MethodDelete, bobPath, "")
+
+			assertResponse(t, rec, tt.status, tt.body)
+		})
+	}
+}
+
+func TestUpdateUserReturnsUpdatedUser(t *testing.T) {
+	svc := &fakeService{}
+
+	rec := serveAt(t, svc, http.MethodPatch, bobPath, `{"name":"Bob","role":"admin","password":"correct horse"}`)
+
+	assertResponse(t, rec, 200, `{"data":`+bobJSON+`}`)
+	if svc.actorID != adminID || svc.updatedID != bobID || svc.gotUpdate == nil {
+		t.Fatalf("service got actor %s id %s input %v", svc.actorID, svc.updatedID, svc.gotUpdate)
+	}
+	in := svc.gotUpdate
+	if in.Email != nil || *in.Name != "Bob" || *in.Role != user.RoleAdmin || *in.Password != "correct horse" {
+		t.Errorf("service got %+v", *in)
+	}
+}
+
+func TestUpdateUserRejectsInvalidShape(t *testing.T) {
+	tests := []struct {
+		name    string
+		body    string
+		details string
+	}{
+		{"bad email", `{"email":"bob"}`, `{"email":"Enter a valid email address."}`},
+		{"blank name", `{"name":"  "}`, `{"name":"Name is required."}`},
+		{"unknown role", `{"role":"owner"}`, `{"role":"Role must be admin or member."}`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			svc := &fakeService{}
+
+			rec := serveAt(t, svc, http.MethodPatch, bobPath, tt.body)
+
+			assertResponse(t, rec, 400, `{"error":{"status":400,"code":"validation_failed","title":"Invalid input","message":"Please fix the highlighted fields.","details":`+tt.details+`}}`)
+			if svc.gotUpdate != nil {
+				t.Errorf("service was called with %+v", *svc.gotUpdate)
+			}
+		})
+	}
+}
+
+func TestUpdateUserWithNoFieldsIsRejected(t *testing.T) {
+	svc := &fakeService{}
+
+	rec := serveAt(t, svc, http.MethodPatch, bobPath, `{}`)
+
+	assertResponse(t, rec, 400, `{"error":{"status":400,"code":"empty_update","title":"Nothing to update","message":"Provide at least one field to change."}}`)
+	if svc.gotUpdate != nil {
+		t.Errorf("service was called")
+	}
+}
+
+func TestUpdateUserRejectsMalformedJSON(t *testing.T) {
+	rec := serveAt(t, &fakeService{}, http.MethodPatch, bobPath, `{"name":`)
+
+	assertResponse(t, rec, 400, `{"error":{"status":400,"code":"invalid_json","title":"Invalid request","message":"The request body must be valid JSON."}}`)
+}
+
+func TestUpdateUserMapsServiceErrors(t *testing.T) {
+	tests := []struct {
+		name   string
+		err    error
+		status int
+		body   string
+	}{
+		{"not found", user.ErrNotFound, 404, notFoundBody},
+		{"self", user.ErrSelfManage, 403, selfManageBody},
+		{"last admin", user.ErrLastAdmin, 409, lastAdminBody},
+		{"email taken", user.ErrEmailTaken, 409, `{"error":{"status":409,"code":"email_taken","title":"Email already in use","message":"Another user already has this email address."}}`},
+		{"password policy", &user.ValidationError{Fields: map[string]string{"password": "Password must be 8 to 64 characters."}}, 400, `{"error":{"status":400,"code":"validation_failed","title":"Invalid input","message":"Please fix the highlighted fields.","details":{"password":"Password must be 8 to 64 characters."}}}`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := serveAt(t, &fakeService{updateErr: tt.err}, http.MethodPatch, bobPath, `{"name":"Bob"}`)
+
+			assertResponse(t, rec, tt.status, tt.body)
 		})
 	}
 }
