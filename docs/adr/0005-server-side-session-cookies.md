@@ -4,7 +4,7 @@ A signed-in **User** holds a random 32-byte token in the `rowferry_session` cook
 
 ## Considered Options
 
-- **Signed JWTs**: no lookup per request. Rejected because the glossary requires Sessions to end on sign-out, User deletion, and password changes. Revoking a JWT needs a denylist, which brings the lookup back, and the Role in a token goes stale.
+- **Signed JWTs**: no lookup per request. Rejected because the glossary requires Sessions to end on sign-out and User deletion. Revoking a JWT needs a denylist, which brings the lookup back, and the Role in a token goes stale.
 - **`Authorization: Bearer` header**: rejected because the client is a browser app. The token would sit in JS-readable storage.
 - **Storing the raw token**: rejected because a database leak could then be replayed as live Sessions.
 

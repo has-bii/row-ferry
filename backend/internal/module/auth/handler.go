@@ -33,12 +33,13 @@ func NewHandler(svc Service, secureCookie bool) *Handler {
 	return &Handler{svc: svc, secureCookie: secureCookie}
 }
 
-// RegisterRoutes mounts sign-in, sign-out, and /me.
+// RegisterRoutes mounts sign-in, sign-out, /me, and password change.
 func (h *Handler) RegisterRoutes(r gin.IRouter, auth middleware.Authenticator) {
 	g := r.Group("/auth")
 	g.POST("/login", h.login)
 	g.POST("/logout", middleware.RequireAuth(auth), h.logout)
 	g.GET("/me", middleware.RequireAuth(auth), h.me)
+	g.POST("/password", middleware.RequireAuth(auth), h.changePassword)
 }
 
 func (h *Handler) login(c *gin.Context) {
@@ -79,6 +80,23 @@ func (h *Handler) me(c *gin.Context) {
 	response.OK(c, user.ToUserResponse(u))
 }
 
+func (h *Handler) changePassword(c *gin.Context) {
+	var req ChangePasswordRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, errInvalidJSON)
+		return
+	}
+	if fields := req.Validate(); fields != nil {
+		response.Error(c, apperr.Validation(fields))
+		return
+	}
+	if err := h.svc.ChangePassword(c.Request.Context(), middleware.PrincipalFrom(c).UserID, req.Password); err != nil {
+		response.Error(c, toAppErr(err))
+		return
+	}
+	response.NoContent(c)
+}
+
 func (h *Handler) setCookie(c *gin.Context, value string, maxAge int) {
 	http.SetCookie(c.Writer, &http.Cookie{
 		Name:     CookieName,
@@ -116,7 +134,10 @@ func (a authenticator) Authenticate(r *http.Request) (middleware.Principal, erro
 }
 
 func toAppErr(err error) error {
+	var ve *user.ValidationError
 	switch {
+	case errors.As(err, &ve):
+		return apperr.Validation(ve.Fields)
 	case errors.Is(err, ErrInvalidCredentials):
 		return errInvalidCredentials
 	case errors.Is(err, ErrUnauthenticated):

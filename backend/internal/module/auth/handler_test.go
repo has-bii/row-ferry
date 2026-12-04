@@ -29,6 +29,14 @@ type fakeService struct {
 	signedOut                   []string
 	holders                     map[string]session.Holder
 	meID                        uuid.UUID
+	changedID                   uuid.UUID
+	changedPassword             string
+	changeErr                   error
+}
+
+func (f *fakeService) ChangePassword(_ context.Context, id uuid.UUID, password string) error {
+	f.changedID, f.changedPassword = id, password
+	return f.changeErr
 }
 
 func (f *fakeService) SignIn(_ context.Context, email, password string) (auth.SignedIn, error) {
@@ -165,4 +173,50 @@ func TestAuthenticatorMapsHolderToPrincipal(t *testing.T) {
 	if err != nil || p != (middleware.Principal{UserID: bobID, Role: middleware.RoleAdmin}) {
 		t.Errorf("principal = %+v, %v", p, err)
 	}
+}
+
+func TestChangePasswordSetsSignedInUsersPassword(t *testing.T) {
+	svc := &fakeService{holders: map[string]session.Holder{"tok": {UserID: bobID, Role: user.RoleMember}}}
+
+	rec := serve(t, svc, http.MethodPost, "/api/auth/password", `{"password":"correct horse"}`, "tok")
+
+	if rec.Code != http.StatusNoContent {
+		t.Errorf("status = %d, want 204", rec.Code)
+	}
+	if svc.changedID != bobID || svc.changedPassword != "correct horse" {
+		t.Errorf("changed %s/%q, want bob/correct horse", svc.changedID, svc.changedPassword)
+	}
+	if c := rec.Header().Get("Set-Cookie"); c != "" {
+		t.Errorf("Set-Cookie = %q, want none", c)
+	}
+}
+
+func TestChangePasswordWithoutValidSessionIs401(t *testing.T) {
+	svc := &fakeService{}
+
+	rec := serve(t, svc, http.MethodPost, "/api/auth/password", `{"password":"correct horse"}`, "")
+
+	assertJSON(t, rec, http.StatusUnauthorized, `{"error":{"status":401,"code":"unauthenticated","title":"Sign in required","message":"Please sign in to continue."}}`)
+	if svc.changedPassword != "" {
+		t.Errorf("changed password without a Session")
+	}
+}
+
+func TestChangePasswordRequiresPassword(t *testing.T) {
+	svc := &fakeService{holders: map[string]session.Holder{"tok": {UserID: bobID, Role: user.RoleMember}}}
+
+	rec := serve(t, svc, http.MethodPost, "/api/auth/password", `{}`, "tok")
+
+	assertJSON(t, rec, http.StatusBadRequest, `{"error":{"status":400,"code":"validation_failed","title":"Invalid input","message":"Please fix the highlighted fields.","details":{"password":"Password is required."}}}`)
+}
+
+func TestChangePasswordBreakingPolicyIs400(t *testing.T) {
+	svc := &fakeService{
+		holders:   map[string]session.Holder{"tok": {UserID: bobID, Role: user.RoleMember}},
+		changeErr: &user.ValidationError{Fields: map[string]string{"password": "Password must be 8 to 64 characters."}},
+	}
+
+	rec := serve(t, svc, http.MethodPost, "/api/auth/password", `{"password":"short"}`, "tok")
+
+	assertJSON(t, rec, http.StatusBadRequest, `{"error":{"status":400,"code":"validation_failed","title":"Invalid input","message":"Please fix the highlighted fields.","details":{"password":"Password must be 8 to 64 characters."}}}`)
 }

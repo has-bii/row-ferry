@@ -28,6 +28,13 @@ type Users interface {
 	GetByID(ctx context.Context, id uuid.UUID) (user.User, error)
 }
 
+// Passwords is the part of user.Service that auth uses to change a User's own password.
+type Passwords interface {
+	// ChangeOwnPassword returns *user.ValidationError when the password breaks
+	// policy, or user.ErrNotFound.
+	ChangeOwnPassword(ctx context.Context, id uuid.UUID, password string) error
+}
+
 // SignedIn is the result of a successful sign-in. Token goes to the client
 // and is not recoverable later.
 type SignedIn struct {
@@ -47,4 +54,9 @@ type Service interface {
 	Authenticate(ctx context.Context, token string) (session.Holder, error)
 	// Me returns the User with id, or ErrUnauthenticated when they no longer exist.
 	Me(ctx context.Context, id uuid.UUID) (user.User, error)
+	// ChangePassword sets the password of the User id without asking for the
+	// current one and leaves their Sessions open. It returns
+	// *user.ValidationError when the password breaks policy, or
+	// ErrUnauthenticated when the User no longer exists.
+	ChangePassword(ctx context.Context, id uuid.UUID, password string) error
 }

@@ -337,3 +337,48 @@ func TestUpdateDemotingAdminWhenAnotherRemainsRunsInTransaction(t *testing.T) {
 		t.Errorf("role = %s in tx %v, want member in tx", got.Role, store.updatedIn[0])
 	}
 }
+
+func TestChangeOwnPasswordStoresOnlyAHashForThatUser(t *testing.T) {
+	me := newUser(user.RoleMember)
+	other := newUser(user.RoleMember)
+	store := &fakeStore{users: []user.User{other, me}}
+
+	if err := user.NewService(store).ChangeOwnPassword(context.Background(), me.ID, "correct horse"); err != nil {
+		t.Fatalf("change: %v", err)
+	}
+
+	if store.users[0].PasswordHash != other.PasswordHash {
+		t.Errorf("other user's password changed")
+	}
+	p := store.updated[0]
+	if p.Email != nil || p.Name != nil || p.Role != nil {
+		t.Errorf("update = %+v, want password only", p)
+	}
+	ok, err := password.Verify(store.users[1].PasswordHash, "correct horse")
+	if err != nil || !ok {
+		t.Errorf("stored hash does not verify the password: ok=%v err=%v", ok, err)
+	}
+}
+
+func TestChangeOwnPasswordBreakingPolicyIsRejected(t *testing.T) {
+	me := newUser(user.RoleMember)
+	store := &fakeStore{users: []user.User{me}}
+
+	err := user.NewService(store).ChangeOwnPassword(context.Background(), me.ID, "short")
+
+	var ve *user.ValidationError
+	if !errors.As(err, &ve) || ve.Fields["password"] != "Password must be 8 to 64 characters." {
+		t.Fatalf("err = %v, want password ValidationError", err)
+	}
+	if len(store.updated) != 0 {
+		t.Errorf("updated %+v", store.updated)
+	}
+}
+
+func TestChangeOwnPasswordOfMissingUserIsNotFound(t *testing.T) {
+	err := user.NewService(&fakeStore{}).ChangeOwnPassword(context.Background(), uuid.Must(uuid.NewV7()), "correct horse")
+
+	if !errors.Is(err, user.ErrNotFound) {
+		t.Fatalf("err = %v, want ErrNotFound", err)
+	}
+}

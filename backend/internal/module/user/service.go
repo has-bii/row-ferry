@@ -88,6 +88,15 @@ func (s *service) Delete(ctx context.Context, actorID, id uuid.UUID) error {
 	})
 }
 
+func (s *service) ChangeOwnPassword(ctx context.Context, id uuid.UUID, plain string) error {
+	hash, err := hashPassword(plain)
+	if err != nil {
+		return err
+	}
+	_, err = s.store.UpdateByID(ctx, id, UpdateParams{PasswordHash: &hash})
+	return err
+}
+
 func ensureNotLastAdmin(ctx context.Context, tx Store, id uuid.UUID) error {
 	admins, err := tx.LockAdmins(ctx)
 	if err != nil {

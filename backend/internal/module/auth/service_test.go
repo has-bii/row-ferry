@@ -79,7 +79,7 @@ func newBob(t *testing.T) user.User {
 }
 
 func newService(users *fakeUsers, sessions *fakeSessions) auth.Service {
-	return auth.NewService(users, sessions)
+	return auth.NewService(users, sessions, nil)
 }
 
 func TestSignInStartsDaylongSessionStoringOnlyTokenHash(t *testing.T) {

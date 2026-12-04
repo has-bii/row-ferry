@@ -24,6 +24,7 @@ var (
 )
 
 type fakeService struct {
+	user.Service
 	got       *user.CreateInput
 	createErr error
 	users     []user.User

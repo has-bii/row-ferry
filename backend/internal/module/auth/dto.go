@@ -22,3 +22,16 @@ func (r LoginRequest) Validate() map[string]string {
 	}
 	return fields
 }
+
+type ChangePasswordRequest struct {
+	Password string `json:"password"`
+}
+
+// Validate checks the request's shape and returns messages keyed by JSON
+// field, or nil when it is well formed.
+func (r ChangePasswordRequest) Validate() map[string]string {
+	if r.Password == "" {
+		return map[string]string{"password": "Password is required."}
+	}
+	return nil
+}

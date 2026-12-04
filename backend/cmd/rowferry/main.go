@@ -41,8 +41,9 @@ func run(ctx context.Context) error {
 	}
 	defer pool.Close()
 	userStore := user.NewStore(pool)
-	users := user.NewHandler(user.NewService(userStore))
-	authSvc := auth.NewService(userStore, session.NewStore(pool))
+	userSvc := user.NewService(userStore)
+	users := user.NewHandler(userSvc)
+	authSvc := auth.NewService(userStore, session.NewStore(pool), userSvc)
 	authHandler := auth.NewHandler(authSvc, !cfg.Dev)
 	return app.New(cfg, logger, pool, auth.NewAuthenticator(authSvc), authHandler, users).Run(ctx)
 }
