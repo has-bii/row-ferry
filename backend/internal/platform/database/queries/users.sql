@@ -2,7 +2,7 @@
 SELECT * FROM users WHERE id = $1;
 
 -- name: GetUserByEmail :one
-SELECT * FROM users WHERE lower(email) = lower($1);
+SELECT * FROM users WHERE lower(email) = lower(sqlc.arg(email));
 
 -- name: ListUsers :many
 SELECT * FROM users ORDER BY "createdAt", id;
