@@ -34,6 +34,14 @@ func (s *store) GetByID(ctx context.Context, id uuid.UUID) (User, error) {
 	return fromDB(row), nil
 }
 
+func (s *store) GetByEmail(ctx context.Context, email string) (User, error) {
+	row, err := s.q.GetUserByEmail(ctx, email)
+	if err != nil {
+		return User{}, mapErr("get user by email", err)
+	}
+	return fromDB(row), nil
+}
+
 func (s *store) List(ctx context.Context) ([]User, error) {
 	rows, err := s.q.ListUsers(ctx)
 	if err != nil {

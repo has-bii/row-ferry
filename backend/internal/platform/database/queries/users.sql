@@ -1,6 +1,9 @@
 -- name: GetUserByID :one
 SELECT * FROM users WHERE id = $1;
 
+-- name: GetUserByEmail :one
+SELECT * FROM users WHERE lower(email) = lower($1);
+
 -- name: ListUsers :many
 SELECT * FROM users ORDER BY "createdAt", id;
 

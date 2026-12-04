@@ -197,3 +197,27 @@ func TestDeleteByIDMissingIsNotFound(t *testing.T) {
 		t.Fatalf("err = %v, want ErrNotFound", err)
 	}
 }
+
+func TestGetByEmailIgnoresCase(t *testing.T) {
+	s := newStore(t)
+	created := mustCreate(t, s, "alice@x.com")
+
+	got, err := s.GetByEmail(context.Background(), "Alice@X.com")
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	if !reflect.DeepEqual(got, created) {
+		t.Errorf("got %+v, want %+v", got, created)
+	}
+}
+
+func TestGetByEmailMissingIsNotFound(t *testing.T) {
+	s := newStore(t)
+	mustCreate(t, s, "alice@x.com")
+
+	_, err := s.GetByEmail(context.Background(), "bob@x.com")
+
+	if !errors.Is(err, user.ErrNotFound) {
+		t.Fatalf("err = %v, want ErrNotFound", err)
+	}
+}

@@ -28,7 +28,7 @@ type User struct {
 }
 
 var (
-	// ErrNotFound means no User has the given id.
+	// ErrNotFound means no User matches the lookup.
 	ErrNotFound = errors.New("user not found")
 	// ErrEmailTaken means another User already has the email, compared case-insensitively.
 	ErrEmailTaken = errors.New("email already taken")
@@ -55,6 +55,8 @@ type UpdateParams struct {
 type Store interface {
 	// GetByID returns ErrNotFound when no User has id.
 	GetByID(ctx context.Context, id uuid.UUID) (User, error)
+	// GetByEmail ignores letter case and returns ErrNotFound when no User has email.
+	GetByEmail(ctx context.Context, email string) (User, error)
 	// List returns every User, oldest first.
 	List(ctx context.Context) ([]User, error)
 	// Create returns ErrEmailTaken when the email is in use.
