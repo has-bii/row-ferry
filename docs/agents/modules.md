@@ -26,6 +26,8 @@ When a Service needs several Store calls to succeed or fail together, it wraps t
 - A rule that reads rows and then writes based on them must lock those rows first with a `... FOR UPDATE` Store method; READ COMMITTED does not protect it otherwise. In the `user` module, `LockAdmins` guards the last-Admin rule.
 - Use `Tx` only when the Service needs it. A single write needs no transaction.
 
+A module with no routes of its own, like `session`, has only `<name>.go` and `store.go`; its callers use its Store directly.
+
 ## Error mapping
 
 Each module has one `toAppErr(err error) error` in `handler.go`. It maps every sentinel to an `*apperr.Error`, maps `*ValidationError` to `apperr.Validation`, and passes anything else through unchanged so `response.Error` reports it as a 500.

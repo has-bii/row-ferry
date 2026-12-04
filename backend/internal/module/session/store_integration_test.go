@@ -52,7 +52,7 @@ func TestGetHolderReturnsUserAndCurrentRole(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get holder: %v", err)
 	}
-	if h.UserID != u.ID || h.Role != "member" {
+	if h.UserID != u.ID || h.Role != user.RoleMember {
 		t.Errorf("holder = %+v, want %s member", h, u.ID)
 	}
 }

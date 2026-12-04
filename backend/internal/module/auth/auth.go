@@ -44,6 +44,6 @@ type Service interface {
 	SignOut(ctx context.Context, token string) error
 	// Authenticate returns ErrUnauthenticated when token matches no unexpired Session.
 	Authenticate(ctx context.Context, token string) (session.Holder, error)
-	// Me returns the User id, or ErrUnauthenticated when they no longer exist.
+	// Me returns the User with id, or ErrUnauthenticated when they no longer exist.
 	Me(ctx context.Context, id uuid.UUID) (user.User, error)
 }

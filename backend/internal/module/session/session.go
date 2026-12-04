@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/has-bii/row-ferry/backend/internal/module/user"
 )
 
 // Lifetime is how long a Session lasts after sign-in. It is never extended.
@@ -29,7 +31,7 @@ type Session struct {
 // Holder is the User behind an unexpired Session, with their current Role.
 type Holder struct {
 	UserID uuid.UUID
-	Role   string
+	Role   user.Role
 }
 
 // CreateParams describes a new Session.

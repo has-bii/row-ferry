@@ -50,6 +50,10 @@ func Conflict(code, title, message string) *Error {
 	return newError(http.StatusConflict, code, title, message)
 }
 
+func UnsupportedMediaType(code, title, message string) *Error {
+	return newError(http.StatusUnsupportedMediaType, code, title, message)
+}
+
 func TooManyRequests(code, title, message string) *Error {
 	return newError(http.StatusTooManyRequests, code, title, message)
 }
@@ -65,8 +69,4 @@ func ServiceUnavailable(code, title, message string) *Error {
 // Validation reports invalid input, keyed by field name.
 func Validation(fields map[string]string) *Error {
 	return BadRequest("validation_failed", "Invalid input", "Please fix the highlighted fields.").WithDetails(fields)
-}
-
-func UnsupportedMediaType(code, title, message string) *Error {
-	return newError(http.StatusUnsupportedMediaType, code, title, message)
 }

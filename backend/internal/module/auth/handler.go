@@ -3,10 +3,10 @@ package auth
 import (
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/has-bii/row-ferry/backend/internal/module/session"
 	"github.com/has-bii/row-ferry/backend/internal/module/user"
 	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/apperr"
 	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/middleware"
@@ -51,13 +51,13 @@ func (h *Handler) login(c *gin.Context) {
 		response.Error(c, apperr.Validation(fields))
 		return
 	}
-	in, err := h.svc.SignIn(c.Request.Context(), req.Email, req.Password)
+	signedIn, err := h.svc.SignIn(c.Request.Context(), req.Email, req.Password)
 	if err != nil {
 		response.Error(c, toAppErr(err))
 		return
 	}
-	h.setCookie(c, in.Token, int(session.Lifetime.Seconds()))
-	response.OK(c, user.ToUserResponse(in.User))
+	h.setCookie(c, signedIn.Token, int(time.Until(signedIn.ExpiresAt).Round(time.Second).Seconds()))
+	response.OK(c, user.ToUserResponse(signedIn.User))
 }
 
 func (h *Handler) logout(c *gin.Context) {

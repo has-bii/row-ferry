@@ -157,7 +157,7 @@ func TestSignOutDeletesTheTokensSession(t *testing.T) {
 }
 
 func TestAuthenticateLooksUpTokenHash(t *testing.T) {
-	h := session.Holder{UserID: uuid.New(), Role: "admin"}
+	h := session.Holder{UserID: uuid.New(), Role: user.RoleAdmin}
 	sessions := &fakeSessions{holders: map[string]session.Holder{string(session.IDFor("tok")): h}}
 	svc := newService(&fakeUsers{}, sessions)
 

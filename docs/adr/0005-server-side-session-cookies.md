@@ -13,4 +13,6 @@ A signed-in **User** holds a random 32-byte token in the `rowferry_session` cook
 - Each authenticated request costs one indexed query.
 - Ending Sessions is a `DELETE`. Deleting a User cascades to their Sessions.
 - Cookie auth needs CSRF protection. State-changing requests must be JSON, and their `Origin` must match the configured frontend origin.
+- Writes without an `Origin` header pass the Origin check: every current browser sends one on cross-site writes, and non-browser clients carry no ambient cookie. Bodyless writes skip the JSON check.
+- `expiresAt` comes from the app clock and is compared to Postgres `now()`. Clock skew between the two shifts the 24 hours slightly.
 - Expired rows stay until the same User signs in again, when they are deleted.

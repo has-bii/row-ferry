@@ -36,7 +36,7 @@ func (f *fakeService) SignIn(_ context.Context, email, password string) (auth.Si
 	if f.signInErr != nil {
 		return auth.SignedIn{}, f.signInErr
 	}
-	return auth.SignedIn{User: bob, Token: "tok", ExpiresAt: now.Add(24 * time.Hour)}, nil
+	return auth.SignedIn{User: bob, Token: "tok", ExpiresAt: time.Now().Add(24 * time.Hour)}, nil
 }
 
 func (f *fakeService) SignOut(_ context.Context, token string) error {
@@ -119,7 +119,7 @@ func TestLoginRequiresEmailAndPassword(t *testing.T) {
 }
 
 func TestMeReturnsSignedInUser(t *testing.T) {
-	svc := &fakeService{holders: map[string]session.Holder{"tok": {UserID: bobID, Role: "member"}}}
+	svc := &fakeService{holders: map[string]session.Holder{"tok": {UserID: bobID, Role: user.RoleMember}}}
 
 	rec := serve(t, svc, http.MethodGet, "/api/auth/me", "", "tok")
 
@@ -140,7 +140,7 @@ func TestMeWithoutValidSessionIs401(t *testing.T) {
 }
 
 func TestLogoutEndsSessionAndClearsCookie(t *testing.T) {
-	svc := &fakeService{holders: map[string]session.Holder{"tok": {UserID: bobID, Role: "member"}}}
+	svc := &fakeService{holders: map[string]session.Holder{"tok": {UserID: bobID, Role: user.RoleMember}}}
 
 	rec := serve(t, svc, http.MethodPost, "/api/auth/logout", "", "tok")
 
@@ -156,7 +156,7 @@ func TestLogoutEndsSessionAndClearsCookie(t *testing.T) {
 }
 
 func TestAuthenticatorMapsHolderToPrincipal(t *testing.T) {
-	svc := &fakeService{holders: map[string]session.Holder{"tok": {UserID: bobID, Role: "admin"}}}
+	svc := &fakeService{holders: map[string]session.Holder{"tok": {UserID: bobID, Role: user.RoleAdmin}}}
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	req.AddCookie(&http.Cookie{Name: auth.CookieName, Value: "tok"})
 

@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/has-bii/row-ferry/backend/internal/module/user"
 	"github.com/has-bii/row-ferry/backend/internal/platform/database/db"
 )
 
@@ -36,7 +37,7 @@ func (s *store) GetHolder(ctx context.Context, id []byte) (Holder, error) {
 	if err != nil {
 		return Holder{}, fmt.Errorf("get session: %w", err)
 	}
-	return Holder{UserID: row.UserId, Role: string(row.Role)}, nil
+	return Holder{UserID: row.UserId, Role: user.Role(row.Role)}, nil
 }
 
 func (s *store) Delete(ctx context.Context, id []byte) error {
