@@ -17,6 +17,15 @@ Each domain area is one flat Go package under `backend/internal/module/<name>`. 
 - **Store**: one method per database operation. Returns `ErrNotFound`-style sentinels, never `pgx` errors.
 - **DTOs**: domain types carry no JSON tags. Everything on the wire goes through a response type, so new domain fields stay private until exposed on purpose.
 
+## Transactions
+
+When a Service needs several Store calls to succeed or fail together, it wraps them in `Store.Tx(ctx, func(tx Store) error)` and uses only `tx` inside the callback. ADR 0004 explains why.
+
+- The Service decides which calls belong together. The Store begins, commits on a nil return, and rolls back otherwise.
+- `store.Tx` checks that its connection is a `*pgxpool.Pool`. Calling `Tx` on the Store passed to the callback returns an error.
+- A rule that reads rows and then writes based on them must lock those rows first with a `... FOR UPDATE` Store method; READ COMMITTED does not protect it otherwise. In the `user` module, `LockAdmins` guards the last-Admin rule.
+- Use `Tx` only when the Service needs it. A single write needs no transaction.
+
 ## Error mapping
 
 Each module has one `toAppErr(err error) error` in `handler.go`. It maps every sentinel to an `*apperr.Error`, maps `*ValidationError` to `apperr.Validation`, and passes anything else through unchanged so `response.Error` reports it as a 500.
@@ -27,6 +36,6 @@ Auth middleware lives in `internal/platform/httpx/middleware`: `RequireAuth(Auth
 
 ## Tests
 
-- Store: integration tests against a real database (`//go:build integration`, `dbtest.New`).
-- Service: unit tests over a fake `Store`.
+- Store: integration tests against a real database (`//go:build integration`, `dbtest.New`). Cover `Tx` commit, rollback, and nesting, plus any lock a rule relies on.
+- Service: unit tests over a fake `Store`. The fake's `Tx` calls `fn(fake)`. It records whether it is inside `Tx` when the guarantee matters.
 - Handler: `httptest` over a fake `Service`, asserting status, `Content-Type`, and the exact JSON body.
