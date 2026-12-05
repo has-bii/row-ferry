@@ -7,13 +7,13 @@ const dotVariants = cva("size-1.5 shrink-0 rounded-full", {
 	variants: {
 		tone: {
 			success: "bg-success",
-			danger: "bg-destructive",
+			destructive: "bg-destructive",
 			warning: "bg-warning",
 			info: "bg-info",
-			muted: "bg-muted-foreground",
+			neutral: "bg-muted-foreground",
 		},
 	},
-	defaultVariants: { tone: "muted" },
+	defaultVariants: { tone: "neutral" },
 })
 
 export type BadgeProps = ComponentProps<"span"> & VariantProps<typeof dotVariants>

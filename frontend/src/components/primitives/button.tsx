@@ -11,8 +11,8 @@ export const buttonVariants = cva(
 			variant: {
 				primary: "bg-primary text-primary-foreground hover:bg-primary-hover",
 				secondary: "bg-secondary text-secondary-foreground hover:bg-secondary-hover",
-				ghost: "text-foreground hover:bg-card",
-				danger: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+				ghost: "text-foreground hover:bg-accent hover:text-accent-foreground",
+				destructive: "bg-destructive text-destructive-foreground hover:bg-destructive-hover",
 			},
 		},
 		defaultVariants: { variant: "primary" },

@@ -14,14 +14,14 @@ The FigCraft `Tokens` collection is the source of truth; this file describes it.
 | Token | Value | Role |
 |-------|-------|------|
 | `background` | `#09090a` | Page canvas |
-| `card` | `#0f1011` | Cards, dialogs, nav containers |
-| `popover` | `#161718` | Menus, nested panels |
-| `muted` | `#161718` | Quiet filled areas |
+| `card` | `#0f1011` | Cards, nav containers |
+| `popover` | `#161718` | Dialogs, select popups, menus, nested panels |
+| `muted` | `#161718` | Disabled input, select and checkbox fill |
 | `accent` | `#23252a` | Hover fill of menu and list rows (not a brand colour) |
-| `input` | `#23252a` | Reserved for form inputs (not yet applied) |
+| `input` | `#23252a` | Input and select borders |
 | `border` | `#23252a` | Hairline borders, dividers |
 | `border-strong` | `#383b3f` | Higher-contrast separators |
-| `ring` | `#d0d6e0` | Focus ring |
+| `ring` | `#5e69d1` | Focus ring (aliases `primary`) |
 
 ### Text
 
@@ -46,8 +46,9 @@ The FigCraft `Tokens` collection is the source of truth; this file describes it.
 | `secondary-hover` | `#23252a` | `secondary` on hover |
 | `destructive` | `#eb5757` | Destructive actions, errors |
 | `destructive-foreground` | `#08090a` | Text on `destructive` |
+| `destructive-hover` | `#ef6b6b` | `destructive` on hover |
 
-Hovers get lighter on a dark canvas, so `primary` and `secondary` hovers are explicit tokens rather than opacity. `destructive` hovers at 90% opacity.
+Hovers get lighter on a dark canvas, so `primary`, `secondary` and `destructive` hovers are explicit tokens rather than opacity.
 
 ### Status
 
@@ -87,11 +88,11 @@ Elevation comes from the surface ladder (`background` → `card` → `popover` �
 
 - **Button / Primary:** `primary` fill, `primary-foreground` label, `primary-hover`, radius 6px, 13px weight 510. One per view.
 - **Button / Secondary:** `secondary` fill, no border, `secondary-foreground` label, `secondary-hover`.
-- **Button / Ghost:** transparent, `foreground` label, `card` on hover.
-- **Button / Danger:** `destructive` fill, `destructive-foreground` label.
+- **Button / Ghost:** transparent, `foreground` label, `accent` on hover.
+- **Button / Destructive:** `destructive` fill, `destructive-foreground` label, `destructive-hover`.
 - **Card:** `card` fill, 1px `border`, radius 12px.
-- **Dialog:** `card` surface, 1px `border`, radius 12px, padding 24px.
-- **Input / Select:** `background` fill, 1px `border`, radius 6px, `muted-foreground` placeholder, `destructive` border when invalid.
+- **Dialog:** `popover` surface, 1px `border`, radius 12px, padding 24px.
+- **Input / Select:** `background` fill, 1px `input` border, `muted` fill when disabled, radius 6px, `muted-foreground` placeholder, `destructive` border when invalid.
 - **Logo:** pixel ferry mark plus "RowFerry" wordmark in `foreground-strong`, weight 590.
 
 ## Do
