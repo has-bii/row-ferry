@@ -27,13 +27,13 @@ export function SelectTrigger({
 	return (
 		<SelectTriggerRoot
 			className={cn(
-				"flex min-h-8 w-full max-w-60 cursor-pointer items-center justify-between gap-2 rounded-md border border-border bg-background px-2.5 font-sans text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring data-placeholder:text-muted data-disabled:cursor-not-allowed data-disabled:bg-surface data-disabled:text-muted aria-invalid:border-danger",
+				"flex min-h-8 w-full max-w-60 cursor-pointer items-center justify-between gap-2 rounded-md border border-border bg-background px-2.5 font-sans text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring data-placeholder:text-muted data-disabled:cursor-not-allowed data-disabled:bg-surface data-disabled:text-muted aria-invalid:border-danger",
 				className,
 			)}
 			{...props}
 		>
 			{children ?? <SelectValue />}
-			<ChevronDownIcon className="size-4 shrink-0 text-muted" />
+			<ChevronDownIcon className="size-4 shrink-0 text-muted transition-transform duration-200 ease-out in-data-open:rotate-180 motion-reduce:transition-none" />
 		</SelectTriggerRoot>
 	)
 }
@@ -46,7 +46,7 @@ export function SelectContent({
 		<SelectContentRoot
 			sideOffset={4}
 			className={cn(
-				"z-50 max-h-(--available-height) min-w-(--anchor-width) overflow-y-auto rounded-md border border-border bg-background p-1 font-sans text-sm text-foreground shadow-md outline-none",
+				"z-50 max-h-(--available-height) min-w-(--anchor-width) overflow-y-auto rounded-md border border-border bg-background p-1 font-sans text-sm text-foreground shadow-md outline-none origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-out data-starting-style:scale-96 data-starting-style:opacity-0 data-ending-style:scale-96 data-ending-style:opacity-0 data-ending-style:duration-100 motion-reduce:data-starting-style:scale-100 motion-reduce:data-ending-style:scale-100",
 				className,
 			)}
 			{...props}
