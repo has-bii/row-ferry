@@ -31,7 +31,7 @@ export function UserMenu({ user }: { user: User }) {
 				>
 					{initialsOf(user.name)}
 				</span>
-				<span className="flex min-w-0 flex-1 flex-col gap-1">
+				<span className="flex min-w-0 flex-1 flex-col">
 					<span className="truncate font-medium text-foreground-strong">{user.name}</span>
 					<span className="truncate text-xs text-muted-foreground">{user.email}</span>
 				</span>
