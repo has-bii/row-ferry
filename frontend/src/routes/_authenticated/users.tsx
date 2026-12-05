@@ -4,7 +4,7 @@ import { UnderConstruction } from "@/features/dashboard/components/under-constru
 
 export const Route = createFileRoute("/_authenticated/users")({
 	beforeLoad: async ({ context }) => {
-		const user = await context.queryClient.fetchQuery(meQueryOptions())
+		const user = await context.queryClient.query(meQueryOptions())
 		if (user.role !== "admin") throw redirect({ to: "/" })
 	},
 	component: Users,

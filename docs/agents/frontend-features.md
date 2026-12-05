@@ -22,7 +22,7 @@ Inside a feature, import siblings relatively (`../api/auth.api`). From outside, 
 
 ## Routes
 
-The router context carries `queryClient`. Guards run in `beforeLoad` with `context.queryClient.fetchQuery(<factory>())`, so every navigation revalidates the Session instead of trusting a cached User:
+The router context carries `queryClient`. Guards run in `beforeLoad` with `context.queryClient.query(<factory>())`, so every navigation revalidates the Session instead of trusting a cached User:
 
 - Protected pages live under the pathless `_authenticated` layout, which redirects to `/sign-in` on a 401 from `meQueryOptions` and rethrows anything else.
 - `/sign-in` redirects a signed-in User to `/`, treats a 401 as signed out, and rethrows anything else.

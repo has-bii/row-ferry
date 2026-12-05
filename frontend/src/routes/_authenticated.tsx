@@ -7,7 +7,7 @@ import { isApiError } from "@/lib/api-error"
 export const Route = createFileRoute("/_authenticated")({
 	beforeLoad: async ({ context }) => {
 		try {
-			await context.queryClient.fetchQuery(meQueryOptions())
+			await context.queryClient.query(meQueryOptions())
 		} catch (error) {
 			if (isApiError(error) && error.status === 401) throw redirect({ to: "/sign-in" })
 			throw error
