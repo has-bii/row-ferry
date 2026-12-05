@@ -36,7 +36,7 @@ Each module has one `toAppErr(err error) error` in `handler.go`. It maps every s
 
 ## Auth
 
-Auth middleware lives in `internal/platform/httpx/middleware`: `app.New` mounts `LoadPrincipal(cookieName, lookup)` on every module route (not the health checks), which stores the `Principal` behind the Session cookie when there is one. `RequireAuth()` rejects requests without a Principal, `RequireAdmin()` rejects non-Admins, `PrincipalFrom(c)` reads it. `RegisterRoutes(r)` applies the guards each route needs; modules never import `auth`. The real `LookupFunc` is built in `app.Build` from `session.Store.GetHolder` (ADR 0005). Handler tests mount `LoadPrincipal` with a fake `LookupFunc` and send its cookie. `middleware.CSRF` guards every write, so write tests must send JSON bodies.
+Auth middleware lives in `internal/platform/httpx/middleware`: `app.New` mounts `LoadPrincipal(cookieName, lookup)` on `/api`, which stores the `Principal` behind the Session cookie when there is one. `RequireAuth()` rejects requests without a Principal, `RequireAdmin()` rejects non-Admins, `PrincipalFrom(c)` reads it. `RegisterRoutes(r)` applies the guards each route needs; modules never import `auth`. The real `LookupFunc` is built in `app.Build` from `session.Store.GetHolder` (ADR 0005). Handler tests mount `LoadPrincipal` with a fake `LookupFunc` and send its cookie. `middleware.CSRF` guards every write, so write tests must send JSON bodies.
 
 ## Tests
 
