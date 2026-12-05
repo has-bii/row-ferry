@@ -29,3 +29,7 @@ Before adding or changing a module under `backend/internal/module`, follow `docs
 ### Design
 
 Before designing or building UI in `frontend/`, follow `docs/agents/design.md`.
+
+### ui-sdk
+
+Before using `@ui-sdk/react` or `@ui-sdk/core` in `frontend/`, follow `docs/agents/ui-sdk.md`.
