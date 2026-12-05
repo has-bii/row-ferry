@@ -7,13 +7,13 @@ import { apiUrl, envelope, server, signedInUser } from "./server"
 const navigation = async () => within(await screen.findByRole("navigation", { name: /main/i }))
 
 describe("sidebar", () => {
-	it("lists Dashboard, Projects and Users to an Admin, with Dashboard marked current on /", async () => {
+	it("lists Dashboard, Projects, Connections and Users to an Admin, with Dashboard marked current on /", async () => {
 		server.use(http.get(apiUrl("/auth/me"), () => envelope({ ...signedInUser, role: "admin" })))
 		renderApp("/")
 
 		const nav = await navigation()
 		const links = nav.getAllByRole("link").map((link) => link.textContent)
-		expect(links).toEqual(["Dashboard", "Projects", "Users"])
+		expect(links).toEqual(["Dashboard", "Projects", "Connections", "Users"])
 		expect(nav.getByRole("link", { name: "Dashboard" })).toHaveAttribute("aria-current", "page")
 		expect(nav.getByRole("link", { name: "Projects" })).not.toHaveAttribute("aria-current")
 	})
@@ -30,6 +30,17 @@ describe("sidebar", () => {
 		expect(nav.getByRole("link", { name: "Dashboard" })).not.toHaveAttribute("aria-current")
 	})
 
+	it.each([
+		["/connections", "Connections"],
+		["/users", "Users"],
+	])("marks the item current on %s", async (url, name) => {
+		server.use(http.get(apiUrl("/auth/me"), () => envelope({ ...signedInUser, role: "admin" })))
+		renderApp(url)
+
+		const nav = await navigation()
+		expect(await nav.findByRole("link", { name })).toHaveAttribute("aria-current", "page")
+	})
+
 	it("hides Users from a Member", async () => {
 		server.use(http.get(apiUrl("/auth/me"), () => envelope({ ...signedInUser, role: "member" })))
 		renderApp("/")
@@ -37,6 +48,7 @@ describe("sidebar", () => {
 		const nav = await navigation()
 		expect(nav.getByRole("link", { name: "Dashboard" })).toBeInTheDocument()
 		expect(nav.getByRole("link", { name: "Projects" })).toBeInTheDocument()
+		expect(nav.getByRole("link", { name: "Connections" })).toBeInTheDocument()
 		expect(nav.queryByRole("link", { name: "Users" })).not.toBeInTheDocument()
 	})
 

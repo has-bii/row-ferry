@@ -1,4 +1,6 @@
 import {
+	IconDatabase,
+	IconDatabaseFilled,
 	IconFolders,
 	IconFoldersFilled,
 	IconHome,
@@ -7,7 +9,7 @@ import {
 	IconUserFilled,
 } from "@tabler/icons-react"
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { createLink, useLocation, useMatchRoute } from "@tanstack/react-router"
+import { createLink, useMatchRoute } from "@tanstack/react-router"
 import { Logo } from "@/components/logo"
 import {
 	Sidebar,
@@ -27,7 +29,6 @@ const SidebarMenuLink = createLink(SidebarMenuButton)
 export function AppSidebar() {
 	const { data: user } = useSuspenseQuery(meQueryOptions())
 	const matchRoute = useMatchRoute()
-	const pathname = useLocation({ select: (location) => location.pathname })
 
 	return (
 		<Sidebar>
@@ -58,16 +59,26 @@ export function AppSidebar() {
 									Projects
 								</SidebarMenuLink>
 							</SidebarMenuItem>
+							<SidebarMenuItem>
+								<SidebarMenuLink
+									to="/connections"
+									icon={IconDatabase}
+									activeIcon={IconDatabaseFilled}
+									isActive={Boolean(matchRoute({ to: "/connections", fuzzy: true }))}
+								>
+									Connections
+								</SidebarMenuLink>
+							</SidebarMenuItem>
 							{user.role === "admin" && (
 								<SidebarMenuItem>
-									<SidebarMenuButton
-										href="/users"
+									<SidebarMenuLink
+										to="/users"
 										icon={IconUser}
 										activeIcon={IconUserFilled}
-										isActive={pathname.startsWith("/users")}
+										isActive={Boolean(matchRoute({ to: "/users", fuzzy: true }))}
 									>
 										Users
-									</SidebarMenuButton>
+									</SidebarMenuLink>
 								</SidebarMenuItem>
 							)}
 						</SidebarMenu>

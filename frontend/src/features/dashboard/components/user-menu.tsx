@@ -1,4 +1,5 @@
-import { IconLogout, IconSelector, IconSettings } from "@tabler/icons-react"
+import { IconLogout, IconSelector, IconUser } from "@tabler/icons-react"
+import { Link } from "@tanstack/react-router"
 import {
 	Menu,
 	MenuContent,
@@ -48,11 +49,11 @@ export function UserMenu({ user }: { user: User }) {
 			</MenuTrigger>
 			<MenuContent side="right" align="end">
 				<MenuItem
-					value="settings"
-					render={<a href="/settings" />}
-					icon={<IconSettings size={16} stroke={2.25} aria-hidden />}
+					value="account"
+					render={<Link to="/account" />}
+					icon={<IconUser size={16} stroke={2.25} aria-hidden />}
 				>
-					Settings
+					Account
 				</MenuItem>
 				<MenuSeparator />
 				<MenuItem

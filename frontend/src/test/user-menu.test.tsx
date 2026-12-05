@@ -46,21 +46,21 @@ describe("user menu", () => {
 		return { user, card, menu }
 	}
 
-	it("opens to the right of the card, aligned to its bottom edge, with Settings and Sign out", async () => {
+	it("opens to the right of the card, aligned to its bottom edge, with Account and Sign out", async () => {
 		const { menu } = await openUserMenu()
 
 		expect(menu).toHaveAttribute("data-side", "right")
 		expect(menu).toHaveAttribute("data-align", "end")
-		expect(within(menu).getByRole("menuitem", { name: "Settings" })).toBeInTheDocument()
+		expect(within(menu).getByRole("menuitem", { name: "Account" })).toBeInTheDocument()
 		expect(within(menu).getByRole("menuitem", { name: "Sign out" })).toBeInTheDocument()
 	})
 
-	it("links Settings to /settings", async () => {
+	it("links Account to /account", async () => {
 		const { menu } = await openUserMenu()
 
-		expect(within(menu).getByRole("menuitem", { name: "Settings" })).toHaveAttribute(
+		expect(within(menu).getByRole("menuitem", { name: "Account" })).toHaveAttribute(
 			"href",
-			"/settings",
+			"/account",
 		)
 	})
 
