@@ -17,6 +17,8 @@ import (
 	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/middleware"
 )
 
+const cookieName = "test_session"
+
 var (
 	bobID   = uuid.MustParse("01900000-0000-7000-8000-000000000001")
 	bob     = user.User{ID: bobID, Email: "bob@x.com", Name: "Bob", Role: user.RoleMember, PasswordHash: "secret-hash", CreatedAt: now}
@@ -51,12 +53,12 @@ func (f *fakeService) SignOut(_ context.Context, token string) error {
 	return nil
 }
 
-func (f *fakeService) Authenticate(_ context.Context, token string) (session.Holder, error) {
+func (f *fakeService) lookup(_ context.Context, token string) (middleware.Principal, error) {
 	h, ok := f.holders[token]
 	if !ok {
-		return session.Holder{}, auth.ErrUnauthenticated
+		return middleware.Principal{}, middleware.ErrUnauthenticated
 	}
-	return h, nil
+	return middleware.Principal{UserID: h.UserID, Role: middleware.Role(h.Role)}, nil
 }
 
 func (f *fakeService) Me(_ context.Context, id uuid.UUID) (user.User, error) {
@@ -68,12 +70,12 @@ func serve(t *testing.T, svc *fakeService, method, path, body, cookie string) *h
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	h := auth.NewHandler(svc, true)
-	h.RegisterRoutes(r.Group("/api"), auth.NewAuthenticator(svc))
+	h := auth.NewHandler(svc, true, cookieName)
+	h.RegisterRoutes(r.Group("/api", middleware.LoadPrincipal(cookieName, svc.lookup)))
 	req := httptest.NewRequest(method, path, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	if cookie != "" {
-		req.AddCookie(&http.Cookie{Name: auth.CookieName, Value: cookie})
+		req.AddCookie(&http.Cookie{Name: cookieName, Value: cookie})
 	}
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, req)
@@ -103,7 +105,7 @@ func TestLoginSetsSessionCookieAndReturnsUser(t *testing.T) {
 		t.Errorf("signed in with %q/%q", svc.signInEmail, svc.signInPassword)
 	}
 	cookie := rec.Header().Get("Set-Cookie")
-	for _, part := range []string{"rowferry_session=tok", "Path=/", "Max-Age=86400", "HttpOnly", "Secure", "SameSite=Lax"} {
+	for _, part := range []string{cookieName + "=tok", "Path=/", "Max-Age=86400", "HttpOnly", "Secure", "SameSite=Lax"} {
 		if !strings.Contains(cookie, part) {
 			t.Errorf("Set-Cookie = %q, missing %q", cookie, part)
 		}
@@ -157,20 +159,8 @@ func TestLogoutEndsSessionAndClearsCookie(t *testing.T) {
 	if len(svc.signedOut) != 1 || svc.signedOut[0] != "tok" {
 		t.Errorf("signed out = %v, want tok", svc.signedOut)
 	}
-	if c := rec.Header().Get("Set-Cookie"); !strings.Contains(c, "rowferry_session=;") || !strings.Contains(c, "Max-Age=0") {
+	if c := rec.Header().Get("Set-Cookie"); !strings.Contains(c, cookieName+"=;") || !strings.Contains(c, "Max-Age=0") {
 		t.Errorf("Set-Cookie = %q, want cleared cookie", c)
-	}
-}
-
-func TestAuthenticatorMapsHolderToPrincipal(t *testing.T) {
-	svc := &fakeService{holders: map[string]session.Holder{"tok": {UserID: bobID, Role: user.RoleAdmin}}}
-	req := httptest.NewRequest(http.MethodGet, "/", nil)
-	req.AddCookie(&http.Cookie{Name: auth.CookieName, Value: "tok"})
-
-	p, err := auth.NewAuthenticator(svc).Authenticate(req)
-
-	if err != nil || p != (middleware.Principal{UserID: bobID, Role: middleware.RoleAdmin}) {
-		t.Errorf("principal = %+v, %v", p, err)
 	}
 }
 

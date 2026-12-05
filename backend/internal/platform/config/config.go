@@ -8,30 +8,36 @@ import (
 	"log/slog"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 )
 
 // Config is the validated application configuration.
 type Config struct {
-	DatabaseURL    string
-	Timezone       *time.Location
-	EncryptionKey  []byte
-	ListenAddr     string
-	LogLevel       slog.Level
-	Dev            bool
-	FrontendOrigin string
-	RateLimitRPS   float64
-	RateLimitBurst int
+	DatabaseURL       string
+	Timezone          *time.Location
+	EncryptionKey     []byte
+	ListenAddr        string
+	LogLevel          slog.Level
+	Dev               bool
+	FrontendOrigin    string
+	RateLimitRPS      float64
+	RateLimitBurst    int
+	SessionCookieName string
 }
 
 // Load reads and validates configuration using getenv (typically os.Getenv).
 func Load(getenv func(string) string) (Config, error) {
 	var errs []error
 	c := Config{
-		DatabaseURL:    getenv("DATABASE_URL"),
-		ListenAddr:     orDefault(getenv("LISTEN_ADDR"), "127.0.0.1:8080"),
-		Dev:            getenv("APP_ENV") == "dev",
-		FrontendOrigin: getenv("FRONTEND_ORIGIN"),
+		DatabaseURL:       getenv("DATABASE_URL"),
+		ListenAddr:        orDefault(getenv("LISTEN_ADDR"), "127.0.0.1:8080"),
+		Dev:               getenv("APP_ENV") == "dev",
+		FrontendOrigin:    getenv("FRONTEND_ORIGIN"),
+		SessionCookieName: orDefault(getenv("SESSION_COOKIE_NAME"), "rowferry_session"),
+	}
+	if !isCookieToken(c.SessionCookieName) {
+		errs = append(errs, fmt.Errorf("SESSION_COOKIE_NAME %q is not a valid cookie name", c.SessionCookieName))
 	}
 	if err := validateFrontendOrigin(c.FrontendOrigin); err != nil {
 		errs = append(errs, err)
@@ -85,6 +91,16 @@ func validateFrontendOrigin(origin string) error {
 		return fmt.Errorf("FRONTEND_ORIGIN %q must be a bare origin like https://app.example.com", origin)
 	}
 	return nil
+}
+
+// isCookieToken reports whether name is an RFC 6265 cookie-name token.
+func isCookieToken(name string) bool {
+	for _, r := range name {
+		if r <= ' ' || r >= 0x7f || strings.ContainsRune("()<>@,;:\\\"/[]?={}", r) {
+			return false
+		}
+	}
+	return name != ""
 }
 
 func orDefault(v, def string) string {

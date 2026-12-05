@@ -13,9 +13,6 @@ import (
 	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/response"
 )
 
-// CookieName is the cookie that carries the Session token.
-const CookieName = "rowferry_session"
-
 var (
 	errInvalidJSON        = apperr.BadRequest("invalid_json", "Invalid request", "The request body must be valid JSON.")
 	errInvalidCredentials = apperr.Unauthorized("invalid_credentials", "Sign-in failed", "The email or password is incorrect.")
@@ -25,21 +22,23 @@ var (
 type Handler struct {
 	svc          Service
 	secureCookie bool
+	cookieName   string
 }
 
-// NewHandler returns a Handler. secureCookie marks the Session cookie
-// HTTPS-only; turn it off only for local HTTP development.
-func NewHandler(svc Service, secureCookie bool) *Handler {
-	return &Handler{svc: svc, secureCookie: secureCookie}
+// NewHandler returns a Handler that keeps the Session token in the cookie
+// cookieName. secureCookie marks it HTTPS-only; turn it off only for local
+// HTTP development.
+func NewHandler(svc Service, secureCookie bool, cookieName string) *Handler {
+	return &Handler{svc: svc, secureCookie: secureCookie, cookieName: cookieName}
 }
 
 // RegisterRoutes mounts sign-in, sign-out, /me, and password change.
-func (h *Handler) RegisterRoutes(r gin.IRouter, auth middleware.Authenticator) {
+func (h *Handler) RegisterRoutes(r gin.IRouter) {
 	g := r.Group("/auth")
 	g.POST("/login", h.login)
-	g.POST("/logout", middleware.RequireAuth(auth), h.logout)
-	g.GET("/me", middleware.RequireAuth(auth), h.me)
-	g.POST("/password", middleware.RequireAuth(auth), h.changePassword)
+	g.POST("/logout", middleware.RequireAuth(), h.logout)
+	g.GET("/me", middleware.RequireAuth(), h.me)
+	g.POST("/password", middleware.RequireAuth(), h.changePassword)
 }
 
 func (h *Handler) login(c *gin.Context) {
@@ -62,7 +61,7 @@ func (h *Handler) login(c *gin.Context) {
 }
 
 func (h *Handler) logout(c *gin.Context) {
-	token, _ := c.Cookie(CookieName)
+	token, _ := c.Cookie(h.cookieName)
 	if err := h.svc.SignOut(c.Request.Context(), token); err != nil {
 		response.Error(c, toAppErr(err))
 		return
@@ -99,7 +98,7 @@ func (h *Handler) changePassword(c *gin.Context) {
 
 func (h *Handler) setCookie(c *gin.Context, value string, maxAge int) {
 	http.SetCookie(c.Writer, &http.Cookie{
-		Name:     CookieName,
+		Name:     h.cookieName,
 		Value:    value,
 		Path:     "/",
 		MaxAge:   maxAge,
@@ -107,30 +106,6 @@ func (h *Handler) setCookie(c *gin.Context, value string, maxAge int) {
 		Secure:   h.secureCookie,
 		SameSite: http.SameSiteLaxMode,
 	})
-}
-
-type authenticator struct {
-	svc Service
-}
-
-// NewAuthenticator identifies Users by the Session cookie.
-func NewAuthenticator(svc Service) middleware.Authenticator {
-	return authenticator{svc: svc}
-}
-
-func (a authenticator) Authenticate(r *http.Request) (middleware.Principal, error) {
-	var token string
-	if c, err := r.Cookie(CookieName); err == nil {
-		token = c.Value
-	}
-	h, err := a.svc.Authenticate(r.Context(), token)
-	if errors.Is(err, ErrUnauthenticated) {
-		return middleware.Principal{}, middleware.ErrUnauthenticated
-	}
-	if err != nil {
-		return middleware.Principal{}, err
-	}
-	return middleware.Principal{UserID: h.UserID, Role: middleware.Role(h.Role)}, nil
 }
 
 func toAppErr(err error) error {

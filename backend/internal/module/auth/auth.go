@@ -8,7 +8,6 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/has-bii/row-ferry/backend/internal/module/session"
 	"github.com/has-bii/row-ferry/backend/internal/module/user"
 )
 
@@ -38,15 +37,13 @@ type SignedIn struct {
 	ExpiresAt time.Time
 }
 
-// Service signs Users in and out and identifies them by Session token.
+// Service signs Users in and out and manages the signed-in User.
 type Service interface {
 	// SignIn starts a 24-hour Session and returns
 	// ErrInvalidCredentials when email and password match no User.
 	SignIn(ctx context.Context, email, password string) (SignedIn, error)
 	// SignOut ends the Session of token. Unknown tokens are ignored.
 	SignOut(ctx context.Context, token string) error
-	// Authenticate returns ErrUnauthenticated when token matches no unexpired Session.
-	Authenticate(ctx context.Context, token string) (session.Holder, error)
 	// Me returns the User with id, or ErrUnauthenticated when they no longer exist.
 	Me(ctx context.Context, id uuid.UUID) (user.User, error)
 	// ChangePassword sets the password of the User id without asking for the

@@ -30,8 +30,8 @@ func NewHandler(svc Service) *Handler {
 }
 
 // RegisterRoutes mounts the User administration routes, all Admin-only.
-func (h *Handler) RegisterRoutes(r gin.IRouter, auth middleware.Authenticator) {
-	users := r.Group("/users", middleware.RequireAuth(auth), middleware.RequireAdmin())
+func (h *Handler) RegisterRoutes(r gin.IRouter) {
+	users := r.Group("/users", middleware.RequireAuth(), middleware.RequireAdmin())
 	users.GET("", h.list)
 	users.POST("", h.create)
 	users.PATCH("/:id", h.update)

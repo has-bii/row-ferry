@@ -61,20 +61,17 @@ func (f *fakeService) List(context.Context) ([]user.User, error) {
 	return f.users, f.listErr
 }
 
-type principalAuth middleware.Principal
-
-func (p principalAuth) Authenticate(*http.Request) (middleware.Principal, error) {
-	return middleware.Principal(p), nil
-}
-
 func serveAs(t *testing.T, role middleware.Role, svc user.Service, method, path, body string) *httptest.ResponseRecorder {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	auth := principalAuth{UserID: adminID, Role: role}
-	user.NewHandler(svc).RegisterRoutes(r.Group("/api"), auth)
+	signedIn := func(context.Context, string) (middleware.Principal, error) {
+		return middleware.Principal{UserID: adminID, Role: role}, nil
+	}
+	user.NewHandler(svc).RegisterRoutes(r.Group("/api", middleware.LoadPrincipal("test_session", signedIn)))
 	req := httptest.NewRequest(method, path, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
+	req.AddCookie(&http.Cookie{Name: "test_session", Value: "tok"})
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, req)
 	return rec

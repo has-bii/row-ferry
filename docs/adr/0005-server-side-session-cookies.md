@@ -1,6 +1,6 @@
 # Sessions are server-side rows behind an opaque cookie
 
-A signed-in **User** holds a random 32-byte token in the `rowferry_session` cookie (HttpOnly, SameSite=Lax, Secure by config). The `sessions` table stores only the token's SHA-256 hash as its primary key, with `userId`, `createdAt`, and a fixed `expiresAt` 24 hours after sign-in. Every authenticated request looks the hash up and joins `users`, so the **Role** is always current.
+A signed-in **User** holds a random 32-byte token in a cookie named by `SESSION_COOKIE_NAME` (default `rowferry_session`) (HttpOnly, SameSite=Lax, Secure by config). The `sessions` table stores only the token's SHA-256 hash as its primary key, with `userId`, `createdAt`, and a fixed `expiresAt` 24 hours after sign-in. Every authenticated request looks the hash up and joins `users`, so the **Role** is always current.
 
 ## Considered Options
 

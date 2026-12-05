@@ -1,8 +1,8 @@
 package middleware
 
 import (
+	"context"
 	"errors"
-	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -24,14 +24,12 @@ type Principal struct {
 	Role   Role
 }
 
-// ErrUnauthenticated means the request carries no valid Session.
+// ErrUnauthenticated means the token matches no unexpired Session.
 var ErrUnauthenticated = errors.New("unauthenticated")
 
-// Authenticator identifies the User behind a request. It returns
+// LookupFunc returns the Principal behind a Session token, or
 // ErrUnauthenticated when there is none; any other error is reported as a 500.
-type Authenticator interface {
-	Authenticate(r *http.Request) (Principal, error)
-}
+type LookupFunc func(ctx context.Context, token string) (Principal, error)
 
 const principalKey = "rowferry.principal"
 
@@ -40,13 +38,19 @@ var (
 	errAdminRequired   = apperr.Forbidden("admin_required", "Admins only", "Only an Admin can do this.")
 )
 
-// RequireAuth rejects requests without a signed-in User and stores the
-// Principal for PrincipalFrom.
-func RequireAuth(a Authenticator) gin.HandlerFunc {
+// LoadPrincipal stores the Principal behind the Session cookie for
+// PrincipalFrom. Requests without a Session pass through with none.
+func LoadPrincipal(cookieName string, lookup LookupFunc) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		p, err := a.Authenticate(c.Request)
+		token, err := c.Cookie(cookieName)
+		if err != nil || token == "" {
+			c.Next()
+			return
+		}
+		p, err := lookup(c.Request.Context(), token)
 		if errors.Is(err, ErrUnauthenticated) {
-			err = errUnauthenticated
+			c.Next()
+			return
 		}
 		if err != nil {
 			response.Error(c, err)
@@ -58,7 +62,19 @@ func RequireAuth(a Authenticator) gin.HandlerFunc {
 	}
 }
 
-// RequireAdmin rejects non-Admins, including requests RequireAuth did not identify.
+// RequireAuth rejects requests LoadPrincipal did not identify.
+func RequireAuth() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if _, ok := c.Get(principalKey); !ok {
+			response.Error(c, errUnauthenticated)
+			c.Abort()
+			return
+		}
+		c.Next()
+	}
+}
+
+// RequireAdmin rejects non-Admins, including requests LoadPrincipal did not identify.
 func RequireAdmin() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if PrincipalFrom(c).Role != RoleAdmin {
@@ -70,8 +86,8 @@ func RequireAdmin() gin.HandlerFunc {
 	}
 }
 
-// PrincipalFrom returns the Principal stored by RequireAuth, or the zero
-// Principal when RequireAuth did not run.
+// PrincipalFrom returns the Principal stored by LoadPrincipal, or the zero
+// Principal when there is none.
 func PrincipalFrom(c *gin.Context) Principal {
 	p, _ := c.Get(principalKey)
 	principal, _ := p.(Principal)

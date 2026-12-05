@@ -172,23 +172,6 @@ func TestSignOutDeletesTheTokensSession(t *testing.T) {
 	}
 }
 
-func TestAuthenticateLooksUpTokenHash(t *testing.T) {
-	h := session.Holder{UserID: uuid.New(), Role: user.RoleAdmin}
-	sessions := &fakeSessions{holders: map[string]session.Holder{string(session.IDFor("tok")): h}}
-	svc := newService(&fakeUsers{}, sessions)
-
-	got, err := svc.Authenticate(context.Background(), "tok")
-	if err != nil || got != h {
-		t.Errorf("holder = %+v, %v; want %+v", got, err, h)
-	}
-	if _, err := svc.Authenticate(context.Background(), "other"); !errors.Is(err, auth.ErrUnauthenticated) {
-		t.Errorf("unknown token err = %v, want ErrUnauthenticated", err)
-	}
-	if _, err := svc.Authenticate(context.Background(), ""); !errors.Is(err, auth.ErrUnauthenticated) {
-		t.Errorf("empty token err = %v, want ErrUnauthenticated", err)
-	}
-}
-
 func TestMeReturnsUserOrUnauthenticated(t *testing.T) {
 	bob := newBob(t)
 	svc := newService(&fakeUsers{users: []user.User{bob}}, &fakeSessions{})

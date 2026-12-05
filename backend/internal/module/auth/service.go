@@ -64,17 +64,6 @@ func (s *service) SignOut(ctx context.Context, token string) error {
 	return s.sessions.Delete(ctx, session.IDFor(token))
 }
 
-func (s *service) Authenticate(ctx context.Context, token string) (session.Holder, error) {
-	if token == "" {
-		return session.Holder{}, ErrUnauthenticated
-	}
-	h, err := s.sessions.GetHolder(ctx, session.IDFor(token))
-	if errors.Is(err, session.ErrNotFound) {
-		return session.Holder{}, ErrUnauthenticated
-	}
-	return h, err
-}
-
 func (s *service) Me(ctx context.Context, id uuid.UUID) (user.User, error) {
 	u, err := s.users.GetByID(ctx, id)
 	if errors.Is(err, user.ErrNotFound) {
