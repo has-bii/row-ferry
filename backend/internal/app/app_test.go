@@ -1,33 +1,35 @@
 package app
 
 import (
-	"context"
-	"errors"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
+	"github.com/gin-gonic/gin"
+
 	"github.com/has-bii/row-ferry/backend/internal/platform/config"
 )
 
 const frontendOrigin = "http://localhost:5173"
 
-func newApp(t *testing.T, burst int, db Pinger) *App {
-	t.Helper()
-	cfg := config.Config{FrontendOrigin: frontendOrigin, RateLimitRPS: 1, RateLimitBurst: burst}
-	return New(cfg, slog.New(slog.NewTextHandler(io.Discard, nil)), db, nil)
+type pingModule struct{}
+
+func (pingModule) RegisterRoutes(r gin.IRouter) {
+	r.GET("/ping", func(c *gin.Context) { c.Status(http.StatusOK) })
 }
 
-type fakePinger struct{ err error }
-
-func (f fakePinger) Ping(context.Context) error { return f.err }
+func newApp(t *testing.T, burst int) *App {
+	t.Helper()
+	cfg := config.Config{FrontendOrigin: frontendOrigin, RateLimitRPS: 1, RateLimitBurst: burst}
+	return New(cfg, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, pingModule{})
+}
 
 func preflight(t *testing.T, origin string) *httptest.ResponseRecorder {
 	t.Helper()
-	a := newApp(t, 1, fakePinger{})
-	req := httptest.NewRequest(http.MethodOptions, "/api/health", nil)
+	a := newApp(t, 1)
+	req := httptest.NewRequest(http.MethodOptions, "/api/ping", nil)
 	req.Header.Set("Origin", origin)
 	req.Header.Set("Access-Control-Request-Method", http.MethodGet)
 	rec := httptest.NewRecorder()
@@ -58,9 +60,9 @@ func TestPreflightFromOtherOriginIsNotAllowed(t *testing.T) {
 }
 
 func TestRequestsBeyondRateLimitAreRejectedWithCORSHeaders(t *testing.T) {
-	a := newApp(t, 2, fakePinger{})
+	a := newApp(t, 2)
 	get := func() *httptest.ResponseRecorder {
-		req := httptest.NewRequest(http.MethodGet, "/api/health", nil)
+		req := httptest.NewRequest(http.MethodGet, "/api/ping", nil)
 		req.Header.Set("Origin", frontendOrigin)
 		rec := httptest.NewRecorder()
 		a.Router.ServeHTTP(rec, req)
@@ -90,8 +92,8 @@ func TestRequestsBeyondRateLimitAreRejectedWithCORSHeaders(t *testing.T) {
 }
 
 func TestPreflightIsNotRateLimited(t *testing.T) {
-	a := newApp(t, 0, fakePinger{})
-	req := httptest.NewRequest(http.MethodOptions, "/api/health", nil)
+	a := newApp(t, 0)
+	req := httptest.NewRequest(http.MethodOptions, "/api/ping", nil)
 	req.Header.Set("Origin", frontendOrigin)
 	req.Header.Set("Access-Control-Request-Method", http.MethodGet)
 	rec := httptest.NewRecorder()
@@ -104,7 +106,7 @@ func TestPreflightIsNotRateLimited(t *testing.T) {
 
 func TestUnmatchedRequestsUseErrorEnvelope(t *testing.T) {
 	const notFoundBody = `{"error":{"status":404,"code":"route_not_found","title":"Page not found","message":"The requested endpoint does not exist."}}`
-	a := newApp(t, 100, fakePinger{})
+	a := newApp(t, 100)
 	tests := []struct {
 		name       string
 		method     string
@@ -127,8 +129,8 @@ func TestUnmatchedRequestsUseErrorEnvelope(t *testing.T) {
 		},
 		{
 			"wrong method on known route",
-			http.MethodPost, "/api/health",
-			http.StatusMethodNotAllowed, "GET, HEAD",
+			http.MethodPost, "/api/ping",
+			http.StatusMethodNotAllowed, "GET",
 			`{"error":{"status":405,"code":"method_not_allowed","title":"Method not allowed","message":"This endpoint does not support that method."}}`,
 		},
 	}
@@ -145,50 +147,6 @@ func TestUnmatchedRequestsUseErrorEnvelope(t *testing.T) {
 			}
 			if got := rec.Header().Get("Allow"); got != tt.wantAllow {
 				t.Fatalf("Allow = %q, want %q", got, tt.wantAllow)
-			}
-			if got := rec.Body.String(); got != tt.wantBody {
-				t.Fatalf("body = %s\nwant %s", got, tt.wantBody)
-			}
-		})
-	}
-}
-
-func TestHealthAnswersHead(t *testing.T) {
-	a := newApp(t, 100, fakePinger{})
-	rec := httptest.NewRecorder()
-	a.Router.ServeHTTP(rec, httptest.NewRequest(http.MethodHead, "/api/health", nil))
-
-	if rec.Code != http.StatusOK {
-		t.Fatalf("status = %d, want 200", rec.Code)
-	}
-}
-
-func TestDatabaseHealth(t *testing.T) {
-	const okBody = `{"data":{"status":"ok"}}`
-	const downBody = `{"error":{"status":503,"code":"database_unavailable","title":"Database unavailable","message":"The database cannot be reached right now. Please try again shortly."}}`
-	tests := []struct {
-		name       string
-		method     string
-		pingErr    error
-		wantStatus int
-		wantBody   string
-	}{
-		{"GET reachable", http.MethodGet, nil, http.StatusOK, okBody},
-		{"HEAD reachable", http.MethodHead, nil, http.StatusOK, okBody},
-		{"GET unreachable", http.MethodGet, errors.New("connection refused"), http.StatusServiceUnavailable, downBody},
-		{"HEAD unreachable", http.MethodHead, errors.New("connection refused"), http.StatusServiceUnavailable, downBody},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			a := newApp(t, 100, fakePinger{err: tt.pingErr})
-			rec := httptest.NewRecorder()
-			a.Router.ServeHTTP(rec, httptest.NewRequest(tt.method, "/api/health/database", nil))
-
-			if rec.Code != tt.wantStatus {
-				t.Fatalf("status = %d, want %d", rec.Code, tt.wantStatus)
-			}
-			if got := rec.Header().Get("Content-Type"); got != "application/json; charset=utf-8" {
-				t.Fatalf("Content-Type = %q", got)
 			}
 			if got := rec.Body.String(); got != tt.wantBody {
 				t.Fatalf("body = %s\nwant %s", got, tt.wantBody)

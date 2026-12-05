@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/has-bii/row-ferry/backend/internal/module/auth"
+	"github.com/has-bii/row-ferry/backend/internal/module/health"
 	"github.com/has-bii/row-ferry/backend/internal/module/session"
 	"github.com/has-bii/row-ferry/backend/internal/module/user"
 	"github.com/has-bii/row-ferry/backend/internal/platform/config"
@@ -20,7 +21,7 @@ func Build(cfg config.Config, logger *slog.Logger, pool *pgxpool.Pool) *App {
 	users := user.NewHandler(user.NewService(userStore))
 	sessions := session.NewStore(pool)
 	authHandler := auth.NewHandler(auth.NewService(userStore, sessions), !cfg.Dev, cfg.SessionCookieName)
-	return New(cfg, logger, pool, principalLookup(sessions), authHandler, users)
+	return New(cfg, logger, principalLookup(sessions), health.NewHandler(pool, logger), authHandler, users)
 }
 
 func principalLookup(sessions session.Store) middleware.LookupFunc {

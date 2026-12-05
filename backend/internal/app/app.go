@@ -10,23 +10,14 @@ import (
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 
+	"github.com/has-bii/row-ferry/backend/internal/module/health"
 	"github.com/has-bii/row-ferry/backend/internal/platform/config"
 	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/apperr"
 	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/middleware"
 	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/response"
 )
 
-const (
-	shutdownTimeout = 10 * time.Second
-	healthPath      = "/health"
-	dbHealthPath    = "/health/database"
-	dbPingTimeout   = 2 * time.Second
-)
-
-// Pinger reports whether RowFerry's database answers.
-type Pinger interface {
-	Ping(ctx context.Context) error
-}
+const shutdownTimeout = 10 * time.Second
 
 // Module mounts its routes under /api.
 type Module interface {
@@ -39,11 +30,11 @@ type App struct {
 	Router *gin.Engine
 }
 
-func New(cfg config.Config, logger *slog.Logger, db Pinger, lookup middleware.LookupFunc, modules ...Module) *App {
+func New(cfg config.Config, logger *slog.Logger, lookup middleware.LookupFunc, modules ...Module) *App {
 	r := gin.New()
 	r.HandleMethodNotAllowed = true
 	r.Use(middleware.RequestID())
-	r.Use(middleware.AccessLog(logger, "/api"+healthPath, "/api"+dbHealthPath))
+	r.Use(middleware.AccessLog(logger, "/api"+health.Path, "/api"+health.DatabasePath))
 	r.Use(middleware.Recovery(logger))
 	r.Use(cors.New(cors.Config{
 		AllowOrigins:     []string{cfg.FrontendOrigin},
@@ -56,11 +47,6 @@ func New(cfg config.Config, logger *slog.Logger, db Pinger, lookup middleware.Lo
 	r.Use(middleware.RateLimiter(cfg.RateLimitRPS, cfg.RateLimitBurst))
 	r.Use(middleware.CSRF(cfg.FrontendOrigin))
 	api := r.Group("/api", middleware.LoadPrincipal(cfg.SessionCookieName, lookup))
-	api.GET(healthPath, health)
-	api.HEAD(healthPath, health)
-	dbHealth := databaseHealth(logger, db)
-	api.GET(dbHealthPath, dbHealth)
-	api.HEAD(dbHealthPath, dbHealth)
 	for _, m := range modules {
 		m.RegisterRoutes(api)
 	}
@@ -71,23 +57,6 @@ func New(cfg config.Config, logger *slog.Logger, db Pinger, lookup middleware.Lo
 		response.Error(c, apperr.MethodNotAllowed("method_not_allowed", "Method not allowed", "This endpoint does not support that method."))
 	})
 	return &App{Config: cfg, Logger: logger, Router: r}
-}
-
-func health(c *gin.Context) {
-	response.OK(c, gin.H{"status": "ok"})
-}
-
-func databaseHealth(logger *slog.Logger, db Pinger) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		ctx, cancel := context.WithTimeout(c.Request.Context(), dbPingTimeout)
-		defer cancel()
-		if err := db.Ping(ctx); err != nil {
-			logger.Warn("database ping failed", "err", err)
-			response.Error(c, apperr.ServiceUnavailable("database_unavailable", "Database unavailable", "The database cannot be reached right now. Please try again shortly."))
-			return
-		}
-		response.OK(c, gin.H{"status": "ok"})
-	}
 }
 
 // Run serves HTTP until ctx is cancelled, then shuts down gracefully.

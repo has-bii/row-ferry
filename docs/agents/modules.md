@@ -30,6 +30,8 @@ When a Service needs several Store calls to succeed or fail together, it wraps t
 
 A module with no routes of its own, like `session`, has only `<name>.go` and `store.go`; its callers use its Store directly.
 
+A module with routes but no domain logic, like `health`, has only `<name>.go` and `handler.go`; its handler calls its dependency directly.
+
 ## Error mapping
 
 Each module has one `toAppErr(err error) error` in `handler.go`. It maps every sentinel to an `*apperr.Error`, maps `*ValidationError` to `apperr.Validation`, and passes anything else through unchanged so `response.Error` reports it as a 500.
