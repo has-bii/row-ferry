@@ -10,3 +10,8 @@ export const listUsers = () => apiGet<User[]>("/users")
 export const updateUser = ({ id, ...body }: UpdateUserInput) => apiPatch<User>(`/users/${id}`, body)
 
 export const deleteUser = (id: string) => apiDelete<null>(`/users/${id}`)
+
+export type SetPasswordRequest = { password: string }
+
+export const setUserPassword = (id: string, body: SetPasswordRequest) =>
+	apiPatch<User>(`/users/${id}`, body)

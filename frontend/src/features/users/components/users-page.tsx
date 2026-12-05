@@ -1,12 +1,19 @@
-import { IconDots, IconPencil, IconTrash } from "@tabler/icons-react"
+import { IconDots, IconKey, IconPencil, IconTrash } from "@tabler/icons-react"
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { useState } from "react"
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/primitives/menu"
+import {
+	Menu,
+	MenuContent,
+	MenuItem,
+	MenuSeparator,
+	MenuTrigger,
+} from "@/components/primitives/menu"
 import { meQueryOptions } from "@/features/auth/queries/me.query"
 import type { User } from "../api/users.api"
 import { usersQueryOptions } from "../queries/users.query"
 import { DeleteUserDialog } from "./delete-user-dialog"
 import { EditUserDialog } from "./edit-user-dialog"
+import { SetPasswordDialog } from "./set-password-dialog"
 
 const createdFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium" })
 
@@ -108,6 +115,7 @@ function UserRow({ user, isSelf }: { user: User; isSelf: boolean }) {
 
 function RowMenu({ user }: { user: User }) {
 	const [editOpen, setEditOpen] = useState(false)
+	const [setPasswordOpen, setSetPasswordOpen] = useState(false)
 	const [deleteOpen, setDeleteOpen] = useState(false)
 	return (
 		<>
@@ -126,6 +134,13 @@ function RowMenu({ user }: { user: User }) {
 						Edit
 					</MenuItem>
 					<MenuItem
+						icon={<IconKey size={16} aria-hidden />}
+						onClick={() => setSetPasswordOpen(true)}
+					>
+						Set password
+					</MenuItem>
+					<MenuSeparator />
+					<MenuItem
 						tone="destructive"
 						icon={<IconTrash size={16} aria-hidden />}
 						onClick={() => setDeleteOpen(true)}
@@ -135,6 +150,7 @@ function RowMenu({ user }: { user: User }) {
 				</MenuContent>
 			</Menu>
 			<EditUserDialog user={user} open={editOpen} onOpenChange={setEditOpen} />
+			<SetPasswordDialog user={user} open={setPasswordOpen} onOpenChange={setSetPasswordOpen} />
 			<DeleteUserDialog user={user} open={deleteOpen} onOpenChange={setDeleteOpen} />
 		</>
 	)
