@@ -21,6 +21,7 @@ import {
 	DialogTitle,
 	DialogTrigger,
 } from "@/components/primitives/dialog"
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/primitives/field"
 import { Input } from "@/components/primitives/input"
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/primitives/select"
 
@@ -103,6 +104,45 @@ function Primitives() {
 				<Checkbox aria-label="Unchecked" />
 				<Checkbox aria-label="Checked" defaultChecked />
 				<Checkbox aria-label="Disabled" disabled />
+			</Specimen>
+
+			<Specimen title="Field">
+				<Field name="transferName">
+					<FieldLabel>Transfer name</FieldLabel>
+					<Input defaultValue="orders_sync" />
+					<FieldDescription>Shown in the Run history.</FieldDescription>
+				</Field>
+				<Field name="transferNameError" invalid>
+					<FieldLabel>Transfer name</FieldLabel>
+					<Input defaultValue="orders sync" />
+					<FieldError match>Use letters, numbers and underscores.</FieldError>
+				</Field>
+				<Field name="transferNameDisabled" disabled>
+					<FieldLabel>Transfer name</FieldLabel>
+					<Input defaultValue="orders_sync" />
+					<FieldDescription>Shown in the Run history.</FieldDescription>
+				</Field>
+				<Field name="writeMode">
+					<FieldLabel>Write mode</FieldLabel>
+					<Select items={writeModes} defaultValue="upsert">
+						<SelectTrigger />
+						<SelectContent>
+							{writeModes.map((mode) => (
+								<SelectItem key={mode.value} value={mode.value}>
+									{mode.label}
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
+					<FieldDescription>Upsert updates rows that already exist.</FieldDescription>
+				</Field>
+				<Field name="truncate">
+					<FieldLabel>
+						<Checkbox />
+						Truncate before load
+					</FieldLabel>
+					<FieldDescription>Deletes every row in the destination table first.</FieldDescription>
+				</Field>
 			</Specimen>
 
 			<Specimen title="Badge">
