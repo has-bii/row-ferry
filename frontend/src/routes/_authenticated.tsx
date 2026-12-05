@@ -1,5 +1,7 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router"
+import { SidebarInset } from "@/components/primitives/sidebar"
 import { meQueryOptions } from "@/features/auth/queries/me.query"
+import { AppSidebar } from "@/features/dashboard/components/app-sidebar"
 import { isApiError } from "@/lib/api-error"
 
 export const Route = createFileRoute("/_authenticated")({
@@ -11,5 +13,16 @@ export const Route = createFileRoute("/_authenticated")({
 			throw error
 		}
 	},
-	component: Outlet,
+	component: AuthenticatedLayout,
 })
+
+function AuthenticatedLayout() {
+	return (
+		<>
+			<AppSidebar />
+			<SidebarInset>
+				<Outlet />
+			</SidebarInset>
+		</>
+	)
+}

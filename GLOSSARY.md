@@ -34,6 +34,9 @@ A recurring configuration, owned by one **Project**, for moving records from a t
 **Run**:
 One execution of a **Transfer**. A Run is triggered by its schedule or by a **User**. A Run succeeds, fails, or is skipped when the Transfer's previous Run is still in progress. A Run either writes all of its records or none of them.
 
+**Failing Transfer**:
+A **Transfer** whose most recent finished **Run** failed. It stops being failing when its next Run succeeds.
+
 **Column Mapping**:
 A pairing of a source column and a destination column, with an optional transformation of the source value.
 
