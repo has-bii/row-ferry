@@ -9,7 +9,7 @@
   --color-muted-foreground: #8A8F98;
   --color-primary: #5E69D1;
   --color-primary-foreground: #FFFFFF;
-  --color-destructive: #EB5757;
+  --color-destructive: #D03F3F;
   --spacing: 4px;
   --radius-sm: 4px;
   --radius-md: 6px;
@@ -23,12 +23,12 @@
   --text-2xl: 24px;
   --color-primary-hover: #6E78DC;
   --color-ring: var(--color-primary);
-  --color-destructive-foreground: #08090A;
+  --color-destructive-foreground: #FFFFFF;
   --color-success: #27A644;
   --color-warning: #F2994A;
   --color-info: #02B8CC;
   --font-mono: "JetBrains Mono";
-  --color-destructive-subtle: rgba(235, 87, 87, 0.12);
+  --color-destructive-subtle: rgba(208, 63, 63, 0.12);
   --color-success-subtle: rgba(39, 166, 68, 0.12);
   --color-info-subtle: rgba(2, 184, 204, 0.12);
   --color-warning-subtle: rgba(242, 153, 74, 0.12);
@@ -46,5 +46,5 @@
   --color-accent: #23252A;
   --color-accent-foreground: #FFFFFF;
   --color-input: #23252A;
-  --color-destructive-hover: #EF6B6B;
+  --color-destructive-hover: #C43939;
 }
