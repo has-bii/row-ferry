@@ -14,7 +14,6 @@ RETURNING *;
 
 -- name: UpdateUserByID :one
 UPDATE users SET
-    email = COALESCE(sqlc.narg('email'), email),
     name = COALESCE(sqlc.narg('name'), name),
     role = COALESCE(sqlc.narg('role'), role),
     "passwordHash" = COALESCE(sqlc.narg('password_hash'), "passwordHash")

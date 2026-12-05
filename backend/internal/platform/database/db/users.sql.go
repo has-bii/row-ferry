@@ -148,17 +148,15 @@ func (q *Queries) LockAdmins(ctx context.Context) ([]uuid.UUID, error) {
 
 const updateUserByID = `-- name: UpdateUserByID :one
 UPDATE users SET
-    email = COALESCE($2, email),
-    name = COALESCE($3, name),
-    role = COALESCE($4, role),
-    "passwordHash" = COALESCE($5, "passwordHash")
+    name = COALESCE($2, name),
+    role = COALESCE($3, role),
+    "passwordHash" = COALESCE($4, "passwordHash")
 WHERE id = $1
 RETURNING id, email, name, role, "passwordHash", "createdAt"
 `
 
 type UpdateUserByIDParams struct {
 	ID           uuid.UUID `json:"id"`
-	Email        *string   `json:"email"`
 	Name         *string   `json:"name"`
 	Role         *Role     `json:"role"`
 	PasswordHash *string   `json:"-"`
@@ -167,7 +165,6 @@ type UpdateUserByIDParams struct {
 func (q *Queries) UpdateUserByID(ctx context.Context, arg UpdateUserByIDParams) (User, error) {
 	row := q.db.QueryRow(ctx, updateUserByID,
 		arg.ID,
-		arg.Email,
 		arg.Name,
 		arg.Role,
 		arg.PasswordHash,

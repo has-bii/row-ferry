@@ -32,9 +32,6 @@ func (f *fakeStore) UpdateByID(_ context.Context, id uuid.UUID, p user.UpdatePar
 		}
 		f.updated = append(f.updated, p)
 		f.updatedIn = append(f.updatedIn, f.inTx)
-		if p.Email != nil {
-			u.Email = *p.Email
-		}
 		if p.Name != nil {
 			u.Name = *p.Name
 		}
@@ -214,7 +211,7 @@ func TestDeleteMissingUserIsNotFound(t *testing.T) {
 
 func ptr[T any](v T) *T { return &v }
 
-func TestUpdateStoresNormalizedFieldsAndHashedPassword(t *testing.T) {
+func TestUpdateStoresTrimmedNameAndHashedPasswordLeavingRoleUnchanged(t *testing.T) {
 	actor := newUser(user.RoleAdmin)
 	target := newUser(user.RoleMember)
 	store := &fakeStore{users: []user.User{actor, target}}

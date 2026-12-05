@@ -49,7 +49,6 @@ type CreateParams struct {
 
 // UpdateParams changes a User. A nil field is left unchanged.
 type UpdateParams struct {
-	Email        *string
 	Name         *string
 	Role         *Role
 	PasswordHash *string
@@ -65,7 +64,7 @@ type Store interface {
 	List(ctx context.Context) ([]User, error)
 	// Create returns ErrEmailTaken when the email is in use.
 	Create(ctx context.Context, p CreateParams) (User, error)
-	// UpdateByID returns the updated User, ErrNotFound, or ErrEmailTaken.
+	// UpdateByID returns the updated User or ErrNotFound.
 	UpdateByID(ctx context.Context, id uuid.UUID, p UpdateParams) (User, error)
 	// DeleteByID returns ErrNotFound when no User has id.
 	DeleteByID(ctx context.Context, id uuid.UUID) error

@@ -289,7 +289,7 @@ func TestUpdateUserReturnsUpdatedUser(t *testing.T) {
 		t.Fatalf("service got actor %s id %s input %v", svc.actorID, svc.updatedID, svc.gotUpdate)
 	}
 	in := svc.gotUpdate
-	if *in.Name != "Bob" || *in.Role != user.RoleAdmin || *in.Password != "correct horse" {
+	if in.Name == nil || *in.Name != "Bob" || in.Role == nil || *in.Role != user.RoleAdmin || in.Password == nil || *in.Password != "correct horse" {
 		t.Errorf("service got %+v", *in)
 	}
 }
@@ -341,7 +341,7 @@ func TestUpdateUserWithOnlyEmailIsRejected(t *testing.T) {
 	}
 }
 
-func TestUpdateUserIgnoresEmail(t *testing.T) {
+func TestUpdateUserPassesOnlyNonEmailFieldsToService(t *testing.T) {
 	svc := &fakeService{}
 
 	rec := serveAt(t, svc, http.MethodPatch, bobPath, `{"email":"rob@x.com","name":"Rob"}`)
@@ -349,6 +349,9 @@ func TestUpdateUserIgnoresEmail(t *testing.T) {
 	assertResponse(t, rec, 200, `{"data":`+bobJSON+`}`)
 	if svc.gotUpdate == nil || svc.gotUpdate.Name == nil || *svc.gotUpdate.Name != "Rob" {
 		t.Fatalf("service got %+v", svc.gotUpdate)
+	}
+	if svc.gotUpdate.Role != nil || svc.gotUpdate.Password != nil {
+		t.Errorf("service got fields beyond name: %+v", *svc.gotUpdate)
 	}
 }
 

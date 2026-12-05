@@ -136,17 +136,16 @@ func TestUpdateByIDChangesOnlyProvidedFields(t *testing.T) {
 	}
 }
 
-func TestUpdateByIDSetsEmailAndPasswordHash(t *testing.T) {
+func TestUpdateByIDSetsPasswordHash(t *testing.T) {
 	s := newStore(t)
 	created := mustCreate(t, s, "bob@x.com")
-	email := "robert@x.com"
 	hash := "new-hash"
 
-	got, err := s.UpdateByID(context.Background(), created.ID, user.UpdateParams{Email: &email, PasswordHash: &hash})
+	got, err := s.UpdateByID(context.Background(), created.ID, user.UpdateParams{PasswordHash: &hash})
 	if err != nil {
 		t.Fatalf("update: %v", err)
 	}
-	if got.Email != email || got.PasswordHash != hash || got.Name != "Bob" || got.Role != user.RoleMember {
+	if got.Email != "bob@x.com" || got.PasswordHash != hash || got.Name != "Bob" || got.Role != user.RoleMember {
 		t.Errorf("got %+v", got)
 	}
 }
@@ -159,19 +158,6 @@ func TestUpdateByIDMissingIsNotFound(t *testing.T) {
 
 	if !errors.Is(err, user.ErrNotFound) {
 		t.Fatalf("err = %v, want ErrNotFound", err)
-	}
-}
-
-func TestUpdateByIDToAnotherUsersEmailIsTaken(t *testing.T) {
-	s := newStore(t)
-	mustCreate(t, s, "alice@x.com")
-	bob := mustCreate(t, s, "bob@x.com")
-	email := "ALICE@x.com"
-
-	_, err := s.UpdateByID(context.Background(), bob.ID, user.UpdateParams{Email: &email})
-
-	if !errors.Is(err, user.ErrEmailTaken) {
-		t.Fatalf("err = %v, want ErrEmailTaken", err)
 	}
 }
 
