@@ -20,7 +20,7 @@ A **User** who manages other Users: creates and deletes them, changes their name
 A **User** who is not an **Admin**.
 
 **Project**:
-A named grouping that owns a set of **Transfers**.
+A named grouping that owns a set of **Transfers**. Any **User** can create a Project.
 
 **Connection**:
 The details and credentials RowFerry uses to reach one database. A Connection is either private to one **Project** or public to all Projects.
