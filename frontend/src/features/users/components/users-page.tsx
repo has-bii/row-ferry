@@ -1,9 +1,11 @@
-import { IconDots } from "@tabler/icons-react"
+import { IconDots, IconPencil } from "@tabler/icons-react"
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
-import { Menu, MenuContent, MenuTrigger } from "@/components/primitives/menu"
+import { useState } from "react"
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/primitives/menu"
 import { meQueryOptions } from "@/features/auth/queries/me.query"
 import type { User } from "../api/users.api"
 import { usersQueryOptions } from "../queries/users.query"
+import { EditUserDialog } from "./edit-user-dialog"
 
 const createdFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium" })
 
@@ -104,6 +106,16 @@ function UserRow({ user, isSelf }: { user: User; isSelf: boolean }) {
 }
 
 function RowMenu({ user }: { user: User }) {
+	const [editOpen, setEditOpen] = useState(false)
+	return (
+		<>
+			<EditUserDialog user={user} open={editOpen} onOpenChange={setEditOpen} />
+			<RowMenuItems user={user} onEdit={() => setEditOpen(true)} />
+		</>
+	)
+}
+
+function RowMenuItems({ user, onEdit }: { user: User; onEdit: () => void }) {
 	return (
 		<Menu>
 			<MenuTrigger
@@ -112,7 +124,11 @@ function RowMenu({ user }: { user: User }) {
 			>
 				<IconDots size={16} stroke={2.25} aria-hidden />
 			</MenuTrigger>
-			<MenuContent align="end" />
+			<MenuContent align="end">
+				<MenuItem icon={<IconPencil size={16} stroke={2.25} aria-hidden />} onSelect={onEdit}>
+					Edit
+				</MenuItem>
+			</MenuContent>
 		</Menu>
 	)
 }
