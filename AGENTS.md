@@ -34,6 +34,10 @@ Before adding or changing a feature under `frontend/src/features`, follow `docs/
 
 Before designing or building UI in `frontend/`, follow `docs/agents/design.md`.
 
+### Motion
+
+Before adding or changing an animation in `frontend/`, follow `docs/agents/motion.md`.
+
 ### ui-sdk
 
 Before using `@ui-sdk/react` or `@ui-sdk/core` in `frontend/`, follow `docs/agents/ui-sdk.md`.

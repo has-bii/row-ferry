@@ -34,7 +34,8 @@ run_command variable.export {"format": "tailwind", "path": "<repo>/frontend/src/
 
 ## Workflow
 
-1. New screens and components are designed in FigCraft first, then built in `frontend/`. `inspect.code` with `language: "tailwind"` gives a starting point.
+1. New screens and components are designed in FigCraft first, then built in `frontend/`; `inspect.code` with `language: "tailwind"` gives a starting point. While designing, apply the `emil:emil-design-eng` skill to decide every interactive state (hover, press, focus, disabled, loading, empty) and draw them as variants.
+   While building, the main agent runs `emil:animate` for any motion, following `docs/agents/motion.md`, and `emil:break-ui` on each new screen before it is called done. Run `emil:fix-layout-shift` when content loads asynchronously and `emil:mobile-native` when a screen targets touch.
 2. After building a new screen or component, spawn one review subagent per screen or component, in parallel, that runs the `emil:emil-design-eng` skill. Give each subagent its file and its FigCraft frame name. The subagents only report; the main agent applies the fixes. Design visual suggestions (states, colours, spacing) in FigCraft before coding them. Interaction-only polish (timing, easing) may go straight to code.
 3. Small fixes may go straight to code and skip the review. If a fix changes a token, change the variable and regenerate `tokens.css` in the same change.
 4. Before calling a screen done, compare a FigCraft `screenshot` of its frame against the running app (`bun run dev` in `frontend/`).
