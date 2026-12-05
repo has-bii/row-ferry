@@ -13,6 +13,7 @@ import {
 	SidebarMenuItem,
 } from "@/components/primitives/sidebar"
 import { meQueryOptions } from "@/features/auth/queries/me.query"
+import { UserMenu } from "./user-menu"
 
 const SidebarMenuLink = createLink(SidebarMenuButton)
 
@@ -55,7 +56,9 @@ export function AppSidebar() {
 					</SidebarGroup>
 				</nav>
 			</SidebarContent>
-			<SidebarFooter />
+			<SidebarFooter>
+				<UserMenu />
+			</SidebarFooter>
 		</Sidebar>
 	)
 }
