@@ -2,14 +2,14 @@
 
 /* Tokens · Dark */
 @theme static {
-  --color-background: #08090A;
-  --color-surface: #0F1011;
+  --color-background: #09090A;
+  --color-card: #0F1011;
   --color-border: #23252A;
   --color-foreground: #D0D6E0;
-  --color-muted: #8A8F98;
-  --color-accent: #E5E5E6;
-  --color-accent-foreground: #08090A;
-  --color-danger: #EB5757;
+  --color-muted-foreground: #8A8F98;
+  --color-primary: #5E69D1;
+  --color-primary-foreground: #FFFFFF;
+  --color-destructive: #D03F3F;
   --spacing: 4px;
   --radius-sm: 4px;
   --radius-md: 6px;
@@ -21,20 +21,30 @@
   --text-lg: 16px;
   --text-xl: 20px;
   --text-2xl: 24px;
-  --color-accent-hover: #FFFFFF;
-  --color-ring: #D0D6E0;
-  --color-danger-foreground: #08090A;
+  --color-primary-hover: #6E78DC;
+  --color-ring: var(--color-primary);
+  --color-destructive-foreground: #FFFFFF;
   --color-success: #27A644;
   --color-warning: #F2994A;
   --color-info: #02B8CC;
   --font-mono: "JetBrains Mono";
-  --color-danger-subtle: rgba(235, 87, 87, 0.12);
+  --color-destructive-subtle: rgba(208, 63, 63, 0.12);
   --color-success-subtle: rgba(39, 166, 68, 0.12);
   --color-info-subtle: rgba(2, 184, 204, 0.12);
   --color-warning-subtle: rgba(242, 153, 74, 0.12);
-  --color-surface-raised: #161718;
+  --color-popover: #161718;
   --color-border-strong: #383B3F;
   --color-foreground-strong: #FFFFFF;
-  --color-subtle: #62666D;
+  --color-subtle-foreground: #62666D;
   --radius-full: 9999px;
+  --color-card-foreground: var(--color-foreground);
+  --color-popover-foreground: var(--color-foreground);
+  --color-secondary: #161718;
+  --color-secondary-foreground: #FFFFFF;
+  --color-secondary-hover: #23252A;
+  --color-muted: #161718;
+  --color-accent: #23252A;
+  --color-accent-foreground: #FFFFFF;
+  --color-input: #23252A;
+  --color-destructive-hover: #C43939;
 }

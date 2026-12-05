@@ -54,7 +54,7 @@ export function SignInForm() {
 			}}
 		>
 			{alertError && (
-				<Alert variant="danger">
+				<Alert variant="destructive">
 					<AlertTitle>
 						{isApiError(alertError) ? alertError.title : "Something went wrong"}
 					</AlertTitle>

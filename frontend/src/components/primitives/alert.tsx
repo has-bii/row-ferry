@@ -13,7 +13,7 @@ import { cn } from "@/lib/cn"
 const alertVariants = cva("flex gap-2 rounded-md border px-3 py-2.5 font-sans text-foreground", {
 	variants: {
 		variant: {
-			danger: "border-danger bg-danger-subtle [&>svg]:text-danger",
+			destructive: "border-destructive bg-destructive-subtle [&>svg]:text-destructive",
 			success: "border-success bg-success-subtle [&>svg]:text-success",
 			info: "border-info bg-info-subtle [&>svg]:text-info",
 			warning: "border-warning bg-warning-subtle [&>svg]:text-warning",
@@ -24,14 +24,14 @@ const alertVariants = cva("flex gap-2 rounded-md border px-3 py-2.5 font-sans te
 type AlertVariant = NonNullable<VariantProps<typeof alertVariants>["variant"]>
 
 const icons: Record<AlertVariant, TablerIcon> = {
-	danger: IconAlertCircle,
+	destructive: IconAlertCircle,
 	success: IconCircleCheck,
 	info: IconInfoCircle,
 	warning: IconAlertTriangle,
 }
 
 const roles: Record<AlertVariant, "alert" | "status"> = {
-	danger: "alert",
+	destructive: "alert",
 	warning: "alert",
 	success: "status",
 	info: "status",
@@ -58,5 +58,5 @@ export function AlertTitle({ className, ...props }: ComponentProps<"p">) {
 }
 
 export function AlertDescription({ className, ...props }: ComponentProps<"p">) {
-	return <p className={cn("m-0 text-sm leading-4 text-muted", className)} {...props} />
+	return <p className={cn("m-0 text-sm leading-4 text-muted-foreground", className)} {...props} />
 }

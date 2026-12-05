@@ -41,7 +41,7 @@ const writeModes = [
 function Specimen({ title, children }: { title: string; children: ReactNode }) {
 	return (
 		<section className="flex flex-col gap-3">
-			<h2 className="m-0 text-sm font-medium text-muted">{title}</h2>
+			<h2 className="m-0 text-sm font-medium text-muted-foreground">{title}</h2>
 			<div className="flex flex-wrap items-center gap-5">{children}</div>
 		</section>
 	)
@@ -54,7 +54,7 @@ function Primitives() {
 				<Button variant="primary">Run now</Button>
 				<Button variant="secondary">Run now</Button>
 				<Button variant="ghost">Run now</Button>
-				<Button variant="danger">Delete</Button>
+				<Button variant="destructive">Delete</Button>
 				<Button variant="primary" disabled>
 					Run now
 				</Button>
@@ -64,7 +64,7 @@ function Primitives() {
 				<Button variant="ghost" disabled>
 					Run now
 				</Button>
-				<Button variant="danger" disabled>
+				<Button variant="destructive" disabled>
 					Delete
 				</Button>
 			</Specimen>
@@ -148,10 +148,10 @@ function Primitives() {
 
 			<Specimen title="Alert">
 				<div className="flex w-90 flex-col gap-3">
-					<Alert variant="danger">
+					<Alert variant="destructive">
 						<AlertTitle>Email or password is incorrect.</AlertTitle>
 					</Alert>
-					<Alert variant="danger">
+					<Alert variant="destructive">
 						<AlertTitle>Email or password is incorrect.</AlertTitle>
 						<AlertDescription>Check your email and password, then try again.</AlertDescription>
 					</Alert>
@@ -172,8 +172,8 @@ function Primitives() {
 
 			<Specimen title="Badge">
 				<Badge tone="success">Succeeded</Badge>
-				<Badge tone="danger">Failed</Badge>
-				<Badge tone="muted">Skipped</Badge>
+				<Badge tone="destructive">Failed</Badge>
+				<Badge tone="neutral">Skipped</Badge>
 				<Badge tone="info">Running</Badge>
 				<Badge tone="warning">Paused</Badge>
 			</Specimen>
@@ -199,7 +199,7 @@ function Primitives() {
 					</DialogContent>
 				</Dialog>
 				<AlertDialog>
-					<AlertDialogTrigger className={buttonVariants({ variant: "danger" })}>
+					<AlertDialogTrigger className={buttonVariants({ variant: "destructive" })}>
 						Delete Transfer
 					</AlertDialogTrigger>
 					<AlertDialogContent>
@@ -211,7 +211,10 @@ function Primitives() {
 							<AlertDialogClose className={buttonVariants({ variant: "secondary" })}>
 								Cancel
 							</AlertDialogClose>
-							<AlertDialogClose className={buttonVariants({ variant: "danger" })} value="confirm">
+							<AlertDialogClose
+								className={buttonVariants({ variant: "destructive" })}
+								value="confirm"
+							>
 								Delete
 							</AlertDialogClose>
 						</AlertDialogActions>
