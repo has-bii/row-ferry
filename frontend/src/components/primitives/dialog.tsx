@@ -1,0 +1,67 @@
+import {
+	DialogBackdrop as DialogBackdropRoot,
+	DialogClose,
+	DialogContent as DialogContentRoot,
+	DialogDescription as DialogDescriptionRoot,
+	Dialog as DialogRoot,
+	DialogTitle as DialogTitleRoot,
+	DialogTrigger,
+} from "@ui-sdk/react/dialog"
+import type { ComponentProps, ReactNode } from "react"
+
+import { cn } from "@/lib/cn"
+
+import { XIcon } from "./icons"
+
+export { DialogClose, DialogRoot as Dialog, DialogTrigger }
+
+type WithStringClassName<T> = Omit<T, "className" | "children"> & {
+	className?: string
+	children?: ReactNode
+}
+
+export function DialogContent({
+	className,
+	children,
+	...props
+}: WithStringClassName<ComponentProps<typeof DialogContentRoot>>) {
+	return (
+		<>
+			<DialogBackdropRoot className="fixed inset-0 z-40 bg-foreground/40" />
+			<DialogContentRoot
+				className={cn(
+					"fixed top-1/2 left-1/2 z-50 m-0 flex w-full max-w-110 -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-lg border border-border bg-background p-6 font-sans text-foreground outline-none",
+					className,
+				)}
+				{...props}
+			>
+				{children}
+				<DialogClose
+					aria-label="Close"
+					className="absolute top-6 right-6 flex size-5 cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 text-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+				>
+					<XIcon className="size-3.5" />
+				</DialogClose>
+			</DialogContentRoot>
+		</>
+	)
+}
+
+export function DialogTitle({
+	className,
+	...props
+}: WithStringClassName<ComponentProps<typeof DialogTitleRoot>>) {
+	return (
+		<DialogTitleRoot
+			className={cn("m-0 pr-8 text-lg font-semibold text-foreground", className)}
+			{...props}
+		/>
+	)
+}
+
+export function DialogDescription({
+	className,
+	...props
+}: WithStringClassName<ComponentProps<typeof DialogDescriptionRoot>>) {
+	return <DialogDescriptionRoot className={cn("m-0 text-base text-muted", className)} {...props} />
+}

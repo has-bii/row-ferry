@@ -1,0 +1,158 @@
+import { createFileRoute, notFound } from "@tanstack/react-router"
+import type { ReactNode } from "react"
+
+import {
+	AlertDialog,
+	AlertDialogActions,
+	AlertDialogClose,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogTitle,
+	AlertDialogTrigger,
+} from "@/components/primitives/alert-dialog"
+import { Badge } from "@/components/primitives/badge"
+import { Button, buttonVariants } from "@/components/primitives/button"
+import { Card, CardDescription, CardTitle } from "@/components/primitives/card"
+import { Checkbox } from "@/components/primitives/checkbox"
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogTitle,
+	DialogTrigger,
+} from "@/components/primitives/dialog"
+import { Input } from "@/components/primitives/input"
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/primitives/select"
+
+export const Route = createFileRoute("/dev/primitives")({
+	beforeLoad: () => {
+		if (!import.meta.env.DEV) throw notFound()
+	},
+	component: Primitives,
+})
+
+const writeModes = [
+	{ value: "insert", label: "Insert" },
+	{ value: "upsert", label: "Upsert" },
+]
+
+function Specimen({ title, children }: { title: string; children: ReactNode }) {
+	return (
+		<section className="flex flex-col gap-3">
+			<h2 className="m-0 text-sm font-medium text-muted">{title}</h2>
+			<div className="flex flex-wrap items-center gap-5">{children}</div>
+		</section>
+	)
+}
+
+function Primitives() {
+	return (
+		<main className="flex min-h-screen flex-col gap-10 bg-surface p-10 font-sans text-foreground">
+			<Specimen title="Button">
+				<Button variant="primary">Run now</Button>
+				<Button variant="secondary">Run now</Button>
+				<Button variant="ghost">Run now</Button>
+				<Button variant="danger">Delete</Button>
+				<Button variant="primary" disabled>
+					Run now
+				</Button>
+				<Button variant="secondary" disabled>
+					Run now
+				</Button>
+				<Button variant="ghost" disabled>
+					Run now
+				</Button>
+				<Button variant="danger" disabled>
+					Delete
+				</Button>
+			</Specimen>
+
+			<Specimen title="Input">
+				<Input defaultValue="orders_sync" aria-label="Default" />
+				<Input defaultValue="orders_sync" disabled aria-label="Disabled" />
+				<Input defaultValue="orders sync" aria-invalid aria-label="Error" />
+			</Specimen>
+
+			<Specimen title="Select">
+				<Select items={writeModes} defaultValue="upsert">
+					<SelectTrigger aria-label="Default" />
+					<SelectContent>
+						{writeModes.map((mode) => (
+							<SelectItem key={mode.value} value={mode.value}>
+								{mode.label}
+							</SelectItem>
+						))}
+					</SelectContent>
+				</Select>
+				<Select items={writeModes} defaultValue="upsert" disabled>
+					<SelectTrigger aria-label="Disabled" />
+				</Select>
+				<Select items={writeModes} placeholder="Select a Connection">
+					<SelectTrigger aria-label="Error" aria-invalid />
+					<SelectContent>
+						{writeModes.map((mode) => (
+							<SelectItem key={mode.value} value={mode.value}>
+								{mode.label}
+							</SelectItem>
+						))}
+					</SelectContent>
+				</Select>
+			</Specimen>
+
+			<Specimen title="Checkbox">
+				<Checkbox aria-label="Unchecked" />
+				<Checkbox aria-label="Checked" defaultChecked />
+				<Checkbox aria-label="Disabled" disabled />
+			</Specimen>
+
+			<Specimen title="Badge">
+				<Badge tone="success">Succeeded</Badge>
+				<Badge tone="danger">Failed</Badge>
+				<Badge tone="muted">Skipped</Badge>
+				<Badge tone="info">Running</Badge>
+				<Badge tone="warning">Paused</Badge>
+			</Specimen>
+
+			<Specimen title="Card">
+				<Card className="w-80">
+					<CardTitle>Warehouse</CardTitle>
+					<CardDescription>PostgreSQL · public Connection</CardDescription>
+				</Card>
+			</Specimen>
+
+			<Specimen title="Dialog">
+				<Dialog>
+					<DialogTrigger className={buttonVariants({ variant: "secondary" })}>
+						Edit Connection
+					</DialogTrigger>
+					<DialogContent>
+						<DialogTitle>Edit Connection</DialogTitle>
+						<DialogDescription>
+							Changes apply to the next Run of every Transfer that uses it.
+						</DialogDescription>
+						<Input defaultValue="warehouse" aria-label="Name" className="max-w-none" />
+					</DialogContent>
+				</Dialog>
+				<AlertDialog>
+					<AlertDialogTrigger className={buttonVariants({ variant: "danger" })}>
+						Delete Transfer
+					</AlertDialogTrigger>
+					<AlertDialogContent>
+						<AlertDialogTitle>Delete Transfer?</AlertDialogTitle>
+						<AlertDialogDescription>
+							Nightly orders sync and its Run history will be deleted. This cannot be undone.
+						</AlertDialogDescription>
+						<AlertDialogActions>
+							<AlertDialogClose className={buttonVariants({ variant: "secondary" })}>
+								Cancel
+							</AlertDialogClose>
+							<AlertDialogClose className={buttonVariants({ variant: "danger" })} value="confirm">
+								Delete
+							</AlertDialogClose>
+						</AlertDialogActions>
+					</AlertDialogContent>
+				</AlertDialog>
+			</Specimen>
+		</main>
+	)
+}

@@ -8,52 +8,70 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as rootRouteImport } from "./routes/__root";
+import { Route as DevPrimitivesRouteImport } from "./routes/dev/primitives";
+import { Route as IndexRouteImport } from "./routes/index";
 
 const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
+	id: "/",
+	path: "/",
+	getParentRoute: () => rootRouteImport,
+} as any);
+const DevPrimitivesRoute = DevPrimitivesRouteImport.update({
+	id: "/dev/primitives",
+	path: "/dev/primitives",
+	getParentRoute: () => rootRouteImport,
+} as any);
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+	"/": typeof IndexRoute;
+	"/dev/primitives": typeof DevPrimitivesRoute;
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
+	"/": typeof IndexRoute;
+	"/dev/primitives": typeof DevPrimitivesRoute;
 }
 export interface FileRoutesById {
-  __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+	__root__: typeof rootRouteImport;
+	"/": typeof IndexRoute;
+	"/dev/primitives": typeof DevPrimitivesRoute;
 }
 export interface FileRouteTypes {
-  fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
-  fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
-  fileRoutesById: FileRoutesById
+	fileRoutesByFullPath: FileRoutesByFullPath;
+	fullPaths: "/" | "/dev/primitives";
+	fileRoutesByTo: FileRoutesByTo;
+	to: "/" | "/dev/primitives";
+	id: "__root__" | "/" | "/dev/primitives";
+	fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+	IndexRoute: typeof IndexRoute;
+	DevPrimitivesRoute: typeof DevPrimitivesRoute;
 }
 
-declare module '@tanstack/react-router' {
-  interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-  }
+declare module "@tanstack/react-router" {
+	interface FileRoutesByPath {
+		"/": {
+			id: "/";
+			path: "/";
+			fullPath: "/";
+			preLoaderRoute: typeof IndexRouteImport;
+			parentRoute: typeof rootRouteImport;
+		};
+		"/dev/primitives": {
+			id: "/dev/primitives";
+			path: "/dev/primitives";
+			fullPath: "/dev/primitives";
+			preLoaderRoute: typeof DevPrimitivesRouteImport;
+			parentRoute: typeof rootRouteImport;
+		};
+	}
 }
 
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-}
+	IndexRoute: IndexRoute,
+	DevPrimitivesRoute: DevPrimitivesRoute,
+};
 export const routeTree = rootRouteImport
-  ._addFileChildren(rootRouteChildren)
-  ._addFileTypes<FileRouteTypes>()
+	._addFileChildren(rootRouteChildren)
+	._addFileTypes<FileRouteTypes>();
