@@ -28,4 +28,5 @@
   --color-warning: #B45309;
   --color-info: #0369A1;
   --font-mono: "JetBrains Mono";
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
