@@ -34,6 +34,9 @@ func TestHealth(t *testing.T) {
 			if rec.Code != http.StatusOK {
 				t.Fatalf("status = %d, want 200", rec.Code)
 			}
+			if got := rec.Header().Get("Content-Type"); got != "application/json; charset=utf-8" {
+				t.Fatalf("Content-Type = %q", got)
+			}
 			if got := rec.Body.String(); got != `{"data":{"status":"ok"}}` {
 				t.Fatalf("body = %s", got)
 			}

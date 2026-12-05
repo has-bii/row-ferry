@@ -14,7 +14,7 @@ Wire each module's Store, Service, and Handler in `app.Build` (`backend/internal
 
 ## Layer rules
 
-- **Handler**: parse the request, call the request's `Validate()` for input rules (required fields, formats, lengths, enums), call the Service, and write through `response` (see `http-responses.md`). Every request goes through the Service, even plain reads.
+- **Handler**: parse the request, call the request's `Validate()` for input rules (required fields, formats, lengths, enums), call the Service, and write through `response` (see `http-responses.md`). Every request goes through the Service, even plain reads, except in routes-only modules (see below).
 - **Service**: decides business rules that need domain knowledge (uniqueness, policies, invariants). Rule failures with field-level messages return `*ValidationError`; others return sentinels. ADR 0003 explains why the Service stays free of HTTP.
 - **Store**: one method per database operation. Returns `ErrNotFound`-style sentinels, never `pgx` errors.
 - **DTOs**: domain types carry no JSON tags. Everything on the wire goes through a response type, so new domain fields stay private until exposed on purpose.
@@ -30,7 +30,7 @@ When a Service needs several Store calls to succeed or fail together, it wraps t
 
 A module with no routes of its own, like `session`, has only `<name>.go` and `store.go`; its callers use its Store directly.
 
-A module with routes but no domain logic, like `health`, has only `<name>.go` and `handler.go`; its handler calls its dependency directly.
+A routes-only module has routes but no domain logic. Like `health`, it has only `<name>.go` and `handler.go`; its handler calls its dependency directly.
 
 ## Error mapping
 
@@ -44,4 +44,4 @@ Auth middleware lives in `internal/platform/httpx/middleware`: `app.New` mounts 
 
 - Store: integration tests against a real database (`//go:build integration`, `dbtest.New`). Cover `Tx` commit, rollback, and nesting, plus any lock a rule relies on.
 - Service: unit tests over a fake `Store`. The fake's `Tx` calls `fn(fake)`. It records whether it is inside `Tx` when the guarantee matters.
-- Handler: `httptest` over a fake `Service`, asserting status, `Content-Type`, and the exact JSON body.
+- Handler: `httptest` over a fake `Service` (or a fake of the dependency in a routes-only module), asserting status, `Content-Type`, and the exact JSON body.

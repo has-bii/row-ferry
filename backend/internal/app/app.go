@@ -17,7 +17,10 @@ import (
 	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/response"
 )
 
-const shutdownTimeout = 10 * time.Second
+const (
+	shutdownTimeout = 10 * time.Second
+	apiPrefix       = "/api"
+)
 
 // Module mounts its routes under /api.
 type Module interface {
@@ -34,7 +37,7 @@ func New(cfg config.Config, logger *slog.Logger, lookup middleware.LookupFunc, m
 	r := gin.New()
 	r.HandleMethodNotAllowed = true
 	r.Use(middleware.RequestID())
-	r.Use(middleware.AccessLog(logger, "/api"+health.Path, "/api"+health.DatabasePath))
+	r.Use(middleware.AccessLog(logger, apiPrefix+health.Path, apiPrefix+health.DatabasePath))
 	r.Use(middleware.Recovery(logger))
 	r.Use(cors.New(cors.Config{
 		AllowOrigins:     []string{cfg.FrontendOrigin},
@@ -46,7 +49,7 @@ func New(cfg config.Config, logger *slog.Logger, lookup middleware.LookupFunc, m
 	}))
 	r.Use(middleware.RateLimiter(cfg.RateLimitRPS, cfg.RateLimitBurst))
 	r.Use(middleware.CSRF(cfg.FrontendOrigin))
-	api := r.Group("/api", middleware.LoadPrincipal(cfg.SessionCookieName, lookup))
+	api := r.Group(apiPrefix, middleware.LoadPrincipal(cfg.SessionCookieName, lookup))
 	for _, m := range modules {
 		m.RegisterRoutes(api)
 	}
