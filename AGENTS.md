@@ -26,6 +26,10 @@ Before writing a handler or returning an error to one, follow `docs/agents/http-
 
 Before adding or changing a module under `backend/internal/module`, follow `docs/agents/modules.md`.
 
+### Frontend features
+
+Before adding or changing a feature under `frontend/src/features`, follow `docs/agents/frontend-features.md`.
+
 ### Design
 
 Before designing or building UI in `frontend/`, follow `docs/agents/design.md`.
