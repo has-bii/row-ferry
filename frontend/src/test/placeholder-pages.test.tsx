@@ -6,7 +6,6 @@ import { apiUrl, envelope, server, signedInUser } from "./server"
 
 describe("pages in development", () => {
 	it.each([
-		["/projects", "Projects", "Group your Transfers into Projects."],
 		["/connections", "Connections", "Manage public Connections every Project can use."],
 		["/users", "Users", "Create Users, change their Role, and reset passwords."],
 		["/account", "Account", "Change your password."],
