@@ -1,5 +1,5 @@
 import { cva } from "class-variance-authority"
-import type { ComponentProps, ComponentType } from "react"
+import type { ComponentProps, ComponentType, ReactNode } from "react"
 
 import { cn } from "@/lib/cn"
 
@@ -37,30 +37,44 @@ export function SidebarMenuItem(props: ComponentProps<"li">) {
 
 type IconComponent = ComponentType<{ size?: number; stroke?: number; "aria-hidden"?: boolean }>
 
-export const sidebarMenuButtonVariants = cva(
-	"flex w-full items-center gap-2 rounded-md text-left text-sm no-underline transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+const sidebarMenuButtonVariants = cva(
+	"flex w-full cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent text-left text-sm no-underline transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring data-open:bg-accent",
 	{
 		variants: {
 			size: {
 				default: "h-8 px-2",
-				lg: "h-12 cursor-pointer border-0 bg-transparent p-2 data-open:bg-accent",
+				lg: "h-12 p-2",
 			},
 			isActive: {
 				true: "bg-accent font-medium text-foreground-strong",
-				false: "text-muted-foreground",
+				false: "",
 			},
 		},
+		compoundVariants: [
+			{ size: "default", isActive: false, className: "text-muted-foreground" },
+			{ size: "lg", isActive: false, className: "text-foreground" },
+		],
 		defaultVariants: { size: "default", isActive: false },
 	},
 )
 
-export type SidebarMenuButtonProps = ComponentProps<"a"> & {
-	icon: IconComponent
-	activeIcon: IconComponent
+type SidebarMenuButtonBaseProps = {
+	size?: "default" | "lg"
+	icon?: IconComponent
+	activeIcon?: IconComponent
 	isActive?: boolean
+	className?: string
+	children?: ReactNode
 }
 
+export type SidebarMenuButtonProps = SidebarMenuButtonBaseProps &
+	(
+		| (Omit<ComponentProps<"a">, keyof SidebarMenuButtonBaseProps> & { href: string })
+		| (Omit<ComponentProps<"button">, keyof SidebarMenuButtonBaseProps> & { href?: undefined })
+	)
+
 export function SidebarMenuButton({
+	size = "default",
 	icon: Icon,
 	activeIcon: ActiveIcon,
 	isActive = false,
@@ -68,16 +82,29 @@ export function SidebarMenuButton({
 	children,
 	...props
 }: SidebarMenuButtonProps) {
-	const ShownIcon = isActive ? ActiveIcon : Icon
-	return (
-		<a
-			aria-current={isActive ? "page" : undefined}
-			className={cn(sidebarMenuButtonVariants({ isActive }), className)}
-			{...props}
-		>
-			<ShownIcon size={16} stroke={2.25} aria-hidden />
+	const ShownIcon = isActive ? (ActiveIcon ?? Icon) : Icon
+	const content = (
+		<>
+			{ShownIcon && <ShownIcon size={16} stroke={2.25} aria-hidden />}
 			{children}
-		</a>
+		</>
+	)
+	const classes = cn(sidebarMenuButtonVariants({ size, isActive }), className)
+	if (props.href !== undefined) {
+		return (
+			<a
+				aria-current={isActive ? "page" : undefined}
+				className={classes}
+				{...(props as ComponentProps<"a">)}
+			>
+				{content}
+			</a>
+		)
+	}
+	return (
+		<button type="button" className={classes} {...(props as ComponentProps<"button">)}>
+			{content}
+		</button>
 	)
 }
 

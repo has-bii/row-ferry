@@ -1,26 +1,25 @@
 import {
-	PopoverClose,
 	PopoverContent as PopoverContentRoot,
-	PopoverDescription,
 	Popover as PopoverRoot,
-	PopoverTitle,
 	PopoverTrigger,
 } from "@ui-sdk/react/popover"
-import type { ComponentProps, ReactNode } from "react"
+import type { ComponentProps } from "react"
 import { cn } from "@/lib/cn"
-import { popoverSurfaceClassName } from "./popover-styles"
+import {
+	popoverSideOffset,
+	popoverSurfaceClassName,
+	type WithStringClassName,
+} from "./popover-styles"
 
-export { PopoverClose, PopoverDescription, PopoverRoot as Popover, PopoverTitle, PopoverTrigger }
+export { PopoverRoot as Popover, PopoverTrigger }
 
-type PopoverContentProps = Omit<
-	ComponentProps<typeof PopoverContentRoot>,
-	"className" | "children"
-> & {
-	className?: string
-	children?: ReactNode
-}
+type PopoverContentProps = WithStringClassName<ComponentProps<typeof PopoverContentRoot>>
 
-export function PopoverContent({ className, sideOffset = 8, ...props }: PopoverContentProps) {
+export function PopoverContent({
+	className,
+	sideOffset = popoverSideOffset,
+	...props
+}: PopoverContentProps) {
 	return (
 		<PopoverContentRoot
 			sideOffset={sideOffset}
