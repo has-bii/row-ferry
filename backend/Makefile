@@ -3,7 +3,7 @@ export
 
 MIGRATIONS_DIR := internal/platform/database/migrations
 
-.PHONY: run test test-integration migrate new-migration generate
+.PHONY: run test test-integration migrate new-migration generate seed
 
 run:
 	go run ./cmd/rowferry
@@ -25,3 +25,6 @@ new-migration:
 
 generate:
 	go tool sqlc generate
+
+seed:
+	go run ./cmd/seed
