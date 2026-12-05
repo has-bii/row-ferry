@@ -1,3 +1,4 @@
+import { IconLogout, IconSettings } from "@tabler/icons-react"
 import { createFileRoute, notFound } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 
@@ -24,6 +25,14 @@ import {
 } from "@/components/primitives/dialog"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/primitives/field"
 import { Input } from "@/components/primitives/input"
+import {
+	Menu,
+	MenuContent,
+	MenuItem,
+	MenuSeparator,
+	MenuTrigger,
+} from "@/components/primitives/menu"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/primitives/popover"
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/primitives/select"
 
 export const Route = createFileRoute("/dev/primitives")({
@@ -32,6 +41,9 @@ export const Route = createFileRoute("/dev/primitives")({
 	},
 	component: Primitives,
 })
+
+const popoverSides = ["top", "right", "bottom", "left"] as const
+const popoverAligns = ["start", "center", "end"] as const
 
 const writeModes = [
 	{ value: "insert", label: "Insert" },
@@ -220,6 +232,44 @@ function Primitives() {
 						</AlertDialogActions>
 					</AlertDialogContent>
 				</AlertDialog>
+			</Specimen>
+			<Specimen title="Popover">
+				<div className="grid grid-cols-3 gap-3">
+					{popoverSides.flatMap((side) =>
+						popoverAligns.map((align) => (
+							<Popover key={`${side}-${align}`}>
+								<PopoverTrigger className={buttonVariants({ variant: "secondary" })}>
+									{side} / {align}
+								</PopoverTrigger>
+								<PopoverContent side={side} align={align}>
+									Popover content
+								</PopoverContent>
+							</Popover>
+						)),
+					)}
+				</div>
+			</Specimen>
+
+			<Specimen title="Menu">
+				<Menu>
+					<MenuTrigger className={buttonVariants({ variant: "secondary" })}>Account</MenuTrigger>
+					<MenuContent>
+						<MenuItem value="settings" icon={<IconSettings size={16} stroke={2.25} aria-hidden />}>
+							Settings
+						</MenuItem>
+						<MenuItem value="export" disabled>
+							Export
+						</MenuItem>
+						<MenuSeparator />
+						<MenuItem
+							value="sign-out"
+							tone="destructive"
+							icon={<IconLogout size={16} stroke={2.25} aria-hidden />}
+						>
+							Sign out
+						</MenuItem>
+					</MenuContent>
+				</Menu>
 			</Specimen>
 		</main>
 	)
