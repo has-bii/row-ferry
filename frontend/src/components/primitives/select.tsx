@@ -25,7 +25,7 @@ export function SelectTrigger({
 	return (
 		<SelectTriggerRoot
 			className={cn(
-				"flex min-h-8 w-full max-w-60 cursor-pointer items-center justify-between gap-2 rounded-md border border-border bg-background px-2.5 font-sans text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring data-placeholder:text-muted data-disabled:cursor-not-allowed data-disabled:bg-surface data-disabled:text-muted aria-invalid:border-danger",
+				"flex min-h-8 w-full max-w-60 cursor-pointer items-center justify-between gap-2 rounded-md border border-border bg-background px-2.5 font-sans text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring data-placeholder:text-muted-foreground data-disabled:cursor-not-allowed data-disabled:bg-card data-disabled:text-muted-foreground aria-invalid:border-destructive",
 				className,
 			)}
 			{...props}
@@ -35,7 +35,7 @@ export function SelectTrigger({
 				size={16}
 				stroke={2.25}
 				aria-hidden
-				className="shrink-0 text-muted transition-transform duration-200 ease-out in-data-open:rotate-180 motion-reduce:transition-none"
+				className="shrink-0 text-muted-foreground transition-transform duration-200 ease-out in-data-open:rotate-180 motion-reduce:transition-none"
 			/>
 		</SelectTriggerRoot>
 	)
@@ -65,13 +65,13 @@ export function SelectItem({
 	return (
 		<SelectItemRoot
 			className={cn(
-				"flex min-h-8 cursor-pointer items-center justify-between gap-2 rounded-sm px-2 outline-none data-disabled:cursor-not-allowed data-disabled:text-muted data-highlighted:bg-surface",
+				"flex min-h-8 cursor-pointer items-center justify-between gap-2 rounded-sm px-2 outline-none data-disabled:cursor-not-allowed data-disabled:text-muted-foreground data-highlighted:bg-card",
 				className,
 			)}
 			{...props}
 		>
 			{children}
-			<SelectItemIndicator className="flex text-accent">
+			<SelectItemIndicator className="flex text-primary">
 				<IconCheck size={16} stroke={2.25} aria-hidden />
 			</SelectItemIndicator>
 		</SelectItemRoot>

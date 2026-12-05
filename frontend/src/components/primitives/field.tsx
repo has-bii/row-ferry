@@ -27,7 +27,7 @@ export function FieldLabel({
 	return (
 		<FieldLabelRoot
 			className={cn(
-				"flex items-center gap-2 font-sans text-sm font-medium text-foreground data-disabled:text-muted",
+				"flex items-center gap-2 font-sans text-sm font-medium text-foreground data-disabled:text-muted-foreground",
 				className,
 			)}
 			{...props}
@@ -41,7 +41,7 @@ export function FieldDescription({
 }: WithStringClassName<ComponentProps<typeof FieldDescriptionRoot>>) {
 	return (
 		<FieldDescriptionRoot
-			className={cn("m-0 font-sans text-xs text-muted", className)}
+			className={cn("m-0 font-sans text-xs text-muted-foreground", className)}
 			{...props}
 		/>
 	)
@@ -51,5 +51,7 @@ export function FieldError({
 	className,
 	...props
 }: WithStringClassName<ComponentProps<typeof FieldErrorRoot>>) {
-	return <FieldErrorRoot className={cn("font-sans text-xs text-danger", className)} {...props} />
+	return (
+		<FieldErrorRoot className={cn("font-sans text-xs text-destructive", className)} {...props} />
+	)
 }

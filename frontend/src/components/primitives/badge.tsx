@@ -7,10 +7,10 @@ const dotVariants = cva("size-1.5 shrink-0 rounded-full", {
 	variants: {
 		tone: {
 			success: "bg-success",
-			danger: "bg-danger",
+			danger: "bg-destructive",
 			warning: "bg-warning",
 			info: "bg-info",
-			muted: "bg-muted",
+			muted: "bg-muted-foreground",
 		},
 	},
 	defaultVariants: { tone: "muted" },
@@ -22,7 +22,7 @@ export function Badge({ tone, className, children, ...props }: BadgeProps) {
 	return (
 		<span
 			className={cn(
-				"inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2 py-0.5 font-sans text-xs font-medium text-foreground",
+				"inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2 py-0.5 font-sans text-xs font-medium text-foreground",
 				className,
 			)}
 			{...props}

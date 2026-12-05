@@ -1,477 +1,110 @@
-# Linear — Style Reference
+# RowFerry — Style Reference
 > midnight precision instrument
 
-**Theme:** dark
+**Theme:** dark only
 
-Source measurements are normalized; roles and recommendations are interpreted. Font summary lists are independent, not paired by position. HTML examples are reconstructions, not source components.
+RowFerry is a quiet, near-black tool for moving data between Connections. Surfaces step up in small increments from a `#09090a` canvas, type is crisp at weights 400–590, borders are hairline-thin, and colour is rare: one indigo `primary` for the single main action per view, plus status colours. Components are compact (6px and 12px radii, 8–12px paddings) so the product data stays the only visual texture.
 
-Linear's design system is a midnight command center built on near-black surfaces (#08090a) with paper-white type and a fully monochrome chrome: the primary action is a bone-white (#e5e5e6) filled button, the highest-contrast element on the page, used sparingly to signal action. There is no chromatic brand accent. The interface treats darkness as a substrate rather than a theme: text is crisp white at tight tracking (-0.022em), weights sit in a low 400–510 band rather than bold, and borders are hairline-thin (0.5px) to let geometry do the work that shadows usually would. Components feel precision-machined — 6px and 12px radii, compact 8–12px paddings, and almost no decorative ornament — letting the product UI (issue cards, kanban boards, AI agent panels) be the only visual texture in an otherwise quiet system.
+The FigCraft `Tokens` collection is the source of truth; this file describes it. Token names follow shadcn roles. Utilities read them as `bg-<name>`, `text-<name>`, `border-<name>`.
 
+## Colors
 
+### Surfaces
 
-## Tokens — Colors
+| Token | Value | Role |
+|-------|-------|------|
+| `background` | `#09090a` | Page canvas |
+| `card` | `#0f1011` | Cards, dialogs, nav containers |
+| `popover` | `#161718` | Menus, nested panels |
+| `muted` | `#161718` | Quiet filled areas |
+| `accent` | `#23252a` | Hover fill of menu and list rows (not a brand colour) |
+| `input` | `#23252a` | Reserved for form inputs (not yet applied) |
+| `border` | `#23252a` | Hairline borders, dividers |
+| `border-strong` | `#383b3f` | Higher-contrast separators |
+| `ring` | `#d0d6e0` | Focus ring |
 
-| Name | Value | Token | Role |
-|------|-------|-------|------|
-| Void | `#08090a` | `--color-void` | Page canvas, full-bleed backgrounds — the default everything sits on |
-| Carbon | `#0f1011` | `--color-carbon` | Card surfaces, nav bars — one step above canvas for contained content |
-| Obsidian | `#161718` | `--color-obsidian` | Elevated surfaces, deeper card panels |
-| Graphite | `#23252a` | `--color-graphite` | Subtle borders, dividers, ghost button outlines — low-contrast structural edges |
-| Smoke | `#383b3f` | `--color-smoke` | Hairline borders at higher contrast than graphite — section separators |
-| Ash | `#62666d` | `--color-ash` | Muted body text, inactive icons, secondary metadata |
-| Fog | `#8a8f98` | `--color-fog` | Tertiary text, placeholder copy, icon fills |
-| Mist | `#d0d6e0` | `--color-mist` | Secondary headings, button text on dark surfaces |
-| Bone | `#e5e5e6` | `--color-bone` | Primary action fill, active nav indicators, checked controls; brightens to Paper on hover |
-| Paper | `#ffffff` | `--color-paper` | Primary headings, hero type, max-contrast emphasis text |
-| Pulse Green | `#27a644` | `--color-pulse-green` | Green outline accent for tags, dividers, and focused UI edges. Use as a supporting accent, not as a status color |
-| Coral Red | `#eb5757` | `--color-coral-red` | Red wash for highlight backgrounds, decorative bands, and soft emphasis behind content. Use as a supporting accent, not as a status color |
-| Signal Teal | `#02b8cc` | `--color-signal-teal` | Decorative accent, informational icon fills |
-| Iris Violet | `#6366f1` | `--color-iris-violet` | Tag/badge fills — soft chromatic punctuation on tags and labels |
-| Lavender | `#8b5cf6` | `--color-lavender` | Secondary tag fills, category indicators |
+### Text
 
-## Tokens — Typography
+| Token | Value | Role |
+|-------|-------|------|
+| `foreground-strong` | `#ffffff` | Headings, max emphasis |
+| `foreground` | `#d0d6e0` | Body text, labels |
+| `muted-foreground` | `#8a8f98` | Descriptions, secondary metadata, placeholders |
+| `subtle-foreground` | `#62666d` | Tertiary text, inactive icons |
 
-### Inter Variable — Primary UI and heading typeface — used across nav, body, headings, buttons, cards · `--font-inter-variable`
-- **Substitute:** Inter (variable), or system-ui as fallback
-- **Weights:** 300, 400, 510, 590
-- **Sizes:** 10, 11, 12, 13, 14, 15, 16, 17, 20, 24, 32, 48, 64, 72
-- **Line height:** 1.0–2.75
-- **Letter spacing:** -0.022em at 48–72px, -0.012em at 20–32px, -0.011em at 15px, -0.010em at 13–16px
-- **OpenType features:** `"cv01" on, "ss03" on, "zero" on`
-- **Role:** Primary UI and heading typeface — used across nav, body, headings, buttons, cards
+`card-foreground` and `popover-foreground` alias `foreground`.
 
-### Berkeley Mono — Code-adjacent UI text — issue IDs (ENG-2703), keyboard shortcuts, monospaced metadata · `--font-berkeley-mono`
-- **Substitute:** JetBrains Mono, IBM Plex Mono, or ui-monospace
-- **Weights:** 400
-- **Sizes:** 12, 14
-- **Line height:** 1.40–1.71
-- **Letter spacing:** -0.013em
-- **OpenType features:** `"cv01" on, "ss03" on`
-- **Role:** Code-adjacent UI text — issue IDs (ENG-2703), keyboard shortcuts, monospaced metadata
+### Actions
 
-### Type Scale
+| Token | Value | Role |
+|-------|-------|------|
+| `primary` | `#5e69d1` | The single primary action per view |
+| `primary-foreground` | `#ffffff` | Text on `primary` |
+| `primary-hover` | `#6e78dc` | `primary` on hover |
+| `secondary` | `#161718` | Filled grey button |
+| `secondary-foreground` | `#ffffff` | Text on `secondary` |
+| `secondary-hover` | `#23252a` | `secondary` on hover |
+| `destructive` | `#eb5757` | Destructive actions, errors |
+| `destructive-foreground` | `#08090a` | Text on `destructive` |
 
-| Role | Family | Weight | Size | Line Height | Letter Spacing | Token |
-|------|--------|--------|------|-------------|----------------|-------|
-| caption | — | — | 13px | 1.2 | — | `--text-caption` |
-| body-sm | — | — | 15px | 1.6 | -0.165px | `--text-body-sm` |
-| body-lg | — | — | 20px | 1.33 | -0.24px | `--text-body-lg` |
-| subheading | — | — | 24px | 1.33 | -0.288px | `--text-subheading` |
-| heading-sm | — | — | 32px | 1.13 | -0.704px | `--text-heading-sm` |
-| heading | — | — | 48px | 1 | -1.056px | `--text-heading` |
-| heading-lg | — | — | 64px | 1 | -1.408px | `--text-heading-lg` |
-| display | — | — | 72px | 1 | -1.584px | `--text-display` |
+Hovers get lighter on a dark canvas, so `primary` and `secondary` hovers are explicit tokens rather than opacity. `destructive` hovers at 90% opacity.
 
-## Tokens — Spacing & Shapes
+### Status
 
-**Base unit:** 4px
+| Token | Value |
+|-------|-------|
+| `success` | `#27a644` |
+| `warning` | `#f2994a` |
+| `info` | `#02b8cc` |
+| `destructive` | `#eb5757` |
 
-**Density:** compact
+Each has a `-subtle` wash at 12% alpha for alert and badge backgrounds.
 
-### Spacing Scale
+## Typography
 
-| Name | Value | Token |
-|------|-------|-------|
-| 4 | 4px | `--spacing-4` |
-| 8 | 8px | `--spacing-8` |
-| 12 | 12px | `--spacing-12` |
-| 16 | 16px | `--spacing-16` |
-| 20 | 20px | `--spacing-20` |
-| 24 | 24px | `--spacing-24` |
-| 28 | 28px | `--spacing-28` |
-| 32 | 32px | `--spacing-32` |
-| 36 | 36px | `--spacing-36` |
-| 40 | 40px | `--spacing-40` |
-| 48 | 48px | `--spacing-48` |
-| 56 | 56px | `--spacing-56` |
-| 64 | 64px | `--spacing-64` |
-| 80 | 80px | `--spacing-80` |
-| 96 | 96px | `--spacing-96` |
-| 128 | 128px | `--spacing-128` |
+- **Sans:** Inter (variable), features `cv01`, `ss03`, `zero`. Weights 400, 510 (`font-medium`), 590 (`font-semibold`). Never 700+.
+- **Mono:** JetBrains Mono, for IDs, column paths and technical metadata only.
 
-### Border Radius
+| Token | Size | Use |
+|-------|------|-----|
+| `text-xs` | 12px | Badges, field hints |
+| `text-sm` | 13px | Labels, buttons, dense UI |
+| `text-base` | 14px | Body |
+| `text-lg` | 16px | Section headings |
+| `text-xl` | 20px | Page and card titles |
+| `text-2xl` | 24px | Page headings |
 
-| Element | Value |
-|---------|-------|
-| cards | 12px |
-| pills | 9999px |
-| small | 2px |
-| badges | 4px |
-| inputs | 6px |
-| buttons | 6px |
+## Spacing and shape
 
-### Shadows
-
-| Name | Value | Token |
-|------|-------|-------|
-| sm | `rgba(0, 0, 0, 0.4) 0px 2px 4px 0px` | `--shadow-sm` |
-| md | `rgba(0, 0, 0, 0.2) 0px 0px 12px 0px inset` | `--shadow-md` |
-| subtle | `rgb(35, 37, 42) 0px 0px 0px 1px inset` | `--shadow-subtle` |
-| subtle-2 | `rgba(0, 0, 0, 0.2) 0px 0px 0px 1px` | `--shadow-subtle-2` |
-| subtle-3 | `rgba(0, 0, 0, 0.01) 0px 5px 2px 0px, rgba(0, 0, 0, 0.04) ...` | `--shadow-subtle-3` |
-| xl | `rgba(8, 9, 10, 0.6) 0px 4px 32px 0px` | `--shadow-xl` |
-| subtle-4 | `rgba(255, 255, 255, 0.03) 0px 0px 0px 1px inset, rgba(255...` | `--shadow-subtle-4` |
-| subtle-5 | `rgba(0, 0, 0, 0.1) 0px 0px 0px 2px` | `--shadow-subtle-5` |
-
-### Layout
-
-- **Page max-width:** 1200px
-- **Section gap:** 96px
-- **Card padding:** 24px
-- **Element gap:** 8px
-
-## Components
-
-### Primary Action Button (Bone)
-**Role:** High-emphasis CTA — the one filled light button per view
-
-Background #e5e5e6 (hover #ffffff), text #08090a, border-radius 6px, padding 10px 16px, Inter 14px / weight 510, letter-spacing -0.011em. The only light-filled button in a view — every other button is ghost or outline.
-
-### Nav Text Button
-**Role:** Top navigation items
-
-Transparent background, text #d0d6e0, padding 8px 12px, Inter 13px / weight 400. No border, no fill — pure typographic nav with underline on hover.
-
-### Pill Button
-**Role:** Tag chips, status pills, compact action triggers
-
-Background rgba(255,255,255,0.05), text #d0d6e0, border-radius 9999px, padding 4px 12px, Inter 12–13px / weight 400.
-
-### Ghost / Outline Button
-**Role:** Secondary actions, less prominent CTAs
-
-Transparent background, border 1px #23252a, text #d0d6e0, border-radius 6px, padding 8px 12px, Inter 13px / weight 400.
-
-### Sign-up Button (Rounded Pill, Neutral)
-**Role:** High-emphasis nav CTA
-
-Background #ffffff, text #08090a, border-radius 9999px, padding 8px 16px, Inter 13px / weight 510. White pill against the dark nav bar — used in marketing nav; in the app, buttons keep the 6px radius.
-
-### Card (Product Screenshot Frame)
-**Role:** Large showcase surface for product UI screenshots
-
-Background #0f1011, border-radius 12px, inset shadow rgb(35,37,42) 0 0 0 1px, padding 24px. Hairline inner border defines the card edge — no outer shadow, no glow.
-
-### Card (Subtle)
-**Role:** Small content cards, nested panels
-
-Background rgba(255,255,255,0.02), border-radius 6px, shadow rgba(0,0,0,0.4) 0 2px 4px, padding 8px. Almost invisible — the card barely separates from the canvas.
-
-### Text Input
-**Role:** Form fields, search inputs
-
-Background rgba(255,255,255,0.02), border 1px rgba(255,255,255,0.08), text #d0d6e0, border-radius 6px, padding 12px 14px, Inter 14px / weight 400. Focus ring: border brightens to #d0d6e0.
-
-### Badge / Status Tag
-**Role:** Issue status, category labels, inline metadata
-
-Background rgba(255,255,255,0.05), text #8a8f98, border-radius 4px, padding 0px 6px, Inter 12px / weight 400. Color-coded variants use Pulse Green, Coral Red, Iris Violet, or Lavender fills.
-
-### Logo Mark
-**Role:** Brand identification in nav
-
-Linear wordmark + geometric glyph, Inter 16px / weight 510, color #ffffff. Glyph rendered as inline SVG in white.
-
-### Logo Bar (Customer Strip)
-**Role:** Social proof — customer logos in a horizontal row
-
-Neutral grey logos (Vercel, Cursor, Oscar, OpenAI, Coinbase, Cash App, Boom, Ramp) at #8a8f98–#d0d6e0, evenly spaced with 48–64px gaps, no card backgrounds.
-
-### Hero Gradient Floor
-**Role:** Atmospheric base under the product screenshot
-
-Linear gradient from rgb(8,9,10) at 10% to rgb(208,214,224) at 100% — a subtle light wash that grounds the floating product UI against the void.
-
-## Do's and Don'ts
-
-### Do
-- Use Inter Variable with font-feature-settings 'cv01' on, 'ss03' on, 'zero' on — these alternate glyphs define Linear's typographic identity
-- Use the bone-white filled button (#e5e5e6) exclusively for the single primary action per view — never for decoration, never for secondary buttons
-- Set body text at 16px Inter weight 400 with line-height 1.5 — larger reading sizes (17px+ at weight 590) are reserved for body emphasis blocks
-- Use letter-spacing -0.022em at 48px and above — tight tracking is non-negotiable for display type
-- Set card radius to 12px, button radius to 6px, pill radius to 9999px — three radii is the entire radius vocabulary
-- Use 0.5px hairline borders (#23252a or #383b3f) instead of shadows for surface separation — Linear's elevation comes from borders and subtle inner shadows
-- Keep section gaps at 96px and element gaps at 8px — the 8/12/24/96 spacing ladder is the rhythm
-
-### Don't
-- Do not use bold weights (700+) — Linear's type scale caps at weight 590, the system deliberately avoids heavy display weights
-- Do not use decorative gradients on buttons, cards, or text — gradients are reserved for the hero atmospheric floor only
-- Do not introduce chromatic accent colors as actions — the chrome is monochrome; colour is reserved for status (danger, success, warning, info)
-- Do not use large radii (16px+) on cards or panels — 12px is the max card radius in this system
-- Do not use shadows to separate cards from the canvas — use hairline borders (#23252a) and inner inset shadows instead
-- Do not use chromatic text colors for body copy — all body text sits in the #d0d6e0 / #8a8f98 / #62666d grey scale
-- Do not use Berkeley Mono for headings or marketing copy — it is reserved for issue IDs, keyboard shortcuts, and technical metadata
-
-## Surfaces
-
-| Level | Name | Value | Purpose |
-|-------|------|-------|---------|
-| 0 | Void | `#08090a` | Page canvas — the default full-bleed background |
-| 1 | Carbon | `#0f1011` | Card surfaces, product screenshot frames, nav containers |
-| 2 | Obsidian | `#161718` | Elevated panels, deeper nested surfaces |
-| 3 | Slate | `#23252a` | Interactive surface tint, ghost button fills, border-adjacent backgrounds |
+- **Base unit:** 4px (`spacing`). Compact density; element gap 8px, card padding 16–24px.
+- **Radius:** `radius-sm` 4px (badges, checkboxes), `radius-md` 6px (buttons, inputs), `radius-lg` 12px (cards, dialogs), `radius-full` (pills, status dots).
 
 ## Elevation
 
-Elevation in Linear's system is achieved almost entirely through hairline borders (0.5px #23252a or 1px inset #23252a) and subtle dark drop shadows (rgba(0,0,0,0.4) 0 2px 4px) rather than layered shadow stacks. The visual hierarchy comes from the surface-level progression (#08090a → #0f1011 → #161718 → #23252a) and border definition, not from ambient shadow. The primary CTA button uses an inset shadow stack (0px 5px 2px / 0px 3px 2px / 0px 1px 1px) — the only place in the system where a real shadow is applied to a chrome element.
+Elevation comes from the surface ladder (`background` → `card` → `popover` → `accent`) and hairline `border`s, not shadows.
 
-## Imagery
+## Components
 
-Linear's visual language is product-screenshot-first: the hero and section illustrations are real Linear app UI captured at full fidelity — issue cards, kanban boards, AI agent panels, command palettes — placed inside framed card containers with hairline borders. No stock photography, no lifestyle imagery, no abstract illustration. Logos appear as a customer strip in neutral grey (#8a8f98) at uniform size. Icons are minimal line-art SVGs in single-color grey scale. The hero screenshot floats on a subtle linear gradient (dark-to-light) that creates atmospheric depth without literal scenery. Every visual element is a functional artifact of the product itself.
+- **Button / Primary:** `primary` fill, `primary-foreground` label, `primary-hover`, radius 6px, 13px weight 510. One per view.
+- **Button / Secondary:** `secondary` fill, no border, `secondary-foreground` label, `secondary-hover`.
+- **Button / Ghost:** transparent, `foreground` label, `card` on hover.
+- **Button / Danger:** `destructive` fill, `destructive-foreground` label.
+- **Card:** `card` fill, 1px `border`, radius 12px.
+- **Dialog:** `card` surface, 1px `border`, radius 12px, padding 24px.
+- **Input / Select:** `background` fill, 1px `border`, radius 6px, `muted-foreground` placeholder, `destructive` border when invalid.
+- **Logo:** pixel ferry mark plus "RowFerry" wordmark in `foreground-strong`, weight 590.
 
-## Layout
+## Do
 
-Layout is max-width contained at ~1200px, centered, with full-bleed dark backgrounds extending to viewport edges. The hero is a left-aligned oversized headline (64–72px) paired with a right-aligned link CTA, followed by a large product screenshot that bleeds beyond the max-width slightly. Section rhythm alternates between text-left/image-right 2-column compositions and full-width product showcase bands, separated by 96px vertical gaps. The customer logo strip is a single horizontal row. The page never uses 3-column card grids or masonry — information density stays low, with most sections using generous whitespace and a single focal point per screen. Navigation is a fixed top bar with left-aligned logo and right-aligned links, no sidebar, no mega-menu.
+- Use `primary` only for the single main action per view.
+- Use `foreground-strong` for headings, `foreground` for body, `muted-foreground` for descriptions.
+- Separate surfaces with the surface ladder and hairline borders.
+- Bind every colour, radius and text size to a token.
 
-## Agent Prompt Guide
+## Don't
 
-**Quick Color Reference:**
-- text (primary heading): #ffffff
-- text (body): #d0d6e0
-- text (muted): #8a8f98
-- background (canvas): #08090a
-- background (card): #0f1011
-- border (hairline): #23252a
-- accent (CTA): #e5e5e6 (hover #ffffff)
-- primary action: #e5e5e6 filled, text #08090a
-
-**3-5 Example Component Prompts:**
-
-1. **Hero headline block:** Full-bleed #08090a canvas. Headline at 64px Inter Variable weight 510, color #ffffff, letter-spacing -0.022em, line-height 1.0. Subtext at 16px Inter weight 400, color #8a8f98. No button — secondary link text in #d0d6e0 with arrow glyph.
-
-2. **Product screenshot card:** Background #0f1011, border-radius 12px, inset border 1px #23252a via box-shadow, padding 24px. Contains a simulated app UI at full opacity over the card surface. No outer drop shadow.
-
-3. **Primary action button:** Background #e5e5e6 (hover #ffffff), text #08090a, border-radius 6px, padding 10px 16px, Inter 14px weight 510, letter-spacing -0.011em. Only one per view.
-
-4. **Nav top bar:** Background #08090a (transparent over canvas), padding 16px horizontal, max-width 1200px centered. Logo wordmark #ffffff at 16px weight 510 left-aligned. Nav links #d0d6e0 at 13px weight 400, 8px gaps. Right-aligned white pill sign-up button: bg #ffffff, text #08090a, border-radius 9999px, padding 8px 16px.
-
-5. **Status badge row:** Horizontal flex, 8px gap. Each badge: background rgba(255,255,255,0.05), text #8a8f98, border-radius 4px, padding 0px 6px, Inter 12px weight 400. Color-coded variants: #27a644 for success, #eb5757 for error, #6366f1 for tags.
-
-## Type Scale Detail
-
-Display: 72px / 510 / lh 1.0 / ls -0.022em
-Hero: 64px / 510 / lh 1.0 / ls -0.022em
-Section heading: 48px / 510 / lh 1.0 / ls -0.022em
-Subheading: 32px / 400 / lh 1.13 / ls -0.022em
-Heading: 24px / 400 / lh 1.33 / ls -0.012em
-Body emphasis: 20px / 590 / lh 1.33 / ls -0.012em
-Body large: 17px / 590 / lh 1.6 / ls default
-Body: 16px / 400 / lh 1.5 / ls default
-Body small: 15px / 400 / lh 1.6 / ls -0.011em
-Caption: 13px / 400 / lh 1.2 / ls default
-Label: 12px / 400 / lh 1.4 / ls default
-Micro: 10px / 510 / lh 1.5 / ls default
-
-## Similar Brands
-
-- **Vercel** — Same dark-canvas-first approach with hairline borders, tight Inter typography, and product-screenshot-as-hero layout — both treat the product UI as the visual content rather than illustration
-- **Cursor** — Identical midnight dark mode with a monochrome CTA, compact Inter type at 400–510 weights, and product-screenshot showcase cards at 12px radius
-- **Raycast** — Shared dark precision-instrument aesthetic — compact spacing, 6px button radius, monochromatic chrome with a single functional accent color for active states
-- **Framer** — Same dark-canvas layout language with large 48–64px Inter headings at tight tracking, product-screenshot hero cards, and minimal ornament between sections
-
-## Quick Start
-
-### CSS Custom Properties
-
-```css
-:root {
-  /* Colors */
-  --color-void: #08090a;
-  --color-carbon: #0f1011;
-  --color-obsidian: #161718;
-  --color-graphite: #23252a;
-  --color-smoke: #383b3f;
-  --color-ash: #62666d;
-  --color-fog: #8a8f98;
-  --color-mist: #d0d6e0;
-  --color-bone: #e5e5e6;
-  --color-paper: #ffffff;
-  --color-pulse-green: #27a644;
-  --color-coral-red: #eb5757;
-  --color-signal-teal: #02b8cc;
-  --color-iris-violet: #6366f1;
-  --color-lavender: #8b5cf6;
-
-  /* Typography — Font Families */
-  --font-inter-variable: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-berkeley-mono: 'Berkeley Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-
-  /* Typography — Scale */
-  --text-caption: 13px;
-  --leading-caption: 1.2;
-  --text-body-sm: 15px;
-  --leading-body-sm: 1.6;
-  --tracking-body-sm: -0.165px;
-  --text-body-lg: 20px;
-  --leading-body-lg: 1.33;
-  --tracking-body-lg: -0.24px;
-  --text-subheading: 24px;
-  --leading-subheading: 1.33;
-  --tracking-subheading: -0.288px;
-  --text-heading-sm: 32px;
-  --leading-heading-sm: 1.13;
-  --tracking-heading-sm: -0.704px;
-  --text-heading: 48px;
-  --leading-heading: 1;
-  --tracking-heading: -1.056px;
-  --text-heading-lg: 64px;
-  --leading-heading-lg: 1;
-  --tracking-heading-lg: -1.408px;
-  --text-display: 72px;
-  --leading-display: 1;
-  --tracking-display: -1.584px;
-
-  /* Typography — Weights */
-  --font-weight-light: 300;
-  --font-weight-regular: 400;
-  --font-weight-w510: 510;
-  --font-weight-w590: 590;
-
-  /* Spacing */
-  --spacing-unit: 4px;
-  --spacing-4: 4px;
-  --spacing-8: 8px;
-  --spacing-12: 12px;
-  --spacing-16: 16px;
-  --spacing-20: 20px;
-  --spacing-24: 24px;
-  --spacing-28: 28px;
-  --spacing-32: 32px;
-  --spacing-36: 36px;
-  --spacing-40: 40px;
-  --spacing-48: 48px;
-  --spacing-56: 56px;
-  --spacing-64: 64px;
-  --spacing-80: 80px;
-  --spacing-96: 96px;
-  --spacing-128: 128px;
-
-  /* Layout */
-  --page-max-width: 1200px;
-  --section-gap: 96px;
-  --card-padding: 24px;
-  --element-gap: 8px;
-
-  /* Border Radius */
-  --radius-sm: 2px;
-  --radius-md: 6px;
-  --radius-xl: 12px;
-  --radius-2xl: 16px;
-  --radius-2xl-2: 22px;
-  --radius-full: 400px;
-  --radius-full-2: 9999px;
-
-  /* Named Radii */
-  --radius-cards: 12px;
-  --radius-pills: 9999px;
-  --radius-small: 2px;
-  --radius-badges: 4px;
-  --radius-inputs: 6px;
-  --radius-buttons: 6px;
-
-  /* Shadows */
-  --shadow-sm: rgba(0, 0, 0, 0.4) 0px 2px 4px 0px;
-  --shadow-md: rgba(0, 0, 0, 0.2) 0px 0px 12px 0px inset;
-  --shadow-subtle: rgb(35, 37, 42) 0px 0px 0px 1px inset;
-  --shadow-subtle-2: rgba(0, 0, 0, 0.2) 0px 0px 0px 1px;
-  --shadow-subtle-3: rgba(0, 0, 0, 0.01) 0px 5px 2px 0px, rgba(0, 0, 0, 0.04) 0px 3px 2px 0px, rgba(0, 0, 0, 0.07) 0px 1px 1px 0px, rgba(0, 0, 0, 0.08) 0px 0px 1px 0px;
-  --shadow-xl: rgba(8, 9, 10, 0.6) 0px 4px 32px 0px;
-  --shadow-subtle-4: rgba(255, 255, 255, 0.03) 0px 0px 0px 1px inset, rgba(255, 255, 255, 0.04) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.6) 0px 0px 0px 1px, rgba(0, 0, 0, 0.1) 0px 4px 4px 0px;
-  --shadow-subtle-5: rgba(0, 0, 0, 0.1) 0px 0px 0px 2px;
-
-  /* Surfaces */
-  --surface-void: #08090a;
-  --surface-carbon: #0f1011;
-  --surface-obsidian: #161718;
-  --surface-slate: #23252a;
-}
-```
-
-### Tailwind v4
-
-```css
-@theme {
-  /* Colors */
-  --color-void: #08090a;
-  --color-carbon: #0f1011;
-  --color-obsidian: #161718;
-  --color-graphite: #23252a;
-  --color-smoke: #383b3f;
-  --color-ash: #62666d;
-  --color-fog: #8a8f98;
-  --color-mist: #d0d6e0;
-  --color-bone: #e5e5e6;
-  --color-paper: #ffffff;
-  --color-pulse-green: #27a644;
-  --color-coral-red: #eb5757;
-  --color-signal-teal: #02b8cc;
-  --color-iris-violet: #6366f1;
-  --color-lavender: #8b5cf6;
-
-  /* Typography */
-  --font-inter-variable: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-berkeley-mono: 'Berkeley Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-
-  /* Typography — Scale */
-  --text-caption: 13px;
-  --leading-caption: 1.2;
-  --text-body-sm: 15px;
-  --leading-body-sm: 1.6;
-  --tracking-body-sm: -0.165px;
-  --text-body-lg: 20px;
-  --leading-body-lg: 1.33;
-  --tracking-body-lg: -0.24px;
-  --text-subheading: 24px;
-  --leading-subheading: 1.33;
-  --tracking-subheading: -0.288px;
-  --text-heading-sm: 32px;
-  --leading-heading-sm: 1.13;
-  --tracking-heading-sm: -0.704px;
-  --text-heading: 48px;
-  --leading-heading: 1;
-  --tracking-heading: -1.056px;
-  --text-heading-lg: 64px;
-  --leading-heading-lg: 1;
-  --tracking-heading-lg: -1.408px;
-  --text-display: 72px;
-  --leading-display: 1;
-  --tracking-display: -1.584px;
-
-  /* Spacing */
-  --spacing-4: 4px;
-  --spacing-8: 8px;
-  --spacing-12: 12px;
-  --spacing-16: 16px;
-  --spacing-20: 20px;
-  --spacing-24: 24px;
-  --spacing-28: 28px;
-  --spacing-32: 32px;
-  --spacing-36: 36px;
-  --spacing-40: 40px;
-  --spacing-48: 48px;
-  --spacing-56: 56px;
-  --spacing-64: 64px;
-  --spacing-80: 80px;
-  --spacing-96: 96px;
-  --spacing-128: 128px;
-
-  /* Border Radius */
-  --radius-sm: 2px;
-  --radius-md: 6px;
-  --radius-xl: 12px;
-  --radius-2xl: 16px;
-  --radius-2xl-2: 22px;
-  --radius-full: 400px;
-  --radius-full-2: 9999px;
-
-  /* Shadows */
-  --shadow-sm: rgba(0, 0, 0, 0.4) 0px 2px 4px 0px;
-  --shadow-md: rgba(0, 0, 0, 0.2) 0px 0px 12px 0px inset;
-  --shadow-subtle: rgb(35, 37, 42) 0px 0px 0px 1px inset;
-  --shadow-subtle-2: rgba(0, 0, 0, 0.2) 0px 0px 0px 1px;
-  --shadow-subtle-3: rgba(0, 0, 0, 0.01) 0px 5px 2px 0px, rgba(0, 0, 0, 0.04) 0px 3px 2px 0px, rgba(0, 0, 0, 0.07) 0px 1px 1px 0px, rgba(0, 0, 0, 0.08) 0px 0px 1px 0px;
-  --shadow-xl: rgba(8, 9, 10, 0.6) 0px 4px 32px 0px;
-  --shadow-subtle-4: rgba(255, 255, 255, 0.03) 0px 0px 0px 1px inset, rgba(255, 255, 255, 0.04) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.6) 0px 0px 0px 1px, rgba(0, 0, 0, 0.1) 0px 4px 4px 0px;
-  --shadow-subtle-5: rgba(0, 0, 0, 0.1) 0px 0px 0px 2px;
-}
-```
+- Don't use `primary` for decoration, links in body copy or secondary buttons.
+- Don't use chromatic colours for body text; text stays on the grey scale. Exceptions: `destructive` for error messages and `primary` for selected-state indicators.
+- Don't add gradients, glows or drop shadows to separate cards.
+- Don't use radii above 12px on cards or panels.
+- Don't use mono for headings or prose.

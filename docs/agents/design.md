@@ -18,13 +18,13 @@ Tabler is the only icon set. Don't hand-draw SVG icons or add another icon libra
 
 ## Tokens
 
-The app is dark-only. The `Tokens` collection has one mode, `Dark`; don't add modes or `dark:` utilities. `design/design.md` is the style reference (near-black surfaces, one acid-lime accent, hairline borders, Inter at weights 400/510/590). Tokens keep role names (`background`, `surface`, `foreground`, `accent`, ...), not the reference's palette names. Layering: page canvas `background`, cards and dialogs `surface`, nested panels `surface-raised`. Body text `foreground`, headings `foreground-strong`, secondary `muted`, tertiary `subtle`. `accent` is for the single primary action per view. FigCraft variables are the source of truth. Never hand-edit `frontend/src/tokens.css`; regenerate it after changing a variable:
+The app is dark-only. The `Tokens` collection has one mode, `Dark`; don't add modes or `dark:` utilities. `design/design.md` is the style reference (near-black surfaces, one indigo `primary`, hairline borders, Inter at weights 400/510/590). Tokens use shadcn role names, not palette names. Layering: page canvas `background`, cards and dialogs `card`, menus and nested panels `popover`. Text: headings `foreground-strong`, body `foreground`, secondary `muted-foreground`, tertiary `subtle-foreground`; every text colour except `foreground` and `foreground-strong` ends in `-foreground`. `primary` is for the single primary action per view; `secondary` is the filled grey button; `accent` is the hover fill of menu and list rows, not a brand colour. Each fill has a `-foreground` pair for its text, and buttons have explicit `-hover` tokens because hovers get lighter. FigCraft variables are the source of truth. Never hand-edit `frontend/src/tokens.css`; regenerate it after changing a variable:
 
 ```
 run_command variable.export {"format": "tailwind", "path": "<repo>/frontend/src/tokens.css"}
 ```
 
-`styles.css` imports `tokens.css`, which imports Tailwind. `styles.css` also sets the web-only font stacks, the Inter features (`cv01`, `ss03`, `zero`) and maps `font-medium`/`font-semibold` to 510/590. Variable names map to CSS custom properties by slash: `color/surface` becomes `--color-surface` (utility `bg-surface`). Use the prefixes Tailwind v4 reads: `color/`, `radius/`, `text/`, `font/`, and `spacing` for the base unit. Bind fills, radii, and text sizes to variables instead of typing raw values.
+`styles.css` imports `tokens.css`, which imports Tailwind. `styles.css` also sets the web-only font stacks, the Inter features (`cv01`, `ss03`, `zero`) and maps `font-medium`/`font-semibold` to 510/590. Variable names map to CSS custom properties by slash: `color/card` becomes `--color-card` (utility `bg-card`). Use the prefixes Tailwind v4 reads: `color/`, `radius/`, `text/`, `font/`, and `spacing` for the base unit. Bind fills, radii, and text sizes to variables instead of typing raw values.
 
 ## Naming
 

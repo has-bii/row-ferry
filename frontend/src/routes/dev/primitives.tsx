@@ -41,7 +41,7 @@ const writeModes = [
 function Specimen({ title, children }: { title: string; children: ReactNode }) {
 	return (
 		<section className="flex flex-col gap-3">
-			<h2 className="m-0 text-sm font-medium text-muted">{title}</h2>
+			<h2 className="m-0 text-sm font-medium text-muted-foreground">{title}</h2>
 			<div className="flex flex-wrap items-center gap-5">{children}</div>
 		</section>
 	)
