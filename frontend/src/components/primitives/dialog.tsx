@@ -38,7 +38,7 @@ export function DialogContent({
 				{children}
 				<DialogClose
 					aria-label="Close"
-					className="absolute top-6 right-6 flex size-5 cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 text-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+					className="absolute top-6 right-5 flex size-6 cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 text-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 				>
 					<XIcon className="size-3.5" />
 				</DialogClose>
