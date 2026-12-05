@@ -1,0 +1,32 @@
+# Design
+
+The UI is designed in FigCraft before it is built. The design file is `design/rowferry.figcraft`; open it with the FigCraft MCP `open_file` tool and save with `save_file`.
+
+## Pages
+
+- **Foundations**: the `Tokens` variable collection (colours, spacing, radius, font, text sizes) and any specimen frames.
+- **Components**: one FigCraft component per React component.
+- **Screens**: one top-level frame per route.
+
+## Tokens
+
+FigCraft variables are the source of truth. Never hand-edit `frontend/src/tokens.css`; regenerate it after changing a variable:
+
+```
+run_command variable.export {"format": "tailwind", "path": "<repo>/frontend/src/tokens.css"}
+```
+
+`styles.css` imports `tokens.css`, which imports Tailwind. Variable names map to CSS custom properties by slash: `color/surface` becomes `--color-surface` (utility `bg-surface`). Use the prefixes Tailwind v4 reads: `color/`, `radius/`, `text/`, `font/`, and `spacing` for the base unit. Bind fills, radii, and text sizes to variables instead of typing raw values.
+
+## Naming
+
+- Components are named after their React component; variants use slash groups. `Button/Primary` is `<Button variant="primary">`.
+- Screen frames are named after their TanStack route path, e.g. `/projects/$projectId`.
+- Screen copy uses `GLOSSARY.md` terms (Project, Connection, Transfer, ...). Flag a missing term rather than inventing one.
+
+## Workflow
+
+1. New screens and components are designed in FigCraft first, then built in `frontend/`. `inspect.code` with `language: "tailwind"` gives a starting point.
+2. Small fixes may go straight to code. If a fix changes a token, change the variable and regenerate `tokens.css` in the same change.
+3. Before calling a screen done, compare a FigCraft `screenshot` of its frame against the running app (`bun run dev` in `frontend/`).
+4. Save the design file and commit it in the same PR as the code it describes.
