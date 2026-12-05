@@ -32,3 +32,18 @@ body {
 	color: var(--color-foreground);
 	-webkit-font-smoothing: antialiased;
 }
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+	-webkit-box-shadow: 0 0 0 1000px var(--color-input-autofill) inset;
+	-webkit-text-fill-color: var(--color-foreground);
+	caret-color: var(--color-foreground);
+	transition: background-color 9999s ease-out 0s;
+}
+
+input:-webkit-autofill:focus-visible {
+	-webkit-box-shadow:
+		0 0 0 2px var(--color-ring),
+		0 0 0 1000px var(--color-input-autofill) inset;
+}

@@ -46,5 +46,6 @@
   --color-accent: #23252A;
   --color-accent-foreground: #FFFFFF;
   --color-input: #23252A;
+  --color-input-autofill: color-mix(in srgb, var(--color-primary) 15%, var(--color-background));
   --color-destructive-hover: #C43939;
 }
