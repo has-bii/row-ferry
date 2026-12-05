@@ -1,5 +1,4 @@
 import { IconLogout, IconSelector, IconSettings } from "@tabler/icons-react"
-import { useSuspenseQuery } from "@tanstack/react-query"
 import { Badge } from "@/components/primitives/badge"
 import {
 	Menu,
@@ -8,10 +7,9 @@ import {
 	MenuSeparator,
 	MenuTrigger,
 } from "@/components/primitives/menu"
-import { sidebarMenuButtonVariants } from "@/components/primitives/sidebar"
+import { SidebarMenuButton } from "@/components/primitives/sidebar"
+import type { User } from "@/features/auth/api/auth.api"
 import { useSignOutMutation } from "@/features/auth/hooks/sign-out.mutation"
-import { meQueryOptions } from "@/features/auth/queries/me.query"
-import { cn } from "@/lib/cn"
 
 const roleLabels = { admin: "Admin", member: "Member" } as const
 
@@ -24,13 +22,12 @@ function initialsOf(name: string) {
 		.join("")
 }
 
-export function UserMenu() {
-	const { data: user } = useSuspenseQuery(meQueryOptions())
+export function UserMenu({ user }: { user: User }) {
 	const signOut = useSignOutMutation()
 
 	return (
 		<Menu>
-			<MenuTrigger className={cn(sidebarMenuButtonVariants({ size: "lg" }), "text-foreground")}>
+			<MenuTrigger render={<SidebarMenuButton size="lg" />}>
 				<span
 					aria-hidden="true"
 					className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/20 text-xs font-semibold text-foreground-strong"
@@ -53,7 +50,7 @@ export function UserMenu() {
 					className="shrink-0 text-muted-foreground"
 				/>
 			</MenuTrigger>
-			<MenuContent side="right" align="end" sideOffset={8}>
+			<MenuContent side="right" align="end">
 				<MenuItem
 					value="settings"
 					render={<a href="/settings" />}

@@ -8,18 +8,17 @@ import {
 } from "@ui-sdk/react/menu"
 import type { ComponentProps, ReactNode } from "react"
 import { cn } from "@/lib/cn"
-import { popoverSurfaceClassName } from "./popover-styles"
+import {
+	popoverSideOffset,
+	popoverSurfaceClassName,
+	type WithStringClassName,
+} from "./popover-styles"
 
 export { MenuRoot as Menu, MenuTrigger }
 
-type WithStringClassName<T> = Omit<T, "className" | "children"> & {
-	className?: string
-	children?: ReactNode
-}
-
 export function MenuContent({
 	className,
-	sideOffset = 8,
+	sideOffset = popoverSideOffset,
 	...props
 }: WithStringClassName<ComponentProps<typeof MenuContentRoot>>) {
 	return (

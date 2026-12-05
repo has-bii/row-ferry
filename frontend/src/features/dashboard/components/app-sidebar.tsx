@@ -1,6 +1,6 @@
 import { IconFolders, IconFoldersFilled, IconUser, IconUserFilled } from "@tabler/icons-react"
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { createLink, useLocation } from "@tanstack/react-router"
+import { createLink, useLocation, useMatchRoute } from "@tanstack/react-router"
 import { Logo } from "@/components/logo"
 import {
 	Sidebar,
@@ -19,6 +19,7 @@ const SidebarMenuLink = createLink(SidebarMenuButton)
 
 export function AppSidebar() {
 	const { data: user } = useSuspenseQuery(meQueryOptions())
+	const matchRoute = useMatchRoute()
 	const pathname = useLocation({ select: (location) => location.pathname })
 
 	return (
@@ -35,7 +36,7 @@ export function AppSidebar() {
 									to="/"
 									icon={IconFolders}
 									activeIcon={IconFoldersFilled}
-									isActive={pathname === "/"}
+									isActive={Boolean(matchRoute({ to: "/" }))}
 								>
 									Projects
 								</SidebarMenuLink>
@@ -57,7 +58,7 @@ export function AppSidebar() {
 				</nav>
 			</SidebarContent>
 			<SidebarFooter>
-				<UserMenu />
+				<UserMenu user={user} />
 			</SidebarFooter>
 		</Sidebar>
 	)

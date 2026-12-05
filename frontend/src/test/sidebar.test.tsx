@@ -32,4 +32,15 @@ describe("sidebar", () => {
 		await navigation()
 		expect(within(screen.getByRole("complementary")).getByText("RowFerry")).toBeInTheDocument()
 	})
+
+	it("shows the signed-in User's name, email and Role in a menu button", async () => {
+		server.use(http.get(apiUrl("/auth/me"), () => envelope({ ...signedInUser, role: "admin" })))
+		renderApp("/")
+
+		await navigation()
+		const sidebar = within(screen.getByRole("complementary"))
+		const card = sidebar.getByRole("button", { name: new RegExp(signedInUser.name) })
+		expect(card).toHaveTextContent(signedInUser.email)
+		expect(card).toHaveTextContent("Admin")
+	})
 })
