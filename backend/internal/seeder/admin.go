@@ -23,24 +23,38 @@ INSERT INTO users (name, email, role, "passwordHash")
 SELECT $1, $2, 'admin', $3
 WHERE NOT EXISTS (SELECT 1 FROM users WHERE role = 'admin')`
 
-// SeedAdmin creates the first Admin from cfg and reports false without changes when any Admin already exists.
-func SeedAdmin(ctx context.Context, pool *pgxpool.Pool, cfg AdminConfig) (bool, error) {
-	email := strings.ToLower(strings.TrimSpace(cfg.Email))
-	name := strings.TrimSpace(cfg.Name)
-	if email == "" {
-		return false, errors.New("admin email is required")
+// Normalize returns cfg with the email lowercased, surrounding spaces trimmed, and an empty name defaulted to "Admin".
+func (cfg AdminConfig) Normalize() AdminConfig {
+	cfg.Email = strings.ToLower(strings.TrimSpace(cfg.Email))
+	cfg.Name = strings.TrimSpace(cfg.Name)
+	if cfg.Name == "" {
+		cfg.Name = "Admin"
 	}
-	if name == "" {
-		return false, errors.New("admin name is required")
+	return cfg
+}
+
+// Validate reports why cfg cannot seed an Admin, or nil.
+func (cfg AdminConfig) Validate() error {
+	if cfg.Normalize().Email == "" {
+		return errors.New("admin email is required")
 	}
 	if !password.ValidLength(cfg.Password) {
-		return false, fmt.Errorf("admin password must be %d to %d characters", password.MinLen, password.MaxLen)
+		return fmt.Errorf("admin password must be %d to %d characters", password.MinLen, password.MaxLen)
 	}
+	return nil
+}
+
+// SeedAdmin creates the first Admin from cfg and reports false without changes when any Admin already exists.
+func SeedAdmin(ctx context.Context, pool *pgxpool.Pool, cfg AdminConfig) (created bool, err error) {
+	if err := cfg.Validate(); err != nil {
+		return false, err
+	}
+	cfg = cfg.Normalize()
 	hash, err := password.Hash(cfg.Password)
 	if err != nil {
 		return false, fmt.Errorf("hash password: %w", err)
 	}
-	tag, err := pool.Exec(ctx, insertFirstAdmin, name, email, hash)
+	tag, err := pool.Exec(ctx, insertFirstAdmin, cfg.Name, cfg.Email, hash)
 	if err != nil {
 		return false, fmt.Errorf("insert admin: %w", err)
 	}

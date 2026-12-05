@@ -83,3 +83,18 @@ func TestSeedAdminSkipsWhenAnotherAdminExists(t *testing.T) {
 		t.Fatalf("got %d users, want 1", len(users))
 	}
 }
+
+func TestSeedAdminDefaultsEmptyNameToAdmin(t *testing.T) {
+	ctx := context.Background()
+	pool := dbtest.New(t)
+	if _, err := seeder.SeedAdmin(ctx, pool, seeder.AdminConfig{Email: "root@x.com", Password: "s3cret-pass"}); err != nil {
+		t.Fatalf("SeedAdmin: %v", err)
+	}
+	u, err := user.NewStore(pool).GetByEmail(ctx, "root@x.com")
+	if err != nil {
+		t.Fatalf("GetByEmail: %v", err)
+	}
+	if u.Name != "Admin" {
+		t.Fatalf("Name = %q, want Admin", u.Name)
+	}
+}

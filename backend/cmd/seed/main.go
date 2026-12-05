@@ -34,11 +34,8 @@ func run(ctx context.Context) error {
 		Email:    os.Getenv("SEED_USER_EMAIL"),
 		Password: os.Getenv("SEED_USER_PASSWORD"),
 	}
-	if cfg.Name == "" {
-		cfg.Name = "Admin"
-	}
-	if cfg.Email == "" || cfg.Password == "" {
-		return errors.New("SEED_USER_EMAIL and SEED_USER_PASSWORD are required")
+	if err := cfg.Validate(); err != nil {
+		return fmt.Errorf("invalid SEED_USER_* configuration: %w", err)
 	}
 	pool, err := database.New(ctx, databaseURL)
 	if err != nil {
@@ -50,7 +47,7 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("seed admin: %w", err)
 	}
 	if created {
-		slog.Info("created first admin", "email", cfg.Email)
+		slog.Info("created first admin", "email", cfg.Normalize().Email)
 	} else {
 		slog.Info("admin exists, skipping")
 	}
