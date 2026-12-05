@@ -15,7 +15,7 @@ var (
 	// ErrInvalidCredentials means the email and password match no User. It
 	// does not say which of the two was wrong.
 	ErrInvalidCredentials = errors.New("invalid credentials")
-	// ErrUnauthenticated means the token matches no unexpired Session.
+	// ErrUnauthenticated means the signed-in User no longer exists.
 	ErrUnauthenticated = errors.New("unauthenticated")
 )
 

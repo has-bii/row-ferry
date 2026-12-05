@@ -55,14 +55,15 @@ func New(cfg config.Config, logger *slog.Logger, db Pinger, lookup middleware.Lo
 	}))
 	r.Use(middleware.RateLimiter(cfg.RateLimitRPS, cfg.RateLimitBurst))
 	r.Use(middleware.CSRF(cfg.FrontendOrigin))
-	api := r.Group("/api", middleware.LoadPrincipal(cfg.SessionCookieName, lookup))
+	api := r.Group("/api")
 	api.GET(healthPath, health)
 	api.HEAD(healthPath, health)
 	dbHealth := databaseHealth(logger, db)
 	api.GET(dbHealthPath, dbHealth)
 	api.HEAD(dbHealthPath, dbHealth)
+	identified := api.Group("", middleware.LoadPrincipal(cfg.SessionCookieName, lookup))
 	for _, m := range modules {
-		m.RegisterRoutes(api)
+		m.RegisterRoutes(identified)
 	}
 	r.NoRoute(func(c *gin.Context) {
 		response.Error(c, apperr.NotFound("route_not_found", "Page not found", "The requested endpoint does not exist."))

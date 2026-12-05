@@ -12,7 +12,6 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/has-bii/row-ferry/backend/internal/module/auth"
-	"github.com/has-bii/row-ferry/backend/internal/module/session"
 	"github.com/has-bii/row-ferry/backend/internal/module/user"
 	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/middleware"
 )
@@ -29,7 +28,6 @@ type fakeService struct {
 	signInEmail, signInPassword string
 	signInErr                   error
 	signedOut                   []string
-	holders                     map[string]session.Holder
 	meID                        uuid.UUID
 	changedID                   uuid.UUID
 	changedPassword             string
@@ -53,12 +51,11 @@ func (f *fakeService) SignOut(_ context.Context, token string) error {
 	return nil
 }
 
-func (f *fakeService) lookup(_ context.Context, token string) (middleware.Principal, error) {
-	h, ok := f.holders[token]
-	if !ok {
+func bobSignedIn(_ context.Context, token string) (middleware.Principal, error) {
+	if token != "tok" {
 		return middleware.Principal{}, middleware.ErrUnauthenticated
 	}
-	return middleware.Principal{UserID: h.UserID, Role: middleware.Role(h.Role)}, nil
+	return middleware.Principal{UserID: bobID, Role: middleware.RoleMember}, nil
 }
 
 func (f *fakeService) Me(_ context.Context, id uuid.UUID) (user.User, error) {
@@ -71,7 +68,7 @@ func serve(t *testing.T, svc *fakeService, method, path, body, cookie string) *h
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
 	h := auth.NewHandler(svc, true, cookieName)
-	h.RegisterRoutes(r.Group("/api", middleware.LoadPrincipal(cookieName, svc.lookup)))
+	h.RegisterRoutes(r.Group("/api", middleware.LoadPrincipal(cookieName, bobSignedIn)))
 	req := httptest.NewRequest(method, path, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	if cookie != "" {
@@ -128,7 +125,7 @@ func TestLoginRequiresEmailAndPassword(t *testing.T) {
 }
 
 func TestMeReturnsSignedInUser(t *testing.T) {
-	svc := &fakeService{holders: map[string]session.Holder{"tok": {UserID: bobID, Role: user.RoleMember}}}
+	svc := &fakeService{}
 
 	rec := serve(t, svc, http.MethodGet, "/api/auth/me", "", "tok")
 
@@ -149,7 +146,7 @@ func TestMeWithoutValidSessionIs401(t *testing.T) {
 }
 
 func TestLogoutEndsSessionAndClearsCookie(t *testing.T) {
-	svc := &fakeService{holders: map[string]session.Holder{"tok": {UserID: bobID, Role: user.RoleMember}}}
+	svc := &fakeService{}
 
 	rec := serve(t, svc, http.MethodPost, "/api/auth/logout", "", "tok")
 
@@ -165,7 +162,7 @@ func TestLogoutEndsSessionAndClearsCookie(t *testing.T) {
 }
 
 func TestChangePasswordSetsSignedInUsersPassword(t *testing.T) {
-	svc := &fakeService{holders: map[string]session.Holder{"tok": {UserID: bobID, Role: user.RoleMember}}}
+	svc := &fakeService{}
 
 	rec := serve(t, svc, http.MethodPost, "/api/auth/password", `{"password":"correct horse"}`, "tok")
 
@@ -192,7 +189,7 @@ func TestChangePasswordWithoutValidSessionIs401(t *testing.T) {
 }
 
 func TestChangePasswordRequiresPassword(t *testing.T) {
-	svc := &fakeService{holders: map[string]session.Holder{"tok": {UserID: bobID, Role: user.RoleMember}}}
+	svc := &fakeService{}
 
 	rec := serve(t, svc, http.MethodPost, "/api/auth/password", `{}`, "tok")
 
@@ -200,9 +197,7 @@ func TestChangePasswordRequiresPassword(t *testing.T) {
 }
 
 func TestChangePasswordBreakingPolicyIs400(t *testing.T) {
-	svc := &fakeService{
-		holders: map[string]session.Holder{"tok": {UserID: bobID, Role: user.RoleMember}},
-	}
+	svc := &fakeService{}
 
 	rec := serve(t, svc, http.MethodPost, "/api/auth/password", `{"password":"short"}`, "tok")
 

@@ -23,6 +23,8 @@ var (
 	bobJSON    = `{"id":"01900000-0000-7000-8000-000000000001","email":"bob@x.com","name":"Bob","role":"member","createdAt":"2026-12-04T10:00:00Z"}`
 )
 
+const cookieName = "test_session"
+
 type fakeService struct {
 	got       *user.CreateInput
 	createErr error
@@ -68,10 +70,10 @@ func serveAs(t *testing.T, role middleware.Role, svc user.Service, method, path,
 	signedIn := func(context.Context, string) (middleware.Principal, error) {
 		return middleware.Principal{UserID: adminID, Role: role}, nil
 	}
-	user.NewHandler(svc).RegisterRoutes(r.Group("/api", middleware.LoadPrincipal("test_session", signedIn)))
+	user.NewHandler(svc).RegisterRoutes(r.Group("/api", middleware.LoadPrincipal(cookieName, signedIn)))
 	req := httptest.NewRequest(method, path, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
-	req.AddCookie(&http.Cookie{Name: "test_session", Value: "tok"})
+	req.AddCookie(&http.Cookie{Name: cookieName, Value: "tok"})
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, req)
 	return rec
