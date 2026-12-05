@@ -38,16 +38,16 @@ export function SidebarMenuItem(props: ComponentProps<"li">) {
 type IconComponent = ComponentType<{ size?: number; stroke?: number; "aria-hidden"?: boolean }>
 
 const sidebarMenuButtonVariants = cva(
-	"flex w-full cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent text-left text-sm no-underline transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring data-open:bg-accent",
+	"flex w-full cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent text-left text-sm no-underline transition-[background-color,color,scale] duration-150 ease-out focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:bg-accent data-open:bg-accent",
 	{
 		variants: {
 			size: {
 				default: "h-8 px-2",
-				lg: "h-12 p-2",
+				lg: "min-h-12 p-2 active:scale-[0.98] motion-reduce:active:scale-100",
 			},
 			isActive: {
 				true: "bg-accent font-medium text-foreground-strong",
-				false: "",
+				false: "[@media(hover:hover)]:hover:bg-accent [@media(hover:hover)]:hover:text-foreground",
 			},
 		},
 		compoundVariants: [

@@ -24,16 +24,20 @@ export function UserMenu({ user }: { user: User }) {
 
 	return (
 		<Menu>
-			<MenuTrigger render={<SidebarMenuButton size="lg" className="h-auto" />}>
+			<MenuTrigger render={<SidebarMenuButton size="lg" />}>
 				<span
 					aria-hidden="true"
 					className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/20 text-xs font-semibold text-foreground-strong"
 				>
-					{initialsOf(user.name)}
+					{initialsOf(user.name) || user.email[0]?.toUpperCase()}
 				</span>
 				<span className="flex min-w-0 flex-1 flex-col">
-					<span className="truncate font-medium text-foreground-strong">{user.name}</span>
-					<span className="truncate text-xs text-muted-foreground">{user.email}</span>
+					<span title={user.name} className="truncate font-medium text-foreground-strong">
+						{user.name}
+					</span>
+					<span title={user.email} className="truncate text-xs text-muted-foreground">
+						{user.email}
+					</span>
 				</span>
 				<IconSelector
 					size={16}

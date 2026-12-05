@@ -10,12 +10,16 @@ describe("dashboard", () => {
 		renderApp("/")
 
 		expect(await screen.findByRole("heading", { level: 1, name: "Dashboard" })).toBeInTheDocument()
-		for (const label of ["Projects", "Connections", "Transfers", "Runs in the last 24h"]) {
-			expect(screen.getByRole("heading", { level: 2, name: label })).toBeInTheDocument()
-		}
-		expect(screen.getByRole("heading", { name: "Recent Runs" })).toBeInTheDocument()
+		expect(screen.getAllByRole("term").map((term) => term.textContent)).toEqual([
+			"Projects",
+			"Connections",
+			"Transfers",
+			"Runs in the last 24h",
+		])
+		expect(screen.getAllByText("No data yet")).toHaveLength(4)
+		expect(screen.getByRole("region", { name: "Recent Runs" })).toBeInTheDocument()
 		expect(screen.getByText("No Runs yet.")).toBeInTheDocument()
-		expect(screen.getByRole("heading", { name: "Failing Transfers" })).toBeInTheDocument()
+		expect(screen.getByRole("region", { name: "Failing Transfers" })).toBeInTheDocument()
 		expect(screen.getByText("No Failing Transfers.")).toBeInTheDocument()
 	})
 })
