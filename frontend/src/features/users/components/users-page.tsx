@@ -1,10 +1,11 @@
-import { IconDots, IconPencil } from "@tabler/icons-react"
+import { IconDots, IconPencil, IconTrash } from "@tabler/icons-react"
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/primitives/menu"
 import { meQueryOptions } from "@/features/auth/queries/me.query"
 import type { User } from "../api/users.api"
 import { usersQueryOptions } from "../queries/users.query"
+import { DeleteUserDialog } from "./delete-user-dialog"
 import { EditUserDialog } from "./edit-user-dialog"
 
 const createdFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium" })
@@ -107,29 +108,35 @@ function UserRow({ user, isSelf }: { user: User; isSelf: boolean }) {
 
 function RowMenu({ user }: { user: User }) {
 	const [editOpen, setEditOpen] = useState(false)
+	const [deleteOpen, setDeleteOpen] = useState(false)
 	return (
 		<>
+			<Menu>
+				<MenuTrigger
+					aria-label={`Actions for ${user.name}`}
+					className="flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
+				>
+					<IconDots size={16} stroke={2.25} aria-hidden />
+				</MenuTrigger>
+				<MenuContent align="end">
+					<MenuItem
+						icon={<IconPencil size={16} stroke={2.25} aria-hidden />}
+						onClick={() => setEditOpen(true)}
+					>
+						Edit
+					</MenuItem>
+					<MenuItem
+						tone="destructive"
+						icon={<IconTrash size={16} aria-hidden />}
+						onClick={() => setDeleteOpen(true)}
+					>
+						Delete
+					</MenuItem>
+				</MenuContent>
+			</Menu>
 			<EditUserDialog user={user} open={editOpen} onOpenChange={setEditOpen} />
-			<RowMenuItems user={user} onEdit={() => setEditOpen(true)} />
+			<DeleteUserDialog user={user} open={deleteOpen} onOpenChange={setDeleteOpen} />
 		</>
-	)
-}
-
-function RowMenuItems({ user, onEdit }: { user: User; onEdit: () => void }) {
-	return (
-		<Menu>
-			<MenuTrigger
-				aria-label={`Actions for ${user.name}`}
-				className="flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
-			>
-				<IconDots size={16} stroke={2.25} aria-hidden />
-			</MenuTrigger>
-			<MenuContent align="end">
-				<MenuItem icon={<IconPencil size={16} stroke={2.25} aria-hidden />} onSelect={onEdit}>
-					Edit
-				</MenuItem>
-			</MenuContent>
-		</Menu>
 	)
 }
 
