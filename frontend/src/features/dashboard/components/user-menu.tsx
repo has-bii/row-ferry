@@ -1,5 +1,4 @@
 import { IconLogout, IconSelector, IconSettings } from "@tabler/icons-react"
-import { Badge } from "@/components/primitives/badge"
 import {
 	Menu,
 	MenuContent,
@@ -27,7 +26,7 @@ export function UserMenu({ user }: { user: User }) {
 
 	return (
 		<Menu>
-			<MenuTrigger render={<SidebarMenuButton size="lg" />}>
+			<MenuTrigger render={<SidebarMenuButton size="lg" className="h-auto" />}>
 				<span
 					aria-hidden="true"
 					className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/20 text-xs font-semibold text-foreground-strong"
@@ -35,13 +34,9 @@ export function UserMenu({ user }: { user: User }) {
 					{initialsOf(user.name)}
 				</span>
 				<span className="flex min-w-0 flex-1 flex-col">
-					<span className="flex min-w-0 items-center gap-1.5">
-						<span className="truncate font-medium text-foreground-strong">{user.name}</span>
-						<Badge tone="neutral" className="shrink-0">
-							{roleLabels[user.role]}
-						</Badge>
-					</span>
+					<span className="truncate font-medium text-foreground-strong">{user.name}</span>
 					<span className="truncate text-xs text-muted-foreground">{user.email}</span>
+					<span className="truncate text-xs text-muted-foreground">{roleLabels[user.role]}</span>
 				</span>
 				<IconSelector
 					size={16}

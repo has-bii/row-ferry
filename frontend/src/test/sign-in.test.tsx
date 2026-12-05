@@ -32,7 +32,7 @@ describe("sign in", () => {
 		)
 		const { router } = renderApp("/sign-in")
 		await fillAndSubmit("ada@example.com", "correct-horse")
-		expect(await screen.findByRole("heading", { name: "RowFerry" })).toBeInTheDocument()
+		expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeInTheDocument()
 		expect(router.state.location.pathname).toBe("/")
 	})
 
@@ -126,7 +126,7 @@ describe("sign in", () => {
 	it("sends a signed-in User from /sign-in to /", async () => {
 		server.use(meReturnsUser())
 		const { router } = renderApp("/sign-in")
-		expect(await screen.findByRole("heading", { name: "RowFerry" })).toBeInTheDocument()
+		expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeInTheDocument()
 		await waitFor(() => expect(router.state.location.pathname).toBe("/"))
 	})
 })
