@@ -1,8 +1,15 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react"
+import { screen, waitFor } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { http } from "msw"
 import { describe, expect, it } from "vitest"
 import { renderApp } from "./render-app"
 import { apiUrl, envelope, errorEnvelope, server, signedInUser } from "./server"
+
+async function signOutThroughUserMenu() {
+	const user = userEvent.setup()
+	await user.click(await screen.findByRole("button", { name: /ada lovelace/i }))
+	await user.click(await screen.findByRole("menuitem", { name: "Sign out" }))
+}
 
 describe("sign out", () => {
 	it("lands on /sign-in and asks for the me endpoint again on the next protected visit", async () => {
@@ -27,7 +34,7 @@ describe("sign out", () => {
 		)
 		const { router } = renderApp("/")
 
-		fireEvent.click(await screen.findByRole("button", { name: /sign out/i }))
+		await signOutThroughUserMenu()
 		await waitFor(() => expect(router.state.location.pathname).toBe("/sign-in"))
 
 		const requestsAfterSignOut = meRequests
@@ -53,7 +60,7 @@ describe("sign out", () => {
 			}),
 		)
 		const { router } = renderApp("/")
-		fireEvent.click(await screen.findByRole("button", { name: /sign out/i }))
+		await signOutThroughUserMenu()
 		await waitFor(() => expect(router.state.location.pathname).toBe("/sign-in"))
 		expect(await screen.findByRole("heading", { name: /sign in/i })).toBeInTheDocument()
 	})

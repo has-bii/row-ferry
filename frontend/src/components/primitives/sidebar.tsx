@@ -1,3 +1,4 @@
+import { cva } from "class-variance-authority"
 import type { ComponentProps, ComponentType } from "react"
 
 import { cn } from "@/lib/cn"
@@ -36,6 +37,23 @@ export function SidebarMenuItem(props: ComponentProps<"li">) {
 
 type IconComponent = ComponentType<{ size?: number; stroke?: number; "aria-hidden"?: boolean }>
 
+export const sidebarMenuButtonVariants = cva(
+	"flex w-full items-center gap-2 rounded-md text-left text-sm no-underline transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+	{
+		variants: {
+			size: {
+				default: "h-8 px-2",
+				lg: "h-12 cursor-pointer border-0 bg-transparent p-2 data-open:bg-accent",
+			},
+			isActive: {
+				true: "bg-accent font-medium text-foreground-strong",
+				false: "text-muted-foreground",
+			},
+		},
+		defaultVariants: { size: "default", isActive: false },
+	},
+)
+
 export type SidebarMenuButtonProps = ComponentProps<"a"> & {
 	icon: IconComponent
 	activeIcon: IconComponent
@@ -54,11 +72,7 @@ export function SidebarMenuButton({
 	return (
 		<a
 			aria-current={isActive ? "page" : undefined}
-			className={cn(
-				"flex h-8 items-center gap-2 rounded-md px-2 text-sm text-muted-foreground no-underline transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
-				isActive && "bg-accent font-medium text-foreground-strong",
-				className,
-			)}
+			className={cn(sidebarMenuButtonVariants({ isActive }), className)}
 			{...props}
 		>
 			<ShownIcon size={16} stroke={2.25} aria-hidden />
