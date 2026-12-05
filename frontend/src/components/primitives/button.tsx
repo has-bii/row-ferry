@@ -1,3 +1,4 @@
+import { IconLoader2 } from "@tabler/icons-react"
 import { cva, type VariantProps } from "class-variance-authority"
 import type { ComponentProps } from "react"
 
@@ -18,8 +19,28 @@ export const buttonVariants = cva(
 	},
 )
 
-export type ButtonProps = ComponentProps<"button"> & VariantProps<typeof buttonVariants>
+export type ButtonProps = ComponentProps<"button"> &
+	VariantProps<typeof buttonVariants> & { loading?: boolean }
 
-export function Button({ variant, className, type = "button", ...props }: ButtonProps) {
-	return <button type={type} className={cn(buttonVariants({ variant }), className)} {...props} />
+export function Button({
+	variant,
+	className,
+	type = "button",
+	loading = false,
+	disabled,
+	children,
+	...props
+}: ButtonProps) {
+	return (
+		<button
+			type={type}
+			className={cn(buttonVariants({ variant }), className)}
+			disabled={disabled || loading}
+			aria-busy={loading || undefined}
+			{...props}
+		>
+			{loading && <IconLoader2 size={16} stroke={2.25} aria-hidden className="animate-spin" />}
+			{children}
+		</button>
+	)
 }
