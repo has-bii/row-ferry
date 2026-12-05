@@ -18,13 +18,13 @@ Tabler is the only icon set. Don't hand-draw SVG icons or add another icon libra
 
 ## Tokens
 
-The `Tokens` collection has one mode, `Light`. There is no dark theme, so don't add modes or `dark:` utilities. FigCraft variables are the source of truth. Never hand-edit `frontend/src/tokens.css`; regenerate it after changing a variable:
+The app is dark-only. The `Tokens` collection has one mode, `Dark`; don't add modes or `dark:` utilities. `design/design.md` is the style reference (near-black surfaces, one acid-lime accent, hairline borders, Inter at weights 400/510/590). Tokens keep role names (`background`, `surface`, `foreground`, `accent`, ...), not the reference's palette names. Layering: page canvas `background`, cards and dialogs `surface`, nested panels `surface-raised`. Body text `foreground`, headings `foreground-strong`, secondary `muted`, tertiary `subtle`. `accent` is for the single primary action per view. FigCraft variables are the source of truth. Never hand-edit `frontend/src/tokens.css`; regenerate it after changing a variable:
 
 ```
 run_command variable.export {"format": "tailwind", "path": "<repo>/frontend/src/tokens.css"}
 ```
 
-`styles.css` imports `tokens.css`, which imports Tailwind. Variable names map to CSS custom properties by slash: `color/surface` becomes `--color-surface` (utility `bg-surface`). Use the prefixes Tailwind v4 reads: `color/`, `radius/`, `text/`, `font/`, and `spacing` for the base unit. Bind fills, radii, and text sizes to variables instead of typing raw values.
+`styles.css` imports `tokens.css`, which imports Tailwind. `styles.css` also sets the web-only font stacks, the Inter features (`cv01`, `ss03`, `zero`) and maps `font-medium`/`font-semibold` to 510/590. Variable names map to CSS custom properties by slash: `color/surface` becomes `--color-surface` (utility `bg-surface`). Use the prefixes Tailwind v4 reads: `color/`, `radius/`, `text/`, `font/`, and `spacing` for the base unit. Bind fills, radii, and text sizes to variables instead of typing raw values.
 
 ## Naming
 
