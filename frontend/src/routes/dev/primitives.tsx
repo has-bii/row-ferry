@@ -49,7 +49,7 @@ function Specimen({ title, children }: { title: string; children: ReactNode }) {
 
 function Primitives() {
 	return (
-		<main className="flex min-h-screen flex-col gap-10 bg-surface p-10 font-sans text-foreground">
+		<main className="flex min-h-screen flex-col gap-10 bg-background p-10 font-sans text-foreground">
 			<Specimen title="Button">
 				<Button variant="primary">Run now</Button>
 				<Button variant="secondary">Run now</Button>

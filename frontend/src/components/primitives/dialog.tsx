@@ -25,10 +25,10 @@ export function DialogContent({
 }: WithStringClassName<ComponentProps<typeof DialogContentRoot>>) {
 	return (
 		<>
-			<DialogBackdropRoot className="fixed inset-0 z-40 bg-foreground/40 transition-opacity duration-200 ease-out data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-150" />
+			<DialogBackdropRoot className="fixed inset-0 z-40 bg-background/80 transition-opacity duration-200 ease-out data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-150" />
 			<DialogContentRoot
 				className={cn(
-					"fixed top-1/2 left-1/2 z-50 m-0 flex w-full max-w-110 -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-lg border border-border bg-background p-6 font-sans text-foreground outline-none transition-[opacity,scale] duration-200 ease-out data-starting-style:scale-96 data-starting-style:opacity-0 data-ending-style:scale-96 data-ending-style:opacity-0 data-ending-style:duration-150 motion-reduce:data-starting-style:scale-100 motion-reduce:data-ending-style:scale-100",
+					"fixed top-1/2 left-1/2 z-50 m-0 flex w-full max-w-110 -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-lg border border-border bg-surface p-6 font-sans text-foreground outline-none transition-[opacity,scale] duration-200 ease-out data-starting-style:scale-96 data-starting-style:opacity-0 data-ending-style:scale-96 data-ending-style:opacity-0 data-ending-style:duration-150 motion-reduce:data-starting-style:scale-100 motion-reduce:data-ending-style:scale-100",
 					className,
 				)}
 				{...props}
@@ -51,7 +51,7 @@ export function DialogTitle({
 }: WithStringClassName<ComponentProps<typeof DialogTitleRoot>>) {
 	return (
 		<DialogTitleRoot
-			className={cn("m-0 pr-8 text-lg font-semibold text-foreground", className)}
+			className={cn("m-0 pr-8 text-lg font-semibold text-foreground-strong", className)}
 			{...props}
 		/>
 	)

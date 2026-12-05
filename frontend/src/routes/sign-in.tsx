@@ -19,10 +19,10 @@ export const Route = createFileRoute("/sign-in")({
 
 function SignInPage() {
 	return (
-		<main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-surface px-6">
-			<p className="m-0 text-2xl font-semibold text-foreground">RowFerry</p>
+		<main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background px-6">
+			<p className="m-0 text-2xl font-semibold text-foreground-strong">RowFerry</p>
 			<Card className="w-full max-w-90 items-stretch gap-4 p-6">
-				<h1 className="m-0 text-xl font-semibold text-foreground">Sign in</h1>
+				<h1 className="m-0 text-xl font-semibold text-foreground-strong">Sign in</h1>
 				<SignInForm />
 			</Card>
 		</main>
