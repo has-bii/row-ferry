@@ -10,7 +10,7 @@ The UI is designed in FigCraft before it is built. The design file is `design/ro
 
 ## Tokens
 
-FigCraft variables are the source of truth. Never hand-edit `frontend/src/tokens.css`; regenerate it after changing a variable:
+The `Tokens` collection has one mode, `Light`. There is no dark theme, so don't add modes or `dark:` utilities. FigCraft variables are the source of truth. Never hand-edit `frontend/src/tokens.css`; regenerate it after changing a variable:
 
 ```
 run_command variable.export {"format": "tailwind", "path": "<repo>/frontend/src/tokens.css"}

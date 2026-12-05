@@ -1,24 +1,31 @@
 @import "tailwindcss";
 
-/* Tokens · Mode 1 */
+/* Tokens · Light */
 @theme static {
   --color-background: #FFFFFF;
-  --color-surface: #F8FAFC;
-  --color-border: #E2E8F0;
-  --color-foreground: #0F172A;
-  --color-muted: #64748B;
-  --color-accent: #2563EB;
+  --color-surface: #F5F8F8;
+  --color-border: #DCE3E4;
+  --color-foreground: #0E1B1F;
+  --color-muted: #5B6B70;
+  --color-accent: #0F766E;
   --color-accent-foreground: #FFFFFF;
-  --color-danger: #DC2626;
+  --color-danger: #B91C1C;
   --spacing: 4px;
   --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
   --font-sans: "Inter";
   --text-xs: 12px;
-  --text-sm: 14px;
-  --text-base: 16px;
-  --text-lg: 18px;
-  --text-xl: 24px;
-  --text-2xl: 32px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+  --color-accent-hover: #115E59;
+  --color-ring: #14B8A6;
+  --color-danger-foreground: #FFFFFF;
+  --color-success: #4D7C0F;
+  --color-warning: #B45309;
+  --color-info: #0369A1;
+  --font-mono: "JetBrains Mono";
 }
