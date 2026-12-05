@@ -8,8 +8,10 @@ export const Route = createFileRoute("/_authenticated/")({
 function Home() {
 	return (
 		<main className="mx-auto max-w-xl px-6 py-16">
-			<h1 className="text-4xl font-bold tracking-tight">RowFerry</h1>
-			<p className="mt-3 text-slate-600">Scheduled transfers between PostgreSQL databases.</p>
+			<h1 className="m-0 text-2xl font-semibold text-foreground">RowFerry</h1>
+			<p className="mt-3 mb-0 text-base text-muted">
+				Scheduled transfers between PostgreSQL databases.
+			</p>
 			<div className="mt-8">
 				<SignOutButton />
 			</div>

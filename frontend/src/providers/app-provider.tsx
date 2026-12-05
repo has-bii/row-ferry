@@ -1,7 +1,7 @@
 import { type QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import type { ReactNode } from "react"
 
-export function QueryProvider({
+export function AppProvider({
 	queryClient,
 	children,
 }: {

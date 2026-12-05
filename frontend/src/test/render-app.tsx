@@ -1,7 +1,7 @@
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router"
 import { render } from "@testing-library/react"
 import { createQueryClient } from "@/lib/query-client"
-import { RootProvider } from "@/providers/root-provider"
+import { AppProvider } from "@/providers/app-provider"
 import { getRouter } from "@/router"
 
 export function renderApp(url: string) {
@@ -11,9 +11,9 @@ export function renderApp(url: string) {
 		history: createMemoryHistory({ initialEntries: [url] }),
 	})
 	render(
-		<RootProvider queryClient={queryClient}>
+		<AppProvider queryClient={queryClient}>
 			<RouterProvider router={router} />
-		</RootProvider>,
+		</AppProvider>,
 	)
 	return { router }
 }

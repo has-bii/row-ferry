@@ -35,4 +35,26 @@ describe("sign out", () => {
 		await waitFor(() => expect(meRequests).toBeGreaterThan(requestsAfterSignOut))
 		await waitFor(() => expect(router.state.location.pathname).toBe("/sign-in"))
 	})
+
+	it("lands on /sign-in even when the logout request fails", async () => {
+		let signedIn = true
+		const unauthenticated = () =>
+			errorEnvelope({
+				status: 401,
+				code: "unauthenticated",
+				title: "Sign in required",
+				message: "Sign in to continue.",
+			})
+		server.use(
+			http.get(apiUrl("/auth/me"), () => (signedIn ? envelope(signedInUser) : unauthenticated())),
+			http.post(apiUrl("/auth/logout"), () => {
+				signedIn = false
+				return unauthenticated()
+			}),
+		)
+		const { router } = renderApp("/")
+		fireEvent.click(await screen.findByRole("button", { name: /sign out/i }))
+		await waitFor(() => expect(router.state.location.pathname).toBe("/sign-in"))
+		expect(await screen.findByRole("heading", { name: /sign in/i })).toBeInTheDocument()
+	})
 })

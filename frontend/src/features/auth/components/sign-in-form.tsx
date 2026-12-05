@@ -12,12 +12,16 @@ const fields = [
 	{ name: "password", label: "Password", type: "password", autoComplete: "current-password" },
 ] as const
 
-const errorText = (errors: unknown[]) =>
-	errors
-		.map((error) =>
-			typeof error === "string" ? error : (error as { message?: string } | undefined)?.message,
-		)
-		.find(Boolean)
+type FieldErrorValue = string | { message: string } | undefined
+
+const errorText = (errors: FieldErrorValue[]) =>
+	errors.map((error) => (typeof error === "string" ? error : error?.message)).find(Boolean)
+
+const fieldDetails = (error: unknown) =>
+	isApiError(error) ? fields.filter(({ name }) => error.details?.[name]) : []
+
+const formLevelError = (error: Error | null) =>
+	error && fieldDetails(error).length === 0 ? error : null
 
 export function SignInForm() {
 	const signIn = useSignInMutation()
@@ -38,8 +42,7 @@ export function SignInForm() {
 		},
 	})
 
-	const alertError =
-		signIn.error && !(isApiError(signIn.error) && signIn.error.details) ? signIn.error : null
+	const alertError = formLevelError(signIn.error)
 
 	return (
 		<form

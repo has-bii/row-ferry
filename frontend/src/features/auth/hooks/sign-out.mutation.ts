@@ -7,7 +7,7 @@ export function useSignOutMutation() {
 	const navigate = useNavigate()
 	return useMutation({
 		mutationFn: signOut,
-		onSuccess: async () => {
+		onSettled: async () => {
 			queryClient.clear()
 			await navigate({ to: "/sign-in" })
 		},

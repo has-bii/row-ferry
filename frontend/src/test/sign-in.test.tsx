@@ -25,7 +25,10 @@ describe("sign in", () => {
 	it("lands a User with valid credentials on /", async () => {
 		server.use(
 			meReturnsUnauthorized(),
-			http.post(apiUrl("/auth/login"), () => envelope(signedInUser)),
+			http.post(apiUrl("/auth/login"), () => {
+				server.use(meReturnsUser())
+				return envelope(signedInUser)
+			}),
 		)
 		const { router } = renderApp("/sign-in")
 		await fillAndSubmit("ada@example.com", "correct-horse")
@@ -67,6 +70,26 @@ describe("sign in", () => {
 		expect(await screen.findByText("This email is not allowed.")).toBeInTheDocument()
 		expect(screen.getByText("Password is too long.")).toBeInTheDocument()
 		expect(screen.queryByRole("alert", { name: /check the form/i })).not.toBeInTheDocument()
+	})
+
+	it("shows the alert when server details name no form field", async () => {
+		server.use(
+			meReturnsUnauthorized(),
+			http.post(apiUrl("/auth/login"), () =>
+				errorEnvelope({
+					status: 422,
+					code: "validation_failed",
+					title: "Check the request",
+					message: "The request could not be processed.",
+					details: { tenant: "Unknown tenant." },
+				}),
+			),
+		)
+		renderApp("/sign-in")
+		await fillAndSubmit("ada@example.com", "correct-horse")
+		const alert = await screen.findByRole("alert")
+		expect(alert).toHaveTextContent("Check the request")
+		expect(alert).toHaveTextContent("The request could not be processed.")
 	})
 
 	it("shows the server's title and message for wrong credentials", async () => {

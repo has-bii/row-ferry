@@ -17,4 +17,13 @@ describe("session guard", () => {
 		expect(await screen.findByRole("heading", { name: "RowFerry" })).toBeInTheDocument()
 		expect(router.state.location.pathname).toBe("/")
 	})
+
+	it("sends a User whose Session expired to /sign-in on the next protected navigation", async () => {
+		server.use(meReturnsUser())
+		const { router } = renderApp("/")
+		expect(await screen.findByRole("heading", { name: "RowFerry" })).toBeInTheDocument()
+		server.use(meReturnsUnauthorized())
+		await router.navigate({ to: "/" })
+		await waitFor(() => expect(router.state.location.pathname).toBe("/sign-in"))
+	})
 })
