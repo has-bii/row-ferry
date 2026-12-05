@@ -8,7 +8,6 @@ describe("pages in development", () => {
 	it.each([
 		["/projects", "Projects", "Group your Transfers into Projects."],
 		["/connections", "Connections", "Manage public Connections every Project can use."],
-		["/users", "Users", "Create Users, change their Role, and reset passwords."],
 		["/account", "Account", "Change your password."],
 	])(
 		"%s shows its heading, an In development badge and what's coming",

@@ -1,6 +1,7 @@
 import { type QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { MotionConfig } from "motion/react"
 import type { ReactNode } from "react"
+import { Toaster } from "sonner"
 
 export function AppProvider({
 	queryClient,
@@ -11,7 +12,10 @@ export function AppProvider({
 }) {
 	return (
 		<QueryClientProvider client={queryClient}>
-			<MotionConfig reducedMotion="user">{children}</MotionConfig>
+			<MotionConfig reducedMotion="user">
+				{children}
+				<Toaster theme="dark" position="bottom-right" />
+			</MotionConfig>
 		</QueryClientProvider>
 	)
 }
