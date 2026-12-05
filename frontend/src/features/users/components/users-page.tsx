@@ -41,7 +41,7 @@ export function UsersPage() {
 			<p className="m-0 text-sm text-muted-foreground" aria-live="polite">
 				{users.data
 					? `${users.data.length} ${users.data.length === 1 ? "User" : "Users"}`
-					: "Loading Users..."}
+					: "Loading Users…"}
 			</p>
 			<div className="overflow-hidden rounded-lg border border-border bg-background">
 				<table
@@ -128,17 +128,17 @@ function RowMenu({ user }: { user: User }) {
 					aria-label={`Actions for ${user.name}`}
 					className="flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
 				>
-					<IconDots size={16} stroke={2.25} aria-hidden />
+					<IconDots stroke={2.25} aria-hidden />
 				</MenuTrigger>
 				<MenuContent align="end">
 					<MenuItem
-						icon={<IconPencil size={16} stroke={2.25} aria-hidden />}
+						icon={<IconPencil stroke={2.25} aria-hidden />}
 						onClick={() => setEditOpen(true)}
 					>
 						Edit
 					</MenuItem>
 					<MenuItem
-						icon={<IconKey size={16} aria-hidden />}
+						icon={<IconKey stroke={2.25} aria-hidden />}
 						onClick={() => setSetPasswordOpen(true)}
 					>
 						Set password
@@ -146,7 +146,7 @@ function RowMenu({ user }: { user: User }) {
 					<MenuSeparator />
 					<MenuItem
 						tone="destructive"
-						icon={<IconTrash size={16} aria-hidden />}
+						icon={<IconTrash stroke={2.25} aria-hidden />}
 						onClick={() => setDeleteOpen(true)}
 					>
 						Delete

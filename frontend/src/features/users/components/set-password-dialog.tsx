@@ -1,26 +1,22 @@
 import { useForm } from "@tanstack/react-form"
-import { Alert, AlertDescription, AlertTitle } from "@/components/primitives/alert"
 import { Button } from "@/components/primitives/button"
 import {
 	Dialog,
+	DialogClose,
 	DialogContent,
 	DialogDescription,
 	DialogTitle,
 } from "@/components/primitives/dialog"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/primitives/field"
 import { Input } from "@/components/primitives/input"
-import { isApiError } from "@/lib/api-error"
 import type { User } from "../api/users.api"
 import { useSetPasswordMutation } from "../hooks/set-password.mutation"
 import { type SetPasswordValues, setPasswordSchema } from "../validations/set-password.schema"
+import { errorText, formLevelError, ServerErrorAlert, showServerFieldErrors } from "./form-errors"
 
-type FieldErrorValue = string | { message: string } | undefined
+const fieldNames = ["password"] as const
 
-const errorText = (errors: FieldErrorValue[]) =>
-	errors.map((error) => (typeof error === "string" ? error : error?.message)).find(Boolean)
-
-const formLevelError = (error: Error | null) =>
-	error && !(isApiError(error) && error.details?.password) ? error : null
+const defaultValues: SetPasswordValues = { password: "" }
 
 type SetPasswordDialogProps = {
 	user: User
@@ -29,39 +25,52 @@ type SetPasswordDialogProps = {
 }
 
 export function SetPasswordDialog({ user, open, onOpenChange }: SetPasswordDialogProps) {
+	const setPassword = useSetPasswordMutation(user.id)
+	const saving = setPassword.isPending
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
+		<Dialog
+			open={open}
+			onOpenChange={(next) => {
+				if (saving) return
+				if (!next) setPassword.reset()
+				onOpenChange(next)
+			}}
+		>
 			<DialogContent>
-				{open && <SetPasswordForm user={user} onDone={() => onOpenChange(false)} />}
+				<div className="flex flex-col gap-2">
+					<DialogTitle>Set password</DialogTitle>
+					<DialogDescription>
+						Set a new password for {user.name}. They stay signed in on their current Sessions.
+					</DialogDescription>
+				</div>
+				<SetPasswordForm setPassword={setPassword} onDone={() => onOpenChange(false)} />
 			</DialogContent>
 		</Dialog>
 	)
 }
 
-function SetPasswordForm({ user, onDone }: { user: User; onDone: () => void }) {
-	const setPassword = useSetPasswordMutation(user.id)
+function SetPasswordForm({
+	setPassword,
+	onDone,
+}: {
+	setPassword: ReturnType<typeof useSetPasswordMutation>
+	onDone: () => void
+}) {
+	const saving = setPassword.isPending
 	const form = useForm({
-		defaultValues: { password: "" } satisfies SetPasswordValues,
+		defaultValues,
 		validators: { onSubmit: setPasswordSchema },
 		onSubmit: async ({ value, formApi }) => {
-			const result = await setPassword.mutateAsync(value).then(
-				() => ({ ok: true as const }),
-				(error: unknown) => ({ ok: false as const, error }),
+			const error = await setPassword.mutateAsync(value).then(
+				() => {
+					onDone()
+					return null
+				},
+				(error: unknown) => error,
 			)
-			if (result.ok) {
-				onDone()
-				return
-			}
-			const detail = isApiError(result.error) ? result.error.details?.password : undefined
-			formApi.setFieldMeta("password", (meta) => ({
-				...meta,
-				errorMap: { ...meta.errorMap, onServer: detail },
-			}))
+			showServerFieldErrors(formApi, fieldNames, error)
 		},
 	})
-
-	const alertError = formLevelError(setPassword.error)
-	const saving = setPassword.isPending
 
 	return (
 		<form
@@ -72,32 +81,18 @@ function SetPasswordForm({ user, onDone }: { user: User; onDone: () => void }) {
 				void form.handleSubmit()
 			}}
 		>
-			<div className="flex flex-col gap-2">
-				<DialogTitle>Set password</DialogTitle>
-				<DialogDescription>
-					Set a new password for {user.name}. They stay signed in on their current Sessions.
-				</DialogDescription>
-			</div>
-			{alertError && (
-				<Alert variant="destructive">
-					<AlertTitle>
-						{isApiError(alertError) ? alertError.title : "Something went wrong"}
-					</AlertTitle>
-					<AlertDescription>{alertError.message}</AlertDescription>
-				</Alert>
-			)}
+			<ServerErrorAlert error={formLevelError(setPassword.error, fieldNames)} />
 			<form.Field name="password">
 				{(field) => {
 					const error = errorText(field.state.meta.errors)
 					return (
-						<Field className="max-w-none" invalid={error ? true : undefined}>
+						<Field className="max-w-none" disabled={saving} invalid={error ? true : undefined}>
 							<FieldLabel>New password</FieldLabel>
 							<Input
 								className="max-w-none"
 								name={field.name}
 								type="password"
 								autoComplete="new-password"
-								disabled={saving}
 								value={field.state.value}
 								onBlur={field.handleBlur}
 								onChange={(event) => field.handleChange(event.currentTarget.value)}
@@ -112,9 +107,9 @@ function SetPasswordForm({ user, onDone }: { user: User; onDone: () => void }) {
 				}}
 			</form.Field>
 			<div className="flex justify-end gap-2">
-				<Button variant="secondary" disabled={saving} onClick={onDone}>
+				<DialogClose render={<Button type="button" variant="secondary" />} disabled={saving}>
 					Cancel
-				</Button>
+				</DialogClose>
 				<Button type="submit" loading={saving}>
 					Set password
 				</Button>

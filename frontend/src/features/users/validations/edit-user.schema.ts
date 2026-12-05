@@ -1,8 +1,9 @@
 import { z } from "zod"
+import { nameSchema, roleSchema } from "./user.schema"
 
 export const editUserSchema = z.object({
-	name: z.string().trim().min(1, "Name is required."),
-	role: z.enum(["admin", "member"]),
+	name: nameSchema,
+	role: roleSchema,
 })
 
 export type EditUserValues = z.infer<typeof editUserSchema>

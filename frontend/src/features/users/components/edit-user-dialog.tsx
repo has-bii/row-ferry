@@ -1,6 +1,5 @@
 import { useForm } from "@tanstack/react-form"
-import { Alert, AlertDescription, AlertTitle } from "@/components/primitives/alert"
-import { Button, buttonVariants } from "@/components/primitives/button"
+import { Button } from "@/components/primitives/button"
 import {
 	Dialog,
 	DialogClose,
@@ -11,25 +10,13 @@ import {
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/primitives/field"
 import { Input } from "@/components/primitives/input"
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/primitives/select"
-import { isApiError } from "@/lib/api-error"
 import type { User } from "../api/users.api"
 import { useUpdateUserMutation } from "../hooks/update-user.mutation"
 import { type EditUserValues, editUserSchema } from "../validations/edit-user.schema"
+import { roleOptions } from "../validations/user.schema"
+import { errorText, formLevelError, ServerErrorAlert, showServerFieldErrors } from "./form-errors"
 
-const roles: { value: User["role"]; label: string }[] = [
-	{ value: "admin", label: "Admin" },
-	{ value: "member", label: "Member" },
-]
-
-const formFields = ["name", "role"] as const
-
-type FieldErrorValue = string | { message: string } | undefined
-
-const errorText = (errors: FieldErrorValue[]) =>
-	errors.map((error) => (typeof error === "string" ? error : error?.message)).find(Boolean)
-
-const formLevelError = (error: Error | null) =>
-	error && !(isApiError(error) && formFields.some((name) => error.details?.[name])) ? error : null
+const fieldNames = ["name", "role"] as const
 
 type EditUserDialogProps = {
 	user: User
@@ -38,43 +25,52 @@ type EditUserDialogProps = {
 }
 
 export function EditUserDialog({ user, open, onOpenChange }: EditUserDialogProps) {
+	const update = useUpdateUserMutation(user.id)
+	const saving = update.isPending
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="flex flex-col gap-4">
-				<DialogTitle>Edit user</DialogTitle>
-				<DialogDescription>Change this User's name and Role.</DialogDescription>
-				<EditUserForm user={user} onSaved={() => onOpenChange(false)} />
+		<Dialog
+			open={open}
+			onOpenChange={(next) => {
+				if (saving) return
+				if (!next) update.reset()
+				onOpenChange(next)
+			}}
+		>
+			<DialogContent>
+				<div className="flex flex-col gap-2">
+					<DialogTitle>Edit user</DialogTitle>
+					<DialogDescription>Change this User's name and Role.</DialogDescription>
+				</div>
+				<EditUserForm user={user} update={update} onDone={() => onOpenChange(false)} />
 			</DialogContent>
 		</Dialog>
 	)
 }
 
-function EditUserForm({ user, onSaved }: { user: User; onSaved: () => void }) {
-	const update = useUpdateUserMutation()
+function EditUserForm({
+	user,
+	update,
+	onDone,
+}: {
+	user: User
+	update: ReturnType<typeof useUpdateUserMutation>
+	onDone: () => void
+}) {
+	const saving = update.isPending
 	const form = useForm({
 		defaultValues: { name: user.name, role: user.role } as EditUserValues,
 		validators: { onSubmit: editUserSchema },
 		onSubmit: async ({ value, formApi }) => {
-			const details = await update
-				.mutateAsync({ id: user.id, name: value.name.trim(), role: value.role })
-				.then(
-					() => {
-						onSaved()
-						return undefined
-					},
-					(error: unknown) => (isApiError(error) ? error.details : undefined),
-				)
-			for (const name of formFields) {
-				formApi.setFieldMeta(name, (meta) => ({
-					...meta,
-					errorMap: { ...meta.errorMap, onServer: details?.[name] },
-				}))
-			}
+			const error = await update.mutateAsync({ name: value.name.trim(), role: value.role }).then(
+				() => {
+					onDone()
+					return null
+				},
+				(error: unknown) => error,
+			)
+			showServerFieldErrors(formApi, fieldNames, error)
 		},
 	})
-
-	const saving = update.isPending
-	const alertError = formLevelError(update.error)
 
 	return (
 		<form
@@ -85,25 +81,17 @@ function EditUserForm({ user, onSaved }: { user: User; onSaved: () => void }) {
 				void form.handleSubmit()
 			}}
 		>
-			{alertError && (
-				<Alert variant="destructive">
-					<AlertTitle>
-						{isApiError(alertError) ? alertError.title : "Something went wrong"}
-					</AlertTitle>
-					<AlertDescription>{alertError.message}</AlertDescription>
-				</Alert>
-			)}
+			<ServerErrorAlert error={formLevelError(update.error, fieldNames)} />
 			<form.Field name="name">
 				{(field) => {
 					const error = errorText(field.state.meta.errors)
 					return (
-						<Field className="max-w-none" invalid={error ? true : undefined} disabled={saving}>
+						<Field className="max-w-none" disabled={saving} invalid={error ? true : undefined}>
 							<FieldLabel>Name</FieldLabel>
 							<Input
 								className="max-w-none"
 								name={field.name}
 								autoComplete="off"
-								disabled={saving}
 								value={field.state.value}
 								onBlur={field.handleBlur}
 								onChange={(event) => field.handleChange(event.currentTarget.value)}
@@ -115,40 +103,41 @@ function EditUserForm({ user, onSaved }: { user: User; onSaved: () => void }) {
 			</form.Field>
 			<Field className="max-w-none" disabled>
 				<FieldLabel>Email</FieldLabel>
-				<Input className="max-w-none" value={user.email} disabled readOnly />
+				<Input className="max-w-none" value={user.email} readOnly />
 				<FieldDescription>Email can't be changed.</FieldDescription>
 			</Field>
 			<form.Field name="role">
 				{(field) => {
 					const error = errorText(field.state.meta.errors)
 					return (
-						<Field className="max-w-none" invalid={error ? true : undefined} disabled={saving}>
+						<Field className="max-w-none" disabled={saving} invalid={error ? true : undefined}>
 							<FieldLabel>Role</FieldLabel>
 							<Select
-								items={roles}
+								items={roleOptions}
 								value={field.state.value}
 								disabled={saving}
-								onValueChange={(role) => {
-									if (role === "admin" || role === "member") field.handleChange(role)
-								}}
+								onValueChange={(value) => value && field.handleChange(value)}
 							>
 								<SelectTrigger className="max-w-none" />
 								<SelectContent>
-									{roles.map((role) => (
+									{roleOptions.map((role) => (
 										<SelectItem key={role.value} value={role.value}>
 											{role.label}
 										</SelectItem>
 									))}
 								</SelectContent>
 							</Select>
-							<FieldDescription>Admins can manage Users.</FieldDescription>
-							{error && <FieldError match>{error}</FieldError>}
+							{error ? (
+								<FieldError match>{error}</FieldError>
+							) : (
+								<FieldDescription>Admins can manage Users.</FieldDescription>
+							)}
 						</Field>
 					)
 				}}
 			</form.Field>
 			<div className="flex justify-end gap-2">
-				<DialogClose disabled={saving} className={buttonVariants({ variant: "secondary" })}>
+				<DialogClose render={<Button type="button" variant="secondary" />} disabled={saving}>
 					Cancel
 				</DialogClose>
 				<Button type="submit" loading={saving}>

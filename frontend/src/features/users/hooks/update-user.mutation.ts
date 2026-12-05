@@ -1,11 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { updateUser } from "../api/users.api"
+import { type UpdateUserRequest, updateUser } from "../api/users.api"
 import { usersQueryOptions } from "../queries/users.query"
 
-export function useUpdateUserMutation() {
+export function useUpdateUserMutation(id: string) {
 	const queryClient = useQueryClient()
 	return useMutation({
-		mutationFn: updateUser,
+		mutationFn: (body: UpdateUserRequest) => updateUser(id, body),
 		onSettled: () => queryClient.invalidateQueries({ queryKey: usersQueryOptions().queryKey }),
 	})
 }

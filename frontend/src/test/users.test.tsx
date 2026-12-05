@@ -83,7 +83,7 @@ describe("users page", () => {
 		)
 		renderApp("/users")
 
-		expect(await screen.findByText("Loading Users...")).toBeInTheDocument()
+		expect(await screen.findByText("Loading Users…")).toBeInTheDocument()
 		expect(screen.queryByText(/^\d+ Users?$/)).not.toBeInTheDocument()
 	})
 

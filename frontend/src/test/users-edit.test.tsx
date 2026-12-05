@@ -64,6 +64,7 @@ describe("edit user", () => {
 			}),
 		)
 		const { user, dialog } = await openEditDialog()
+		await waitFor(() => expect(state.listCalls).toBe(1))
 
 		const name = dialog.getByRole("textbox", { name: "Name" })
 		await user.clear(name)
@@ -77,6 +78,26 @@ describe("edit user", () => {
 		)
 		expect(body).toEqual({ name: "Grace B. Hopper", role: "member" })
 		expect(await screen.findByText("Grace B. Hopper")).toBeInTheDocument()
+		expect(state.listCalls).toBe(2)
+	})
+
+	it("resets edited values and errors when reopened", async () => {
+		serveUsers([me, grace])
+		const { user, dialog } = await openEditDialog()
+
+		await user.clear(dialog.getByRole("textbox", { name: "Name" }))
+		await user.click(dialog.getByRole("button", { name: "Save" }))
+		expect(await dialog.findByText("Name is required.")).toBeInTheDocument()
+		await user.click(dialog.getByRole("button", { name: "Cancel" }))
+		await waitFor(() =>
+			expect(screen.queryByRole("dialog", { name: "Edit user" })).not.toBeInTheDocument(),
+		)
+
+		await user.click(screen.getByRole("button", { name: "Actions for Grace Hopper" }))
+		await user.click(await screen.findByRole("menuitem", { name: "Edit" }))
+		const reopened = within(await screen.findByRole("dialog", { name: "Edit user" }))
+		expect(reopened.getByRole("textbox", { name: "Name" })).toHaveValue("Grace Hopper")
+		expect(reopened.queryByText("Name is required.")).not.toBeInTheDocument()
 	})
 
 	it("disables the fields and shows the saving state while the request is in flight", async () => {

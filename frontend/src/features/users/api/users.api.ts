@@ -5,17 +5,18 @@ export type { User }
 
 export type CreateUserRequest = Pick<User, "email" | "name" | "role"> & { password: string }
 
-export type UpdateUserInput = { id: string; name: string; role: User["role"] }
+export type UpdateUserRequest = Pick<User, "name" | "role">
+
+export type SetUserPasswordRequest = { password: string }
 
 export const listUsers = () => apiGet<User[]>("/users")
 
 export const createUser = (body: CreateUserRequest) => apiPost<User>("/users", body)
 
-export const updateUser = ({ id, ...body }: UpdateUserInput) => apiPatch<User>(`/users/${id}`, body)
+export const updateUser = (id: string, body: UpdateUserRequest) =>
+	apiPatch<User>(`/users/${id}`, body)
+
+export const setUserPassword = (id: string, body: SetUserPasswordRequest) =>
+	apiPatch<User>(`/users/${id}`, body)
 
 export const deleteUser = (id: string) => apiDelete<null>(`/users/${id}`)
-
-export type SetPasswordRequest = { password: string }
-
-export const setUserPassword = (id: string, body: SetPasswordRequest) =>
-	apiPatch<User>(`/users/${id}`, body)
