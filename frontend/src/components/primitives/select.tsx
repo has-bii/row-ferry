@@ -1,3 +1,4 @@
+import { IconCheck, IconChevronDown } from "@tabler/icons-react"
 import {
 	SelectContent as SelectContentRoot,
 	SelectItemIndicator,
@@ -7,10 +8,7 @@ import {
 	SelectValue,
 } from "@ui-sdk/react/select"
 import type { ComponentProps, ReactNode } from "react"
-
 import { cn } from "@/lib/cn"
-
-import { IconCheck, IconChevronDown } from "@tabler/icons-react"
 
 export { SelectRoot as Select, SelectValue }
 

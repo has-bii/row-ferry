@@ -1,9 +1,7 @@
+import { IconCheck } from "@tabler/icons-react"
 import { CheckboxIndicator, Checkbox as CheckboxRoot } from "@ui-sdk/react/checkbox"
 import type { ComponentProps } from "react"
-
 import { cn } from "@/lib/cn"
-
-import { IconCheck } from "@tabler/icons-react"
 
 export type CheckboxProps = Omit<ComponentProps<typeof CheckboxRoot>, "className" | "children"> & {
 	className?: string

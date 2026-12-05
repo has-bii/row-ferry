@@ -1,0 +1,20 @@
+import { screen, waitFor } from "@testing-library/react"
+import { describe, expect, it } from "vitest"
+import { renderApp } from "./render-app"
+import { meReturnsUnauthorized, meReturnsUser, server } from "./server"
+
+describe("session guard", () => {
+	it("sends a User without a Session from / to /sign-in", async () => {
+		server.use(meReturnsUnauthorized())
+		const { router } = renderApp("/")
+		await waitFor(() => expect(router.state.location.pathname).toBe("/sign-in"))
+		expect(await screen.findByRole("heading", { name: /sign in/i })).toBeInTheDocument()
+	})
+
+	it("shows the home page to a User with a Session", async () => {
+		server.use(meReturnsUser())
+		const { router } = renderApp("/")
+		expect(await screen.findByRole("heading", { name: "RowFerry" })).toBeInTheDocument()
+		expect(router.state.location.pathname).toBe("/")
+	})
+})

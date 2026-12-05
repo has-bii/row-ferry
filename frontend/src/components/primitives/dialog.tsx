@@ -1,3 +1,4 @@
+import { IconX } from "@tabler/icons-react"
 import {
 	DialogBackdrop as DialogBackdropRoot,
 	DialogClose,
@@ -8,10 +9,7 @@ import {
 	DialogTrigger,
 } from "@ui-sdk/react/dialog"
 import type { ComponentProps, ReactNode } from "react"
-
 import { cn } from "@/lib/cn"
-
-import { IconX } from "@tabler/icons-react"
 
 export { DialogClose, DialogRoot as Dialog, DialogTrigger }
 
