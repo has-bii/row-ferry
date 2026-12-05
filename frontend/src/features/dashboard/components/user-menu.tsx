@@ -1,5 +1,4 @@
 import { IconLogout, IconSelector, IconSettings } from "@tabler/icons-react"
-import { Badge } from "@/components/primitives/badge"
 import {
 	Menu,
 	MenuContent,
@@ -10,8 +9,6 @@ import {
 import { SidebarMenuButton } from "@/components/primitives/sidebar"
 import type { User } from "@/features/auth/api/auth.api"
 import { useSignOutMutation } from "@/features/auth/hooks/sign-out.mutation"
-
-const roleLabels = { admin: "Admin", member: "Member" } as const
 
 function initialsOf(name: string) {
 	return name
@@ -34,10 +31,9 @@ export function UserMenu({ user }: { user: User }) {
 				>
 					{initialsOf(user.name)}
 				</span>
-				<span className="flex min-w-0 flex-1 flex-col items-start gap-1">
-					<span className="w-full truncate font-medium text-foreground-strong">{user.name}</span>
-					<span className="w-full truncate text-xs text-muted-foreground">{user.email}</span>
-					<Badge tone="neutral">{roleLabels[user.role]}</Badge>
+				<span className="flex min-w-0 flex-1 flex-col gap-1">
+					<span className="truncate font-medium text-foreground-strong">{user.name}</span>
+					<span className="truncate text-xs text-muted-foreground">{user.email}</span>
 				</span>
 				<IconSelector
 					size={16}

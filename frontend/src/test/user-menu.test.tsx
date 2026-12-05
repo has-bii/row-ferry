@@ -8,14 +8,14 @@ import { apiUrl, envelope, server, signedInUser } from "./server"
 const findUserCard = () => screen.findByRole("button", { name: /ada lovelace/i })
 
 describe("user card", () => {
-	it("shows the signed-in User's initials, name, Role and email", async () => {
+	it("shows the signed-in User's initials, name and email, without the Role", async () => {
 		server.use(http.get(apiUrl("/auth/me"), () => envelope({ ...signedInUser, role: "member" })))
 		renderApp("/")
 
 		const card = within(await findUserCard())
 		expect(card.getByText("AL")).toBeInTheDocument()
 		expect(card.getByText("Ada Lovelace")).toBeInTheDocument()
-		expect(card.getByText("Member")).toBeInTheDocument()
+		expect(card.queryByText("Member")).not.toBeInTheDocument()
 		expect(card.getByText("ada@example.com")).toBeInTheDocument()
 	})
 
