@@ -3,7 +3,7 @@ import type { ComponentProps } from "react"
 
 import { cn } from "@/lib/cn"
 
-import { CheckIcon } from "./icons"
+import { IconCheck } from "@tabler/icons-react"
 
 export type CheckboxProps = Omit<ComponentProps<typeof CheckboxRoot>, "className" | "children"> & {
 	className?: string
@@ -19,7 +19,7 @@ export function Checkbox({ className, ...props }: CheckboxProps) {
 			{...props}
 		>
 			<CheckboxIndicator className="flex transition-[opacity,scale] duration-150 ease-out data-starting-style:scale-50 data-starting-style:opacity-0 data-ending-style:scale-50 data-ending-style:opacity-0 data-ending-style:duration-100 motion-reduce:data-starting-style:scale-100 motion-reduce:data-ending-style:scale-100">
-				<CheckIcon className="size-3.5" />
+				<IconCheck size={14} stroke={2.25} aria-hidden />
 			</CheckboxIndicator>
 		</CheckboxRoot>
 	)

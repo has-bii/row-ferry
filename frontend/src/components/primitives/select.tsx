@@ -10,7 +10,7 @@ import type { ComponentProps, ReactNode } from "react"
 
 import { cn } from "@/lib/cn"
 
-import { CheckIcon, ChevronDownIcon } from "./icons"
+import { IconCheck, IconChevronDown } from "@tabler/icons-react"
 
 export { SelectRoot as Select, SelectValue }
 
@@ -33,7 +33,12 @@ export function SelectTrigger({
 			{...props}
 		>
 			{children ?? <SelectValue />}
-			<ChevronDownIcon className="size-4 shrink-0 text-muted transition-transform duration-200 ease-out in-data-open:rotate-180 motion-reduce:transition-none" />
+			<IconChevronDown
+				size={16}
+				stroke={2.25}
+				aria-hidden
+				className="shrink-0 text-muted transition-transform duration-200 ease-out in-data-open:rotate-180 motion-reduce:transition-none"
+			/>
 		</SelectTriggerRoot>
 	)
 }
@@ -69,7 +74,7 @@ export function SelectItem({
 		>
 			{children}
 			<SelectItemIndicator className="flex text-accent">
-				<CheckIcon className="size-4" />
+				<IconCheck size={16} stroke={2.25} aria-hidden />
 			</SelectItemIndicator>
 		</SelectItemRoot>
 	)
