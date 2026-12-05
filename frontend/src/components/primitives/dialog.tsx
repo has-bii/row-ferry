@@ -1,3 +1,4 @@
+import { IconX } from "@tabler/icons-react"
 import {
 	DialogBackdrop as DialogBackdropRoot,
 	DialogClose,
@@ -8,10 +9,7 @@ import {
 	DialogTrigger,
 } from "@ui-sdk/react/dialog"
 import type { ComponentProps, ReactNode } from "react"
-
 import { cn } from "@/lib/cn"
-
-import { XIcon } from "./icons"
 
 export { DialogClose, DialogRoot as Dialog, DialogTrigger }
 
@@ -40,7 +38,7 @@ export function DialogContent({
 					aria-label="Close"
 					className="absolute top-6 right-5 flex size-6 cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 text-muted outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 				>
-					<XIcon className="size-3.5" />
+					<IconX size={14} stroke={2.25} aria-hidden />
 				</DialogClose>
 			</DialogContentRoot>
 		</>

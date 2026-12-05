@@ -1,6 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/primitives/alert"
 import {
 	AlertDialog,
 	AlertDialogActions,
@@ -143,6 +144,30 @@ function Primitives() {
 					</FieldLabel>
 					<FieldDescription>Deletes every row in the destination table first.</FieldDescription>
 				</Field>
+			</Specimen>
+
+			<Specimen title="Alert">
+				<div className="flex w-90 flex-col gap-3">
+					<Alert variant="danger">
+						<AlertTitle>Email or password is incorrect.</AlertTitle>
+					</Alert>
+					<Alert variant="danger">
+						<AlertTitle>Email or password is incorrect.</AlertTitle>
+						<AlertDescription>Check your email and password, then try again.</AlertDescription>
+					</Alert>
+					<Alert variant="success">
+						<AlertTitle>User created.</AlertTitle>
+						<AlertDescription>They can sign in with the password you set.</AlertDescription>
+					</Alert>
+					<Alert variant="info">
+						<AlertTitle>The next Run starts at 02:00.</AlertTitle>
+						<AlertDescription>Transfers queued before then run in order.</AlertDescription>
+					</Alert>
+					<Alert variant="warning">
+						<AlertTitle>Destination Connection is slow to respond.</AlertTitle>
+						<AlertDescription>Runs may take longer than usual.</AlertDescription>
+					</Alert>
+				</div>
 			</Specimen>
 
 			<Specimen title="Badge">

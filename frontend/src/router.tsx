@@ -1,15 +1,24 @@
-import { createRouter as createTanStackRouter } from "@tanstack/react-router"
+import type { QueryClient } from "@tanstack/react-query"
+import { createRouter as createTanStackRouter, type RouterHistory } from "@tanstack/react-router"
 import { routeTree } from "./routeTree.gen"
 
-export function getRouter() {
-	const router = createTanStackRouter({
+export type RouterContext = { queryClient: QueryClient }
+
+export function getRouter({
+	queryClient,
+	history,
+}: {
+	queryClient: QueryClient
+	history?: RouterHistory
+}) {
+	return createTanStackRouter({
 		routeTree,
+		history,
+		context: { queryClient },
 		scrollRestoration: true,
 		defaultPreload: "intent",
 		defaultPreloadStaleTime: 0,
 	})
-
-	return router
 }
 
 declare module "@tanstack/react-router" {

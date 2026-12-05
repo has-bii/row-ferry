@@ -8,6 +8,14 @@ The UI is designed in FigCraft before it is built. The design file is `design/ro
 - **Components**: one FigCraft component per React component.
 - **Screens**: one top-level frame per route.
 
+## Icons
+
+Tabler is the only icon set. Don't hand-draw SVG icons or add another icon library.
+
+- **Code**: import from `@tabler/icons-react` at the use site, e.g. `<IconCheck size={16} stroke={2.25} />`. Size 16 is the default; override `size` per use site only when the design calls for it, and don't size icons with Tailwind classes. Tabler draws on a 24-unit grid and `stroke` is in grid units, so `stroke={2.25}` renders the 1.5px line the FigCraft components use. Pass `aria-hidden` unless the icon is the only label.
+- **Variant**: outline by default. Use the filled variant (`IconStarFilled`) only to show an active state.
+- **FigCraft**: icons live on the **Icons** page as components named after their React import (`IconCheck`). Import a Tabler SVG as a component when a design first needs it; don't bulk-import the set.
+
 ## Tokens
 
 The `Tokens` collection has one mode, `Light`. There is no dark theme, so don't add modes or `dark:` utilities. FigCraft variables are the source of truth. Never hand-edit `frontend/src/tokens.css`; regenerate it after changing a variable:
