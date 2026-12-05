@@ -2,176 +2,110 @@ package user
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"time"
+	"strings"
+
+	"github.com/google/uuid"
 
 	"github.com/has-bii/row-ferry/backend/internal/platform/password"
 )
 
-// Service manages Users on behalf of an Admin.
-type Service struct {
-	users Repository
-	tx    TxRunner
-	now   func() time.Time
+type service struct {
+	store Store
 }
 
-// NewService builds a Service that reads the current time from now.
-func NewService(users Repository, tx TxRunner, now func() time.Time) *Service {
-	return &Service{users: users, tx: tx, now: now}
+func NewService(store Store) Service {
+	return &service{store: store}
 }
 
-// Create validates u and stores it. Errors are *ValidationError or
-// ErrDuplicateEmail for bad input.
-func (s *Service) Create(ctx context.Context, u NewUser) (User, error) {
-	email, err := NormalizeEmail(u.Email)
+func (s *service) Create(ctx context.Context, in CreateInput) (User, error) {
+	hash, err := hashPassword(in.Password)
 	if err != nil {
 		return User{}, err
 	}
-	name, err := NormalizeDisplayName(u.DisplayName)
-	if err != nil {
-		return User{}, err
-	}
-	if _, err := ParseRole(string(u.Role)); err != nil {
-		return User{}, err
-	}
-	if err := ValidatePassword(u.Password); err != nil {
-		return User{}, err
-	}
-	hash, err := password.Hash(u.Password)
-	if err != nil {
-		return User{}, fmt.Errorf("hash password: %w", err)
-	}
-	created, err := s.users.Create(ctx, User{Email: email, DisplayName: name, PasswordHash: hash, Role: u.Role}, s.now())
-	if err != nil && !errors.Is(err, ErrDuplicateEmail) {
-		return User{}, fmt.Errorf("insert user: %w", err)
-	}
-	return created, err
-}
-
-func (s *Service) List(ctx context.Context) ([]User, error) {
-	users, err := s.users.List(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("list users: %w", err)
-	}
-	return users, nil
-}
-
-// Get returns the User with id, or ErrNotFound.
-func (s *Service) Get(ctx context.Context, id int64) (User, error) {
-	u, err := s.users.GetByID(ctx, id)
-	if err != nil && !errors.Is(err, ErrNotFound) {
-		return User{}, fmt.Errorf("get user: %w", err)
-	}
-	return u, err
-}
-
-// Update applies c to the User with id. Errors are *ValidationError,
-// ErrDuplicateEmail, ErrNotFound or ErrLastAdmin.
-func (s *Service) Update(ctx context.Context, id int64, c Changes) (User, error) {
-	if c.Email != nil {
-		email, err := NormalizeEmail(*c.Email)
-		if err != nil {
-			return User{}, err
-		}
-		c.Email = &email
-	}
-	if c.DisplayName != nil {
-		name, err := NormalizeDisplayName(*c.DisplayName)
-		if err != nil {
-			return User{}, err
-		}
-		c.DisplayName = &name
-	}
-	if c.Role != nil {
-		if _, err := ParseRole(string(*c.Role)); err != nil {
-			return User{}, err
-		}
-	}
-	removesAdmin := c.Role != nil && *c.Role != RoleAdmin
-	var out User
-	err := s.change(ctx, id, removesAdmin, func(r Repos, cur User) (err error) {
-		if c.Email != nil {
-			cur.Email = *c.Email
-		}
-		if c.DisplayName != nil {
-			cur.DisplayName = *c.DisplayName
-		}
-		if c.Role != nil {
-			cur.Role = *c.Role
-		}
-		out, err = r.Users().UpdateProfile(ctx, cur, s.now())
-		return err
+	return s.store.Create(ctx, CreateParams{
+		Email:        normalizeEmail(in.Email),
+		Name:         strings.TrimSpace(in.Name),
+		Role:         in.Role,
+		PasswordHash: hash,
 	})
-	return out, err
 }
 
-// Disable blocks the User from signing in and ends all of their Sessions.
-// Errors are ErrNotFound or ErrLastAdmin.
-func (s *Service) Disable(ctx context.Context, id int64) (User, error) {
-	var out User
-	err := s.change(ctx, id, true, func(r Repos, cur User) (err error) {
-		at := cur.DisabledAt
-		if at == nil {
-			now := s.now()
-			at = &now
-		}
-		out, err = r.Users().SetDisabledAt(ctx, id, at, s.now())
+func (s *service) List(ctx context.Context) ([]User, error) {
+	return s.store.List(ctx)
+}
+
+func (s *service) Update(ctx context.Context, actorID, id uuid.UUID, in UpdateInput) (User, error) {
+	if actorID == id {
+		return User{}, ErrSelfManage
+	}
+	p := UpdateParams{Role: in.Role}
+	if in.Password != nil {
+		hash, err := hashPassword(*in.Password)
 		if err != nil {
+			return User{}, err
+		}
+		p.PasswordHash = &hash
+	}
+	if in.Email != nil {
+		email := normalizeEmail(*in.Email)
+		p.Email = &email
+	}
+	if in.Name != nil {
+		name := strings.TrimSpace(*in.Name)
+		p.Name = &name
+	}
+	if in.Role == nil || *in.Role != RoleMember {
+		return s.store.UpdateByID(ctx, id, p)
+	}
+	var updated User
+	err := s.store.Tx(ctx, func(tx Store) error {
+		if err := ensureNotLastAdmin(ctx, tx, id); err != nil {
 			return err
 		}
-		return r.Sessions().DeleteForUser(ctx, id)
-	})
-	return out, err
-}
-
-// Enable lets a disabled User sign in again. Errors are ErrNotFound.
-func (s *Service) Enable(ctx context.Context, id int64) (User, error) {
-	var out User
-	err := s.change(ctx, id, false, func(r Repos, _ User) (err error) {
-		out, err = r.Users().SetDisabledAt(ctx, id, nil, s.now())
+		var err error
+		updated, err = tx.UpdateByID(ctx, id, p)
 		return err
 	})
-	return out, err
+	return updated, err
 }
 
-// SetPassword replaces the User's password and ends all of their Sessions.
-// Errors are *ValidationError or ErrNotFound.
-func (s *Service) SetPassword(ctx context.Context, id int64, plain string) error {
-	if err := ValidatePassword(plain); err != nil {
+func (s *service) Delete(ctx context.Context, actorID, id uuid.UUID) error {
+	if actorID == id {
+		return ErrSelfManage
+	}
+	return s.store.Tx(ctx, func(tx Store) error {
+		if err := ensureNotLastAdmin(ctx, tx, id); err != nil {
+			return err
+		}
+		return tx.DeleteByID(ctx, id)
+	})
+}
+
+func ensureNotLastAdmin(ctx context.Context, tx Store, id uuid.UUID) error {
+	admins, err := tx.LockAdmins(ctx)
+	if err != nil {
 		return err
 	}
+	target, err := tx.GetByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	if target.Role == RoleAdmin && admins <= 1 {
+		return ErrLastAdmin
+	}
+	return nil
+}
+
+func hashPassword(plain string) (string, error) {
 	hash, err := password.Hash(plain)
 	if err != nil {
-		return fmt.Errorf("hash password: %w", err)
+		return "", fmt.Errorf("hash password: %w", err)
 	}
-	return s.change(ctx, id, false, func(r Repos, _ User) error {
-		if err := r.Users().SetPasswordHash(ctx, id, hash, s.now()); err != nil {
-			return err
-		}
-		return r.Sessions().DeleteForUser(ctx, id)
-	})
+	return hash, nil
 }
 
-// change runs apply on the locked User in one transaction. When removesAdmin
-// is set and the User is an active Admin, the change is refused if no other
-// active Admin remains.
-func (s *Service) change(ctx context.Context, id int64, removesAdmin bool, apply func(Repos, User) error) error {
-	return s.tx.InTx(ctx, func(r Repos) error {
-		admins, err := r.Users().LockActiveAdminIDs(ctx)
-		if err != nil {
-			return fmt.Errorf("lock admins: %w", err)
-		}
-		cur, err := r.Users().GetByIDForUpdate(ctx, id)
-		if errors.Is(err, ErrNotFound) {
-			return err
-		}
-		if err != nil {
-			return fmt.Errorf("load user: %w", err)
-		}
-		if removesAdmin && cur.ActiveAdmin() && len(admins) <= 1 {
-			return ErrLastAdmin
-		}
-		return apply(r, cur)
-	})
+// normalizeEmail returns email trimmed and lowercased, the form Users are stored under.
+func normalizeEmail(email string) string {
+	return strings.ToLower(strings.TrimSpace(email))
 }

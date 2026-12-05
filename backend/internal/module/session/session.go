@@ -1,32 +1,66 @@
-// Package session owns stored Sessions. It has no service or handler; auth
-// and user end and resolve Sessions through Repository.
+// Package session owns server-side Session storage.
 package session
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
 	"errors"
 	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/has-bii/row-ferry/backend/internal/module/user"
 )
 
-// ErrNoSession is returned for a missing, unknown, expired or revoked Session,
-// or one whose User is disabled.
-var ErrNoSession = errors.New("no valid session")
+// ErrNotFound means no unexpired Session matches the lookup.
+var ErrNotFound = errors.New("session not found")
 
-// Session is a stored Session. IDHash is the hash of the client's token; the
-// token itself is never stored.
+// Session is proof that a User has signed in. ID is the SHA-256 hash of the
+// token the client holds; the token itself is never stored.
 type Session struct {
-	IDHash    []byte
-	UserID    int64
+	ID        []byte
+	UserID    uuid.UUID
 	CreatedAt time.Time
 	ExpiresAt time.Time
 }
 
-type Repository interface {
-	Create(ctx context.Context, s Session) error
-	// ActiveUserID returns the User behind idHash, or ErrNoSession when the
-	// Session is unknown, expired at now, or its User is disabled.
-	ActiveUserID(ctx context.Context, idHash []byte, now time.Time) (int64, error)
-	Delete(ctx context.Context, idHash []byte) error
-	DeleteForUser(ctx context.Context, userID int64) error
-	DeleteOthersForUser(ctx context.Context, userID int64, keepIDHash []byte) error
+// Holder is the User behind an unexpired Session, with their current Role.
+type Holder struct {
+	UserID uuid.UUID
+	Role   user.Role
+}
+
+// CreateParams describes a new Session.
+type CreateParams struct {
+	ID     []byte
+	UserID uuid.UUID
+}
+
+// Store persists Sessions.
+type Store interface {
+	// Create starts a Session that expires 24 hours later by the database clock.
+	Create(ctx context.Context, p CreateParams) (Session, error)
+	// GetHolder returns ErrNotFound when no unexpired Session has id.
+	GetHolder(ctx context.Context, id []byte) (Holder, error)
+	// Delete succeeds even when no Session has id.
+	Delete(ctx context.Context, id []byte) error
+	DeleteExpiredByUser(ctx context.Context, userID uuid.UUID) error
+}
+
+// NewToken returns a random token for the client and the ID to store for it.
+func NewToken() (token string, id []byte, err error) {
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		return "", nil, err
+	}
+	token = base64.RawURLEncoding.EncodeToString(b)
+	return token, IDFor(token), nil
+}
+
+// IDFor returns the stored ID of token.
+func IDFor(token string) []byte {
+	sum := sha256.Sum256([]byte(token))
+	return sum[:]
 }

@@ -2,151 +2,129 @@ package user
 
 import (
 	"errors"
-	"log/slog"
-	"net/http"
-	"strconv"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 
-	"github.com/has-bii/row-ferry/backend/internal/platform/httpx"
+	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/apperr"
 	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/middleware"
+	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/response"
 )
 
-// Handler serves admin User management under /users.
+var (
+	errInvalidJSON = apperr.BadRequest("invalid_json", "Invalid request", "The request body must be valid JSON.")
+	errEmailTaken  = apperr.Conflict("email_taken", "Email already in use", "Another user already has this email address.")
+	errNotFound    = apperr.NotFound("user_not_found", "User not found", "This user does not exist or was deleted.")
+	errInvalidID   = apperr.BadRequest("invalid_user_id", "Invalid user ID", "The user ID in the address is not valid.")
+	errSelfManage  = apperr.Forbidden("self_manage_forbidden", "Not allowed on your own account", "You cannot change or delete your own account here.")
+	errEmptyUpdate = apperr.BadRequest("empty_update", "Nothing to update", "Provide at least one field to change.")
+	errLastAdmin   = apperr.Conflict("last_admin", "Last Admin", "RowFerry must keep at least one Admin.")
+)
+
 type Handler struct {
-	svc    *Service
-	logger *slog.Logger
+	svc Service
 }
 
-func NewHandler(svc *Service, logger *slog.Logger) *Handler {
-	return &Handler{svc: svc, logger: logger}
+func NewHandler(svc Service) *Handler {
+	return &Handler{svc: svc}
 }
 
-func (h *Handler) Mount(g httpx.Groups) {
-	admin := g.Protected.Group("/users", middleware.RequireAdmin())
-	admin.POST("", h.create)
-	admin.GET("", h.list)
-	admin.GET("/:id", h.get)
-	admin.PATCH("/:id", h.update)
-	admin.POST("/:id/disable", h.disable)
-	admin.POST("/:id/enable", h.enable)
-	admin.PUT("/:id/password", h.setPassword)
+// RegisterRoutes mounts the User administration routes, all Admin-only.
+func (h *Handler) RegisterRoutes(r gin.IRouter) {
+	users := r.Group("/users", middleware.RequireAuth(), middleware.RequireAdmin())
+	users.GET("", h.list)
+	users.POST("", h.create)
+	users.PATCH("/:id", h.update)
+	users.DELETE("/:id", h.delete)
 }
 
 func (h *Handler) create(c *gin.Context) {
-	var req createRequest
-	if !bindJSON(c, &req) {
+	var req CreateUserRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, errInvalidJSON)
 		return
 	}
-	u, err := h.svc.Create(c.Request.Context(), NewUser{Email: req.Email, DisplayName: req.DisplayName, Password: req.Password, Role: Role(req.Role)})
+	if fields := req.Validate(); fields != nil {
+		response.Error(c, apperr.Validation(fields))
+		return
+	}
+	u, err := h.svc.Create(c.Request.Context(), req.toInput())
 	if err != nil {
-		h.writeError(c, "create user", err)
+		response.Error(c, toAppErr(err))
 		return
 	}
-	c.JSON(http.StatusCreated, toResponse(u))
+	response.Created(c, ToUserResponse(u))
 }
 
 func (h *Handler) list(c *gin.Context) {
 	users, err := h.svc.List(c.Request.Context())
 	if err != nil {
-		h.writeError(c, "list users", err)
+		response.Error(c, toAppErr(err))
 		return
 	}
-	body := make([]userResponse, len(users))
-	for i, u := range users {
-		body[i] = toResponse(u)
-	}
-	c.JSON(http.StatusOK, body)
-}
-
-func (h *Handler) get(c *gin.Context) {
-	if id, ok := idParam(c); ok {
-		u, err := h.svc.Get(c.Request.Context(), id)
-		h.writeUser(c, "get user", u, err)
-	}
+	response.OK(c, toUserResponses(users))
 }
 
 func (h *Handler) update(c *gin.Context) {
-	id, ok := idParam(c)
+	id, ok := pathID(c)
 	if !ok {
 		return
 	}
-	var req updateRequest
-	if !bindJSON(c, &req) {
+	var req UpdateUserRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, errInvalidJSON)
 		return
 	}
-	u, err := h.svc.Update(c.Request.Context(), id, Changes(req))
-	h.writeUser(c, "update user", u, err)
-}
-
-func (h *Handler) disable(c *gin.Context) {
-	if id, ok := idParam(c); ok {
-		u, err := h.svc.Disable(c.Request.Context(), id)
-		h.writeUser(c, "disable user", u, err)
-	}
-}
-
-func (h *Handler) enable(c *gin.Context) {
-	if id, ok := idParam(c); ok {
-		u, err := h.svc.Enable(c.Request.Context(), id)
-		h.writeUser(c, "enable user", u, err)
-	}
-}
-
-func (h *Handler) setPassword(c *gin.Context) {
-	id, ok := idParam(c)
-	if !ok {
+	if req.isEmpty() {
+		response.Error(c, errEmptyUpdate)
 		return
 	}
-	var req setPasswordRequest
-	if !bindJSON(c, &req) {
+	if fields := req.Validate(); fields != nil {
+		response.Error(c, apperr.Validation(fields))
 		return
 	}
-	if err := h.svc.SetPassword(c.Request.Context(), id, req.Password); err != nil {
-		h.writeError(c, "set user password", err)
-		return
-	}
-	c.Status(http.StatusNoContent)
-}
-
-func bindJSON(c *gin.Context, dst any) bool {
-	if err := c.ShouldBindJSON(dst); err != nil {
-		httpx.WriteError(c, http.StatusBadRequest, "invalid_json", "request body must be a JSON object")
-		return false
-	}
-	return true
-}
-
-func idParam(c *gin.Context) (int64, bool) {
-	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	actor := middleware.PrincipalFrom(c).UserID
+	u, err := h.svc.Update(c.Request.Context(), actor, id, req.toInput())
 	if err != nil {
-		httpx.WriteError(c, http.StatusNotFound, "user_not_found", ErrNotFound.Error())
-		return 0, false
+		response.Error(c, toAppErr(err))
+		return
+	}
+	response.OK(c, ToUserResponse(u))
+}
+
+func (h *Handler) delete(c *gin.Context) {
+	id, ok := pathID(c)
+	if !ok {
+		return
+	}
+	actor := middleware.PrincipalFrom(c).UserID
+	if err := h.svc.Delete(c.Request.Context(), actor, id); err != nil {
+		response.Error(c, toAppErr(err))
+		return
+	}
+	response.NoContent(c)
+}
+
+func pathID(c *gin.Context) (uuid.UUID, bool) {
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		response.Error(c, errInvalidID)
+		return uuid.Nil, false
 	}
 	return id, true
 }
 
-func (h *Handler) writeUser(c *gin.Context, op string, u User, err error) {
-	if err != nil {
-		h.writeError(c, op, err)
-		return
-	}
-	c.JSON(http.StatusOK, toResponse(u))
-}
-
-func (h *Handler) writeError(c *gin.Context, op string, err error) {
-	var verr *ValidationError
+func toAppErr(err error) error {
 	switch {
-	case errors.As(err, &verr):
-		httpx.WriteValidationError(c, verr.Field, verr.Message)
+	case errors.Is(err, ErrEmailTaken):
+		return errEmailTaken
 	case errors.Is(err, ErrNotFound):
-		httpx.WriteError(c, http.StatusNotFound, "user_not_found", ErrNotFound.Error())
-	case errors.Is(err, ErrDuplicateEmail):
-		httpx.WriteError(c, http.StatusConflict, "duplicate_email", ErrDuplicateEmail.Error())
+		return errNotFound
+	case errors.Is(err, ErrSelfManage):
+		return errSelfManage
 	case errors.Is(err, ErrLastAdmin):
-		httpx.WriteError(c, http.StatusConflict, "last_admin", ErrLastAdmin.Error())
+		return errLastAdmin
 	default:
-		h.logger.Error(op, "error", err)
-		httpx.WriteError(c, http.StatusInternalServerError, "internal_error", "internal server error")
+		return err
 	}
 }

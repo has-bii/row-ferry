@@ -2,167 +2,84 @@ package auth
 
 import (
 	"context"
-	"crypto/rand"
-	"crypto/sha256"
-	"encoding/base64"
 	"errors"
 	"fmt"
 	"strings"
-	"time"
+
+	"github.com/google/uuid"
 
 	"github.com/has-bii/row-ferry/backend/internal/module/session"
 	"github.com/has-bii/row-ferry/backend/internal/module/user"
-	"github.com/has-bii/row-ferry/backend/internal/platform/httpx"
 	"github.com/has-bii/row-ferry/backend/internal/platform/password"
 )
 
-// SessionLifetime is fixed from sign-in; sessions are never renewed.
-const SessionLifetime = 24 * time.Hour
-
-// Service is the auth module's entry point for sign-in, Session
-// authentication and /me.
-type Service struct {
-	users    user.Repository
-	sessions session.Repository
-	tx       user.TxRunner
-	now      func() time.Time
+type service struct {
+	users     Users
+	sessions  session.Store
+	dummyHash string
 }
 
-// NewService builds a Service that reads the current time from now.
-func NewService(users user.Repository, sessions session.Repository, tx user.TxRunner, now func() time.Time) *Service {
-	return &Service{users: users, sessions: sessions, tx: tx, now: now}
+func NewService(users Users, sessions session.Store) Service {
+	dummy, err := password.Hash("rowferry-unknown-user")
+	if err != nil {
+		panic(fmt.Sprintf("hash dummy password: %v", err))
+	}
+	return &service{users: users, sessions: sessions, dummyHash: dummy}
 }
 
-func (s *Service) SignIn(ctx context.Context, email, plain string) (SignedIn, error) {
+func (s *service) SignIn(ctx context.Context, email, plain string) (SignedIn, error) {
 	u, err := s.users.GetByEmail(ctx, strings.TrimSpace(email))
 	if errors.Is(err, user.ErrNotFound) {
-		_, _ = password.Verify(dummyHash, plain)
+		if _, err := password.Verify(s.dummyHash, plain); err != nil {
+			return SignedIn{}, fmt.Errorf("verify dummy password: %w", err)
+		}
 		return SignedIn{}, ErrInvalidCredentials
 	}
 	if err != nil {
-		return SignedIn{}, fmt.Errorf("load user: %w", err)
+		return SignedIn{}, err
 	}
 	ok, err := password.Verify(u.PasswordHash, plain)
 	if err != nil {
 		return SignedIn{}, fmt.Errorf("verify password: %w", err)
 	}
-	if !ok || u.Disabled() {
+	if !ok {
 		return SignedIn{}, ErrInvalidCredentials
 	}
 
-	raw := make([]byte, 32)
-	if _, err := rand.Read(raw); err != nil {
+	if err := s.sessions.DeleteExpiredByUser(ctx, u.ID); err != nil {
 		return SignedIn{}, err
 	}
-	token := base64.RawURLEncoding.EncodeToString(raw)
-	now := s.now()
-	expires := now.Add(SessionLifetime)
-	if err := s.sessions.Create(ctx, session.Session{
-		IDHash:    hashToken(token),
-		UserID:    u.ID,
-		CreatedAt: now,
-		ExpiresAt: expires,
-	}); err != nil {
-		return SignedIn{}, fmt.Errorf("create session: %w", err)
+	token, id, err := session.NewToken()
+	if err != nil {
+		return SignedIn{}, fmt.Errorf("new session token: %w", err)
 	}
-	return SignedIn{Token: token, User: u, ExpiresAt: expires}, nil
+	sess, err := s.sessions.Create(ctx, session.CreateParams{ID: id, UserID: u.ID})
+	if err != nil {
+		return SignedIn{}, err
+	}
+	return SignedIn{User: u, Token: token, ExpiresAt: sess.ExpiresAt}, nil
 }
 
-// Authenticate returns the User behind token, or session.ErrNoSession.
-func (s *Service) Authenticate(ctx context.Context, token string) (user.User, error) {
-	if token == "" {
-		return user.User{}, session.ErrNoSession
-	}
-	userID, err := s.sessions.ActiveUserID(ctx, hashToken(token), s.now())
-	if errors.Is(err, session.ErrNoSession) {
-		return user.User{}, session.ErrNoSession
-	}
-	if err != nil {
-		return user.User{}, fmt.Errorf("load session: %w", err)
-	}
-	u, err := s.users.GetByID(ctx, userID)
+func (s *service) SignOut(ctx context.Context, token string) error {
+	return s.sessions.Delete(ctx, session.IDFor(token))
+}
+
+func (s *service) Me(ctx context.Context, id uuid.UUID) (user.User, error) {
+	u, err := s.users.GetByID(ctx, id)
 	if errors.Is(err, user.ErrNotFound) {
-		return user.User{}, session.ErrNoSession
+		return user.User{}, ErrUnauthenticated
 	}
+	return u, err
+}
+
+func (s *service) ChangePassword(ctx context.Context, id uuid.UUID, plain string) error {
+	hash, err := password.Hash(plain)
 	if err != nil {
-		return user.User{}, fmt.Errorf("load user: %w", err)
+		return fmt.Errorf("hash password: %w", err)
 	}
-	return u, nil
-}
-
-var _ httpx.Authenticator = (*Service)(nil)
-
-func (s *Service) AuthenticateSession(ctx context.Context, token string) (httpx.Principal, error) {
-	u, err := s.Authenticate(ctx, token)
-	if errors.Is(err, session.ErrNoSession) {
-		return httpx.Principal{}, httpx.ErrUnauthenticated
+	_, err = s.users.UpdateByID(ctx, id, user.UpdateParams{PasswordHash: &hash})
+	if errors.Is(err, user.ErrNotFound) {
+		return ErrUnauthenticated
 	}
-	if err != nil {
-		return httpx.Principal{}, err
-	}
-	return httpx.Principal{UserID: u.ID, IsAdmin: u.Role == user.RoleAdmin, SessionToken: token}, nil
+	return err
 }
-
-func (s *Service) SignOut(ctx context.Context, token string) error {
-	return s.sessions.Delete(ctx, hashToken(token))
-}
-
-// UpdateDisplayName sets the User's display name, trimmed. Errors are
-// *user.ValidationError for a blank name.
-func (s *Service) UpdateDisplayName(ctx context.Context, userID int64, displayName string) (user.User, error) {
-	name, err := user.NormalizeDisplayName(displayName)
-	if err != nil {
-		return user.User{}, err
-	}
-	u, err := s.users.UpdateDisplayName(ctx, userID, name, s.now())
-	if err != nil {
-		return user.User{}, fmt.Errorf("update display name: %w", err)
-	}
-	return u, nil
-}
-
-// ChangePassword replaces the User's password and revokes all of the User's
-// sessions except the one behind keepToken. Errors are *user.ValidationError
-// or ErrWrongCurrentPassword for bad input.
-func (s *Service) ChangePassword(ctx context.Context, userID int64, keepToken, current, next string) error {
-	return s.tx.InTx(ctx, func(r user.Repos) error {
-		u, err := r.Users().GetByIDForUpdate(ctx, userID)
-		if err != nil {
-			return fmt.Errorf("load user: %w", err)
-		}
-		ok, err := password.Verify(u.PasswordHash, current)
-		if err != nil {
-			return fmt.Errorf("verify password: %w", err)
-		}
-		if !ok {
-			return ErrWrongCurrentPassword
-		}
-		if err := user.ValidatePassword(next); err != nil {
-			return err
-		}
-		newHash, err := password.Hash(next)
-		if err != nil {
-			return fmt.Errorf("hash password: %w", err)
-		}
-		if err := r.Users().SetPasswordHash(ctx, userID, newHash, s.now()); err != nil {
-			return fmt.Errorf("update password: %w", err)
-		}
-		if err := r.Sessions().DeleteOthersForUser(ctx, userID, hashToken(keepToken)); err != nil {
-			return fmt.Errorf("revoke other sessions: %w", err)
-		}
-		return nil
-	})
-}
-
-func hashToken(token string) []byte {
-	sum := sha256.Sum256([]byte(token))
-	return sum[:]
-}
-
-var dummyHash = func() string {
-	h, err := password.Hash("rowferry-timing-equaliser")
-	if err != nil {
-		panic(err)
-	}
-	return h
-}()

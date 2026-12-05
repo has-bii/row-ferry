@@ -2,119 +2,103 @@ package auth
 
 import (
 	"errors"
-	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/has-bii/row-ferry/backend/internal/module/user"
-	"github.com/has-bii/row-ferry/backend/internal/platform/httpx"
+	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/apperr"
+	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/middleware"
+	"github.com/has-bii/row-ferry/backend/internal/platform/httpx/response"
 )
 
-type Handlers struct {
-	svc          *Service
-	logger       *slog.Logger
+var (
+	errInvalidJSON        = apperr.BadRequest("invalid_json", "Invalid request", "The request body must be valid JSON.")
+	errInvalidCredentials = apperr.Unauthorized("invalid_credentials", "Sign-in failed", "The email or password is incorrect.")
+	errUnauthenticated    = apperr.Unauthorized("unauthenticated", "Sign in required", "Please sign in to continue.")
+)
+
+type Handler struct {
+	svc          Service
 	secureCookie bool
-	limiter      *signInLimiter
+	cookieName   string
 }
 
-// NewHandlers builds the handlers. secureCookie sets the Secure attribute on
-// the session cookie and is false only in dev.
-func NewHandlers(svc *Service, logger *slog.Logger, secureCookie bool) *Handlers {
-	return &Handlers{svc: svc, logger: logger, secureCookie: secureCookie, limiter: newSignInLimiter(svc.now)}
+// NewHandler returns a Handler that keeps the Session token in the cookie
+// cookieName. secureCookie marks it HTTPS-only; turn it off only for local
+// HTTP development.
+func NewHandler(svc Service, secureCookie bool, cookieName string) *Handler {
+	return &Handler{svc: svc, secureCookie: secureCookie, cookieName: cookieName}
 }
 
-func (h *Handlers) Mount(g httpx.Groups) {
-	g.Public.POST("/auth/sign-in", h.signIn)
-	g.Protected.POST("/auth/sign-out", h.signOut)
-	g.Protected.GET("/me", h.me)
-	g.Protected.PATCH("/me", h.updateMe)
-	g.Protected.PUT("/me/password", h.changePassword)
+// RegisterRoutes mounts sign-in, sign-out, /me, and password change.
+func (h *Handler) RegisterRoutes(r gin.IRouter) {
+	g := r.Group("/auth")
+	g.POST("/login", h.login)
+	g.POST("/logout", middleware.RequireAuth(), h.logout)
+	g.GET("/me", middleware.RequireAuth(), h.me)
+	g.POST("/password", middleware.RequireAuth(), h.changePassword)
 }
 
-func (h *Handlers) updateMe(c *gin.Context) {
-	var req updateMeRequest
+func (h *Handler) login(c *gin.Context) {
+	var req LoginRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		httpx.WriteError(c, http.StatusBadRequest, "invalid_json", "request body must be a JSON object")
+		response.Error(c, errInvalidJSON)
 		return
 	}
-	u, err := h.svc.UpdateDisplayName(c.Request.Context(), httpx.CurrentPrincipal(c).UserID, req.DisplayName)
-	if writeValidationError(c, err) {
+	if fields := req.Validate(); fields != nil {
+		response.Error(c, apperr.Validation(fields))
 		return
 	}
+	signedIn, err := h.svc.SignIn(c.Request.Context(), req.Email, req.Password)
 	if err != nil {
-		h.internalError(c, "update me", err)
+		response.Error(c, toAppErr(err))
 		return
 	}
-	c.JSON(http.StatusOK, userResponse{ID: u.ID, Email: u.Email, DisplayName: u.DisplayName, Role: u.Role})
+	h.setCookie(c, signedIn.Token, int(time.Until(signedIn.ExpiresAt).Round(time.Second).Seconds()))
+	response.OK(c, user.ToUserResponse(signedIn.User))
 }
 
-func (h *Handlers) changePassword(c *gin.Context) {
-	var req changePasswordRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		httpx.WriteError(c, http.StatusBadRequest, "invalid_json", "request body must be a JSON object")
-		return
-	}
-	p := httpx.CurrentPrincipal(c)
-	err := h.svc.ChangePassword(c.Request.Context(), p.UserID, p.SessionToken, req.CurrentPassword, req.NewPassword)
-	switch {
-	case errors.Is(err, ErrWrongCurrentPassword):
-		httpx.WriteError(c, http.StatusUnprocessableEntity, "wrong_current_password", err.Error())
-	case writeValidationError(c, err):
-	case err != nil:
-		h.internalError(c, "change password", err)
-	default:
-		c.Status(http.StatusNoContent)
-	}
-}
-
-func (h *Handlers) signIn(c *gin.Context) {
-	var req signInRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		httpx.WriteError(c, http.StatusBadRequest, "invalid_json", "request body must be a JSON object")
-		return
-	}
-	ip := c.RemoteIP()
-	if h.limiter.blocked(req.Email, ip) {
-		httpx.WriteError(c, http.StatusTooManyRequests, "too_many_attempts", "too many failed sign-in attempts, try again later")
-		return
-	}
-	sess, err := h.svc.SignIn(c.Request.Context(), req.Email, req.Password)
-	if errors.Is(err, ErrInvalidCredentials) {
-		h.limiter.fail(req.Email, ip)
-		httpx.WriteError(c, http.StatusUnauthorized, "invalid_credentials", ErrInvalidCredentials.Error())
-		return
-	}
-	if err != nil {
-		h.internalError(c, "sign in", err)
-		return
-	}
-	h.limiter.reset(req.Email, ip)
-	h.setCookie(c, sess.Token, int(SessionLifetime.Seconds()))
-	c.Status(http.StatusNoContent)
-}
-
-func (h *Handlers) signOut(c *gin.Context) {
-	if err := h.svc.SignOut(c.Request.Context(), httpx.CurrentPrincipal(c).SessionToken); err != nil {
-		h.internalError(c, "sign out", err)
+func (h *Handler) logout(c *gin.Context) {
+	token, _ := c.Cookie(h.cookieName)
+	if err := h.svc.SignOut(c.Request.Context(), token); err != nil {
+		response.Error(c, toAppErr(err))
 		return
 	}
 	h.setCookie(c, "", -1)
-	c.Status(http.StatusNoContent)
+	response.NoContent(c)
 }
 
-func (h *Handlers) me(c *gin.Context) {
-	u, err := h.svc.Authenticate(c.Request.Context(), httpx.CurrentPrincipal(c).SessionToken)
+func (h *Handler) me(c *gin.Context) {
+	u, err := h.svc.Me(c.Request.Context(), middleware.PrincipalFrom(c).UserID)
 	if err != nil {
-		h.internalError(c, "load me", err)
+		response.Error(c, toAppErr(err))
 		return
 	}
-	c.JSON(http.StatusOK, userResponse{ID: u.ID, Email: u.Email, DisplayName: u.DisplayName, Role: u.Role})
+	response.OK(c, user.ToUserResponse(u))
 }
 
-func (h *Handlers) setCookie(c *gin.Context, value string, maxAge int) {
+func (h *Handler) changePassword(c *gin.Context) {
+	var req ChangePasswordRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, errInvalidJSON)
+		return
+	}
+	if fields := req.Validate(); fields != nil {
+		response.Error(c, apperr.Validation(fields))
+		return
+	}
+	if err := h.svc.ChangePassword(c.Request.Context(), middleware.PrincipalFrom(c).UserID, req.Password); err != nil {
+		response.Error(c, toAppErr(err))
+		return
+	}
+	response.NoContent(c)
+}
+
+func (h *Handler) setCookie(c *gin.Context, value string, maxAge int) {
 	http.SetCookie(c.Writer, &http.Cookie{
-		Name:     httpx.SessionCookieName,
+		Name:     h.cookieName,
 		Value:    value,
 		Path:     "/",
 		MaxAge:   maxAge,
@@ -124,16 +108,13 @@ func (h *Handlers) setCookie(c *gin.Context, value string, maxAge int) {
 	})
 }
 
-func writeValidationError(c *gin.Context, err error) bool {
-	var verr *user.ValidationError
-	if !errors.As(err, &verr) {
-		return false
+func toAppErr(err error) error {
+	switch {
+	case errors.Is(err, ErrInvalidCredentials):
+		return errInvalidCredentials
+	case errors.Is(err, ErrUnauthenticated):
+		return errUnauthenticated
+	default:
+		return err
 	}
-	httpx.WriteValidationError(c, verr.Field, verr.Message)
-	return true
-}
-
-func (h *Handlers) internalError(c *gin.Context, op string, err error) {
-	h.logger.Error(op, "error", err)
-	httpx.WriteError(c, http.StatusInternalServerError, "internal_error", "internal server error")
 }

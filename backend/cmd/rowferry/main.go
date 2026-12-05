@@ -4,11 +4,15 @@ package main
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"os"
 	"os/signal"
 	"syscall"
 
 	"github.com/has-bii/row-ferry/backend/internal/app"
+	"github.com/has-bii/row-ferry/backend/internal/platform/config"
+	"github.com/has-bii/row-ferry/backend/internal/platform/database"
+	"github.com/has-bii/row-ferry/backend/internal/platform/logging"
 )
 
 func main() {
@@ -22,10 +26,16 @@ func main() {
 }
 
 func run(ctx context.Context) error {
-	a, err := app.FromEnv(ctx, os.Getenv, os.Stdout)
+	cfg, err := config.Load(os.Getenv)
 	if err != nil {
-		return fmt.Errorf("startup failed: %w", err)
+		return fmt.Errorf("invalid configuration: %w", err)
 	}
-	defer a.Close()
-	return a.Run(ctx)
+	logger := logging.New(os.Stdout, cfg.LogLevel)
+	slog.SetDefault(logger)
+	pool, err := database.New(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return fmt.Errorf("connect to database: %w", err)
+	}
+	defer pool.Close()
+	return app.Build(cfg, logger, pool).Run(ctx)
 }

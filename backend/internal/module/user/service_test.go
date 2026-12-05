@@ -1,220 +1,283 @@
 package user_test
 
 import (
+	"context"
 	"errors"
+	"reflect"
 	"testing"
 	"time"
+
+	"github.com/google/uuid"
 
 	"github.com/has-bii/row-ferry/backend/internal/module/user"
 	"github.com/has-bii/row-ferry/backend/internal/platform/password"
 )
 
-type fixture struct {
-	svc      *user.Service
-	users    *fakeUsers
-	sessions *fakeSessions
+type fakeStore struct {
+	user.Store
+	created   []user.CreateParams
+	createErr error
+	users     []user.User
+	inTx      bool
+	deleted   []uuid.UUID
+	deletedIn []bool
+	updated   []user.UpdateParams
+	updatedIn []bool
 }
 
-func newFixture() fixture {
-	users := newFakeUsers()
-	tx := &fakeTx{users: users}
-	tx.sessions = &fakeSessions{tx: tx}
-	return fixture{
-		svc:      user.NewService(users, tx, func() time.Time { return now }),
-		users:    users,
-		sessions: tx.sessions,
+func (f *fakeStore) UpdateByID(_ context.Context, id uuid.UUID, p user.UpdateParams) (user.User, error) {
+	for i, u := range f.users {
+		if u.ID != id {
+			continue
+		}
+		f.updated = append(f.updated, p)
+		f.updatedIn = append(f.updatedIn, f.inTx)
+		if p.Email != nil {
+			u.Email = *p.Email
+		}
+		if p.Name != nil {
+			u.Name = *p.Name
+		}
+		if p.Role != nil {
+			u.Role = *p.Role
+		}
+		if p.PasswordHash != nil {
+			u.PasswordHash = *p.PasswordHash
+		}
+		f.users[i] = u
+		return u, nil
 	}
+	return user.User{}, user.ErrNotFound
 }
 
-func (f fixture) create(t *testing.T, email string, role user.Role) user.User {
-	t.Helper()
-	u, err := f.svc.Create(ctx, user.NewUser{Email: email, DisplayName: "Name", Password: "long-enough", Role: role})
+func (f *fakeStore) Tx(_ context.Context, fn func(user.Store) error) error {
+	f.inTx = true
+	defer func() { f.inTx = false }()
+	return fn(f)
+}
+
+func (f *fakeStore) GetByID(_ context.Context, id uuid.UUID) (user.User, error) {
+	for _, u := range f.users {
+		if u.ID == id {
+			return u, nil
+		}
+	}
+	return user.User{}, user.ErrNotFound
+}
+
+func (f *fakeStore) LockAdmins(context.Context) (int, error) {
+	n := 0
+	for _, u := range f.users {
+		if u.Role == user.RoleAdmin {
+			n++
+		}
+	}
+	return n, nil
+}
+
+func (f *fakeStore) DeleteByID(_ context.Context, id uuid.UUID) error {
+	for i, u := range f.users {
+		if u.ID == id {
+			f.users = append(f.users[:i], f.users[i+1:]...)
+			f.deleted = append(f.deleted, id)
+			f.deletedIn = append(f.deletedIn, f.inTx)
+			return nil
+		}
+	}
+	return user.ErrNotFound
+}
+
+func (f *fakeStore) Create(_ context.Context, p user.CreateParams) (user.User, error) {
+	if f.createErr != nil {
+		return user.User{}, f.createErr
+	}
+	f.created = append(f.created, p)
+	return user.User{ID: uuid.Must(uuid.NewV7()), Email: p.Email, Name: p.Name, Role: p.Role, PasswordHash: p.PasswordHash, CreatedAt: time.Now()}, nil
+}
+
+func (f *fakeStore) List(context.Context) ([]user.User, error) {
+	return f.users, nil
+}
+
+func validInput() user.CreateInput {
+	return user.CreateInput{Email: "bob@x.com", Name: "Bob", Role: user.RoleMember, Password: "correct horse"}
+}
+
+func TestCreateStoresNormalizedEmailAndHashedPassword(t *testing.T) {
+	store := &fakeStore{}
+	in := validInput()
+	in.Email = "  Bob@X.com "
+	in.Name = " Bob "
+
+	u, err := user.NewService(store).Create(context.Background(), in)
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("create: %v", err)
 	}
-	return u
+
+	if u.Email != "bob@x.com" || u.Name != "Bob" || u.Role != user.RoleMember {
+		t.Errorf("user = %+v", u)
+	}
+	ok, err := password.Verify(store.created[0].PasswordHash, "correct horse")
+	if err != nil || !ok {
+		t.Errorf("stored hash does not verify the password: ok=%v err=%v", ok, err)
+	}
 }
 
-func assertValidation(t *testing.T, err error, field string) {
-	t.Helper()
-	var verr *user.ValidationError
-	if !errors.As(err, &verr) || verr.Field != field {
-		t.Fatalf("err = %v, want validation error on %s", err, field)
+func TestCreateWithTakenEmailIsEmailTaken(t *testing.T) {
+	store := &fakeStore{createErr: user.ErrEmailTaken}
+
+	_, err := user.NewService(store).Create(context.Background(), validInput())
+
+	if !errors.Is(err, user.ErrEmailTaken) {
+		t.Fatalf("err = %v, want ErrEmailTaken", err)
+	}
+}
+
+func TestListReturnsStoredUsers(t *testing.T) {
+	users := []user.User{{Email: "a@x.com"}, {Email: "b@x.com"}}
+
+	got, err := user.NewService(&fakeStore{users: users}).List(context.Background())
+
+	if err != nil || !reflect.DeepEqual(got, users) {
+		t.Fatalf("got %v, %v; want %v", got, err, users)
+	}
+}
+
+func newUser(role user.Role) user.User {
+	return user.User{ID: uuid.Must(uuid.NewV7()), Email: uuid.NewString() + "@x.com", Name: "U", Role: role}
+}
+
+func TestDeleteRemovesUserInsideTransaction(t *testing.T) {
+	actor := newUser(user.RoleAdmin)
+	target := newUser(user.RoleMember)
+	store := &fakeStore{users: []user.User{actor, target}}
+
+	if err := user.NewService(store).Delete(context.Background(), actor.ID, target.ID); err != nil {
+		t.Fatalf("delete: %v", err)
+	}
+
+	if !reflect.DeepEqual(store.deleted, []uuid.UUID{target.ID}) || !store.deletedIn[0] {
+		t.Errorf("deleted %v in tx %v, want %v in tx", store.deleted, store.deletedIn, target.ID)
+	}
+}
+
+func TestDeleteSelfIsRejected(t *testing.T) {
+	actor := newUser(user.RoleAdmin)
+	other := newUser(user.RoleAdmin)
+	store := &fakeStore{users: []user.User{actor, other}}
+
+	err := user.NewService(store).Delete(context.Background(), actor.ID, actor.ID)
+
+	if !errors.Is(err, user.ErrSelfManage) {
+		t.Fatalf("err = %v, want ErrSelfManage", err)
+	}
+	if len(store.deleted) != 0 {
+		t.Errorf("deleted %v", store.deleted)
+	}
+}
+
+func TestDeleteAdminWhenAnotherAdminRemains(t *testing.T) {
+	actor := newUser(user.RoleAdmin)
+	target := newUser(user.RoleAdmin)
+	store := &fakeStore{users: []user.User{actor, target}}
+
+	if err := user.NewService(store).Delete(context.Background(), actor.ID, target.ID); err != nil {
+		t.Fatalf("delete: %v", err)
+	}
+}
+
+func TestDeleteLastAdminIsRejected(t *testing.T) {
+	actor := newUser(user.RoleMember)
+	target := newUser(user.RoleAdmin)
+	store := &fakeStore{users: []user.User{actor, target}}
+
+	err := user.NewService(store).Delete(context.Background(), actor.ID, target.ID)
+
+	if !errors.Is(err, user.ErrLastAdmin) {
+		t.Fatalf("err = %v, want ErrLastAdmin", err)
+	}
+	if len(store.deleted) != 0 {
+		t.Errorf("deleted %v", store.deleted)
+	}
+}
+
+func TestDeleteMissingUserIsNotFound(t *testing.T) {
+	actor := newUser(user.RoleAdmin)
+	store := &fakeStore{users: []user.User{actor}}
+
+	err := user.NewService(store).Delete(context.Background(), actor.ID, uuid.Must(uuid.NewV7()))
+
+	if !errors.Is(err, user.ErrNotFound) {
+		t.Fatalf("err = %v, want ErrNotFound", err)
 	}
 }
 
 func ptr[T any](v T) *T { return &v }
 
-func TestCreateTrimsAndHashesPassword(t *testing.T) {
-	f := newFixture()
-	u, err := f.svc.Create(ctx, user.NewUser{Email: " a@example.com ", DisplayName: " Ann ", Password: "long-enough", Role: user.RoleMember})
+func TestUpdateStoresNormalizedFieldsAndHashedPassword(t *testing.T) {
+	actor := newUser(user.RoleAdmin)
+	target := newUser(user.RoleMember)
+	store := &fakeStore{users: []user.User{actor, target}}
+
+	got, err := user.NewService(store).Update(context.Background(), actor.ID, target.ID, user.UpdateInput{
+		Email: ptr("  Rob@X.com "), Name: ptr(" Rob "), Password: ptr("correct horse"),
+	})
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("update: %v", err)
 	}
-	if u.Email != "a@example.com" || u.DisplayName != "Ann" {
-		t.Fatalf("u = %+v", u)
+
+	if got.Email != "rob@x.com" || got.Name != "Rob" || got.Role != user.RoleMember {
+		t.Errorf("user = %+v", got)
 	}
-	if ok, _ := password.Verify(u.PasswordHash, "long-enough"); !ok {
-		t.Fatal("password hash does not verify")
+	if store.updated[0].Role != nil {
+		t.Errorf("role = %v, want unchanged", *store.updated[0].Role)
+	}
+	ok, err := password.Verify(*store.updated[0].PasswordHash, "correct horse")
+	if err != nil || !ok {
+		t.Errorf("stored hash does not verify the password: ok=%v err=%v", ok, err)
 	}
 }
 
-func TestCreateValidatesInput(t *testing.T) {
-	f := newFixture()
-	cases := map[string]user.NewUser{
-		"email":       {Email: "not-an-email", DisplayName: "N", Password: "long-enough", Role: user.RoleMember},
-		"displayName": {Email: "a@example.com", DisplayName: "  ", Password: "long-enough", Role: user.RoleMember},
-		"role":        {Email: "a@example.com", DisplayName: "N", Password: "long-enough", Role: "owner"},
-		"password":    {Email: "a@example.com", DisplayName: "N", Password: "short", Role: user.RoleMember},
+func TestUpdateSelfIsRejected(t *testing.T) {
+	actor := newUser(user.RoleAdmin)
+	store := &fakeStore{users: []user.User{actor, newUser(user.RoleAdmin)}}
+
+	_, err := user.NewService(store).Update(context.Background(), actor.ID, actor.ID, user.UpdateInput{Name: ptr("Me")})
+
+	if !errors.Is(err, user.ErrSelfManage) {
+		t.Fatalf("err = %v, want ErrSelfManage", err)
 	}
-	for field, in := range cases {
-		_, err := f.svc.Create(ctx, in)
-		assertValidation(t, err, field)
+	if len(store.updated) != 0 {
+		t.Errorf("updated %+v", store.updated)
 	}
 }
 
-func TestCreateRejectsDuplicateEmail(t *testing.T) {
-	f := newFixture()
-	f.create(t, "a@example.com", user.RoleMember)
-	_, err := f.svc.Create(ctx, user.NewUser{Email: "a@example.com", DisplayName: "N", Password: "long-enough", Role: user.RoleMember})
-	if !errors.Is(err, user.ErrDuplicateEmail) {
-		t.Fatalf("err = %v", err)
+func TestUpdateDemotingLastAdminIsRejected(t *testing.T) {
+	actor := newUser(user.RoleMember)
+	target := newUser(user.RoleAdmin)
+	store := &fakeStore{users: []user.User{actor, target}}
+
+	_, err := user.NewService(store).Update(context.Background(), actor.ID, target.ID, user.UpdateInput{Role: ptr(user.RoleMember)})
+
+	if !errors.Is(err, user.ErrLastAdmin) {
+		t.Fatalf("err = %v, want ErrLastAdmin", err)
+	}
+	if len(store.updated) != 0 {
+		t.Errorf("updated %+v", store.updated)
 	}
 }
 
-func TestGetUnknownUserIsNotFound(t *testing.T) {
-	f := newFixture()
-	if _, err := f.svc.Get(ctx, 9); !errors.Is(err, user.ErrNotFound) {
-		t.Fatalf("err = %v", err)
-	}
-}
+func TestUpdateDemotingAdminWhenAnotherRemainsRunsInTransaction(t *testing.T) {
+	actor := newUser(user.RoleAdmin)
+	target := newUser(user.RoleAdmin)
+	store := &fakeStore{users: []user.User{actor, target}}
 
-func TestUpdateAppliesOnlyGivenFields(t *testing.T) {
-	f := newFixture()
-	u := f.create(t, "a@example.com", user.RoleMember)
-	got, err := f.svc.Update(ctx, u.ID, user.Changes{DisplayName: ptr(" New ")})
-	if err != nil || got.DisplayName != "New" || got.Email != "a@example.com" || got.Role != user.RoleMember {
-		t.Fatalf("got = %+v, %v", got, err)
+	got, err := user.NewService(store).Update(context.Background(), actor.ID, target.ID, user.UpdateInput{Role: ptr(user.RoleMember)})
+	if err != nil {
+		t.Fatalf("update: %v", err)
 	}
-}
 
-func TestUpdateValidatesInput(t *testing.T) {
-	f := newFixture()
-	u := f.create(t, "a@example.com", user.RoleMember)
-	_, err := f.svc.Update(ctx, u.ID, user.Changes{Email: ptr("bad")})
-	assertValidation(t, err, "email")
-	_, err = f.svc.Update(ctx, u.ID, user.Changes{DisplayName: ptr("")})
-	assertValidation(t, err, "displayName")
-	_, err = f.svc.Update(ctx, u.ID, user.Changes{Role: ptr(user.Role("owner"))})
-	assertValidation(t, err, "role")
-}
-
-func TestUpdateUnknownUserIsNotFound(t *testing.T) {
-	f := newFixture()
-	if _, err := f.svc.Update(ctx, 9, user.Changes{}); !errors.Is(err, user.ErrNotFound) {
-		t.Fatalf("err = %v", err)
-	}
-}
-
-func TestLastAdminCannotBeDemotedOrDisabled(t *testing.T) {
-	f := newFixture()
-	admin := f.create(t, "a@example.com", user.RoleAdmin)
-	if _, err := f.svc.Update(ctx, admin.ID, user.Changes{Role: ptr(user.RoleMember)}); !errors.Is(err, user.ErrLastAdmin) {
-		t.Fatalf("demote err = %v", err)
-	}
-	if _, err := f.svc.Disable(ctx, admin.ID); !errors.Is(err, user.ErrLastAdmin) {
-		t.Fatalf("disable err = %v", err)
-	}
-}
-
-func TestAdminCanBeDemotedWhileAnotherActiveAdminRemains(t *testing.T) {
-	f := newFixture()
-	a := f.create(t, "a@example.com", user.RoleAdmin)
-	f.create(t, "b@example.com", user.RoleAdmin)
-	got, err := f.svc.Update(ctx, a.ID, user.Changes{Role: ptr(user.RoleMember)})
-	if err != nil || got.Role != user.RoleMember {
-		t.Fatalf("got = %+v, %v", got, err)
-	}
-	if _, err := f.svc.Disable(ctx, f.create(t, "c@example.com", user.RoleAdmin).ID); err != nil {
-		t.Fatal(err)
-	}
-}
-
-func TestDisabledAdminDoesNotCountAsActive(t *testing.T) {
-	f := newFixture()
-	a := f.create(t, "a@example.com", user.RoleAdmin)
-	b := f.create(t, "b@example.com", user.RoleAdmin)
-	if _, err := f.svc.Disable(ctx, b.ID); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := f.svc.Disable(ctx, a.ID); !errors.Is(err, user.ErrLastAdmin) {
-		t.Fatalf("err = %v", err)
-	}
-}
-
-func TestDisableEndsAllSessionsInTheTransaction(t *testing.T) {
-	f := newFixture()
-	m := f.create(t, "m@example.com", user.RoleMember)
-	got, err := f.svc.Disable(ctx, m.ID)
-	if err != nil || !got.Disabled() {
-		t.Fatalf("got = %+v, %v", got, err)
-	}
-	if len(f.sessions.ended) != 1 || f.sessions.ended[0] != m.ID || f.sessions.endedOutsideTx {
-		t.Fatalf("ended = %v, outside tx = %v", f.sessions.ended, f.sessions.endedOutsideTx)
-	}
-}
-
-func TestDisableAgainKeepsOriginalTime(t *testing.T) {
-	f := newFixture()
-	m := f.create(t, "m@example.com", user.RoleMember)
-	earlier := now.Add(-time.Hour)
-	f.users.SetDisabledAt(ctx, m.ID, &earlier, earlier)
-	got, err := f.svc.Disable(ctx, m.ID)
-	if err != nil || !got.DisabledAt.Equal(earlier) {
-		t.Fatalf("got = %+v, %v", got, err)
-	}
-}
-
-func TestEnableLetsUserBackWithoutEndingSessions(t *testing.T) {
-	f := newFixture()
-	m := f.create(t, "m@example.com", user.RoleMember)
-	f.users.SetDisabledAt(ctx, m.ID, &now, now)
-	got, err := f.svc.Enable(ctx, m.ID)
-	if err != nil || got.Disabled() || len(f.sessions.ended) != 0 {
-		t.Fatalf("got = %+v, %v, ended %v", got, err, f.sessions.ended)
-	}
-}
-
-func TestSetPasswordEndsAllSessionsInTheTransaction(t *testing.T) {
-	f := newFixture()
-	m := f.create(t, "m@example.com", user.RoleMember)
-	if err := f.svc.SetPassword(ctx, m.ID, "another-password"); err != nil {
-		t.Fatal(err)
-	}
-	stored, _ := f.users.GetByID(ctx, m.ID)
-	if ok, _ := password.Verify(stored.PasswordHash, "another-password"); !ok {
-		t.Fatal("password not replaced")
-	}
-	if len(f.sessions.ended) != 1 || f.sessions.ended[0] != m.ID || f.sessions.endedOutsideTx {
-		t.Fatalf("ended = %v, outside tx = %v", f.sessions.ended, f.sessions.endedOutsideTx)
-	}
-}
-
-func TestSetPasswordValidatesAndFindsUser(t *testing.T) {
-	f := newFixture()
-	m := f.create(t, "m@example.com", user.RoleMember)
-	assertValidation(t, f.svc.SetPassword(ctx, m.ID, "short"), "password")
-	if err := f.svc.SetPassword(ctx, 99, "long-enough"); !errors.Is(err, user.ErrNotFound) {
-		t.Fatalf("err = %v", err)
-	}
-}
-
-func TestListReturnsUsersByID(t *testing.T) {
-	f := newFixture()
-	a := f.create(t, "a@example.com", user.RoleMember)
-	b := f.create(t, "b@example.com", user.RoleMember)
-	got, err := f.svc.List(ctx)
-	if err != nil || len(got) != 2 || got[0].ID != a.ID || got[1].ID != b.ID {
-		t.Fatalf("got = %+v, %v", got, err)
+	if got.Role != user.RoleMember || !store.updatedIn[0] {
+		t.Errorf("role = %s in tx %v, want member in tx", got.Role, store.updatedIn[0])
 	}
 }

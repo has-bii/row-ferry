@@ -7,17 +7,28 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"golang.org/x/crypto/argon2"
 )
 
 const (
+	// MinLen and MaxLen bound a password's length in characters.
+	MinLen = 8
+	MaxLen = 64
+
 	argonTime    = 2
 	argonMemory  = 64 * 1024
 	argonThreads = 2
 	argonKeyLen  = 32
 	argonSaltLen = 16
 )
+
+// ValidLength reports whether password is MinLen to MaxLen characters long.
+func ValidLength(password string) bool {
+	n := utf8.RuneCountInString(password)
+	return n >= MinLen && n <= MaxLen
+}
 
 // Hash returns an argon2id PHC-style encoding of password.
 func Hash(password string) (string, error) {

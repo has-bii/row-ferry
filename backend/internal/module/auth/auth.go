@@ -1,0 +1,53 @@
+// Package auth owns sign-in, sign-out, /me, and identifying Users by Session cookie.
+package auth
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/has-bii/row-ferry/backend/internal/module/user"
+)
+
+var (
+	// ErrInvalidCredentials means the email and password match no User. It
+	// does not say which of the two was wrong.
+	ErrInvalidCredentials = errors.New("invalid credentials")
+	// ErrUnauthenticated means the signed-in User no longer exists.
+	ErrUnauthenticated = errors.New("unauthenticated")
+)
+
+// Users is the part of user.Store that auth uses.
+type Users interface {
+	// GetByEmail ignores letter case and returns user.ErrNotFound when no User has email.
+	GetByEmail(ctx context.Context, email string) (user.User, error)
+	// GetByID returns user.ErrNotFound when no User has id.
+	GetByID(ctx context.Context, id uuid.UUID) (user.User, error)
+	// UpdateByID returns the updated User or user.ErrNotFound.
+	UpdateByID(ctx context.Context, id uuid.UUID, p user.UpdateParams) (user.User, error)
+}
+
+// SignedIn is the result of a successful sign-in. Token goes to the client
+// and is not recoverable later.
+type SignedIn struct {
+	User      user.User
+	Token     string
+	ExpiresAt time.Time
+}
+
+// Service signs Users in and out and manages the signed-in User.
+type Service interface {
+	// SignIn starts a 24-hour Session and returns
+	// ErrInvalidCredentials when email and password match no User.
+	SignIn(ctx context.Context, email, password string) (SignedIn, error)
+	// SignOut ends the Session of token. Unknown tokens are ignored.
+	SignOut(ctx context.Context, token string) error
+	// Me returns the User with id, or ErrUnauthenticated when they no longer exist.
+	Me(ctx context.Context, id uuid.UUID) (user.User, error)
+	// ChangePassword sets the password of the User id without asking for the
+	// current one and leaves their Sessions open. It returns
+	// ErrUnauthenticated when the User no longer exists.
+	ChangePassword(ctx context.Context, id uuid.UUID, password string) error
+}

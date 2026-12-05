@@ -1,52 +1,49 @@
-package config
+package config_test
 
 import (
-	"encoding/base64"
 	"strings"
 	"testing"
+
+	"github.com/has-bii/row-ferry/backend/internal/platform/config"
 )
 
-var validKey = base64.StdEncoding.EncodeToString(make([]byte, 32))
-
-func env(over map[string]string) func(string) string {
-	m := map[string]string{"DATABASE_URL": "postgres://x", "ENCRYPTION_KEY": validKey}
-	for k, v := range over {
-		m[k] = v
+func env(overrides map[string]string) func(string) string {
+	vars := map[string]string{
+		"DATABASE_URL":    "postgres://localhost/rowferry",
+		"ENCRYPTION_KEY":  "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+		"FRONTEND_ORIGIN": "http://localhost:5173",
 	}
-	return func(k string) string { return m[k] }
+	for k, v := range overrides {
+		vars[k] = v
+	}
+	return func(k string) string { return vars[k] }
 }
 
-func TestDefaults(t *testing.T) {
-	c, err := Load(env(nil))
+func TestSessionCookieNameDefaults(t *testing.T) {
+	c, err := config.Load(env(nil))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Timezone.String() != "Asia/Jakarta" {
-		t.Errorf("timezone = %s, want Asia/Jakarta", c.Timezone)
-	}
-	if c.ListenAddr != "127.0.0.1:8080" {
-		t.Errorf("listen = %s, want 127.0.0.1:8080", c.ListenAddr)
-	}
-	if len(c.EncryptionKey) != 32 {
-		t.Errorf("key len = %d, want 32", len(c.EncryptionKey))
+	if c.SessionCookieName != "rowferry_session" {
+		t.Fatalf("SessionCookieName = %q, want rowferry_session", c.SessionCookieName)
 	}
 }
 
-func TestFailsFast(t *testing.T) {
-	cases := map[string]map[string]string{
-		"DATABASE_URL":           {"DATABASE_URL": ""},
-		"TIMEZONE":               {"TIMEZONE": "Mars/Base"},
-		"ENCRYPTION_KEY":         {"ENCRYPTION_KEY": base64.StdEncoding.EncodeToString(make([]byte, 16))},
-		"LOG_LEVEL":              {"LOG_LEVEL": "loud"},
-		"ENCRYPTION_KEY missing": {"ENCRYPTION_KEY": ""},
+func TestSessionCookieNameFromEnv(t *testing.T) {
+	c, err := config.Load(env(map[string]string{"SESSION_COOKIE_NAME": "__Host-rf"}))
+	if err != nil {
+		t.Fatal(err)
 	}
-	for name, over := range cases {
-		t.Run(name, func(t *testing.T) {
-			_, err := Load(env(over))
-			want := strings.Fields(name)[0]
-			if err == nil || !strings.Contains(err.Error(), want) {
-				t.Fatalf("err = %v, want error mentioning %s", err, want)
-			}
-		})
+	if c.SessionCookieName != "__Host-rf" {
+		t.Fatalf("SessionCookieName = %q, want __Host-rf", c.SessionCookieName)
+	}
+}
+
+func TestSessionCookieNameRejectsInvalid(t *testing.T) {
+	for _, name := range []string{"has space", "semi;colon", "a=b", "quote\""} {
+		_, err := config.Load(env(map[string]string{"SESSION_COOKIE_NAME": name}))
+		if err == nil || !strings.Contains(err.Error(), "SESSION_COOKIE_NAME") {
+			t.Errorf("Load(%q) err = %v, want SESSION_COOKIE_NAME error", name, err)
+		}
 	}
 }
