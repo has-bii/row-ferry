@@ -289,7 +289,7 @@ func TestUpdateUserReturnsUpdatedUser(t *testing.T) {
 		t.Fatalf("service got actor %s id %s input %v", svc.actorID, svc.updatedID, svc.gotUpdate)
 	}
 	in := svc.gotUpdate
-	if in.Email != nil || *in.Name != "Bob" || *in.Role != user.RoleAdmin || *in.Password != "correct horse" {
+	if *in.Name != "Bob" || *in.Role != user.RoleAdmin || *in.Password != "correct horse" {
 		t.Errorf("service got %+v", *in)
 	}
 }
@@ -300,7 +300,6 @@ func TestUpdateUserRejectsInvalidShape(t *testing.T) {
 		body    string
 		details string
 	}{
-		{"bad email", `{"email":"bob"}`, `{"email":"Enter a valid email address."}`},
 		{"blank name", `{"name":"  "}`, `{"name":"Name is required."}`},
 		{"unknown role", `{"role":"owner"}`, `{"role":"Role must be admin or member."}`},
 		{"empty password", `{"password":""}`, `{"password":"Password is required."}`},
@@ -331,6 +330,28 @@ func TestUpdateUserWithNoFieldsIsRejected(t *testing.T) {
 	}
 }
 
+func TestUpdateUserWithOnlyEmailIsRejected(t *testing.T) {
+	svc := &fakeService{}
+
+	rec := serveAt(t, svc, http.MethodPatch, bobPath, `{"email":"rob@x.com"}`)
+
+	assertResponse(t, rec, 400, `{"error":{"status":400,"code":"empty_update","title":"Nothing to update","message":"Provide at least one field to change."}}`)
+	if svc.gotUpdate != nil {
+		t.Errorf("service was called")
+	}
+}
+
+func TestUpdateUserIgnoresEmail(t *testing.T) {
+	svc := &fakeService{}
+
+	rec := serveAt(t, svc, http.MethodPatch, bobPath, `{"email":"rob@x.com","name":"Rob"}`)
+
+	assertResponse(t, rec, 200, `{"data":`+bobJSON+`}`)
+	if svc.gotUpdate == nil || svc.gotUpdate.Name == nil || *svc.gotUpdate.Name != "Rob" {
+		t.Fatalf("service got %+v", svc.gotUpdate)
+	}
+}
+
 func TestUpdateUserRejectsMalformedJSON(t *testing.T) {
 	rec := serveAt(t, &fakeService{}, http.MethodPatch, bobPath, `{"name":`)
 
@@ -347,7 +368,6 @@ func TestUpdateUserMapsServiceErrors(t *testing.T) {
 		{"not found", user.ErrNotFound, 404, notFoundBody},
 		{"self", user.ErrSelfManage, 403, selfManageBody},
 		{"last admin", user.ErrLastAdmin, 409, lastAdminBody},
-		{"email taken", user.ErrEmailTaken, 409, `{"error":{"status":409,"code":"email_taken","title":"Email already in use","message":"Another user already has this email address."}}`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

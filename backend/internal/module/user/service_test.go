@@ -220,13 +220,13 @@ func TestUpdateStoresNormalizedFieldsAndHashedPassword(t *testing.T) {
 	store := &fakeStore{users: []user.User{actor, target}}
 
 	got, err := user.NewService(store).Update(context.Background(), actor.ID, target.ID, user.UpdateInput{
-		Email: ptr("  Rob@X.com "), Name: ptr(" Rob "), Password: ptr("correct horse"),
+		Name: ptr(" Rob "), Password: ptr("correct horse"),
 	})
 	if err != nil {
 		t.Fatalf("update: %v", err)
 	}
 
-	if got.Email != "rob@x.com" || got.Name != "Rob" || got.Role != user.RoleMember {
+	if got.Name != "Rob" || got.Role != user.RoleMember {
 		t.Errorf("user = %+v", got)
 	}
 	if store.updated[0].Role != nil {

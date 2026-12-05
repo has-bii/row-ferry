@@ -88,7 +88,6 @@ type CreateInput struct {
 // UpdateInput changes a User as an Admin enters it. A nil field is left
 // unchanged; Password is plain text.
 type UpdateInput struct {
-	Email    *string
 	Name     *string
 	Role     *Role
 	Password *string
@@ -101,7 +100,7 @@ type Service interface {
 	// List returns every User, oldest first.
 	List(ctx context.Context) ([]User, error)
 	// Update changes the User id on behalf of actorID. It returns
-	// ErrSelfManage, ErrNotFound, ErrEmailTaken, or ErrLastAdmin.
+	// ErrSelfManage, ErrNotFound, or ErrLastAdmin.
 	Update(ctx context.Context, actorID, id uuid.UUID, in UpdateInput) (User, error)
 	// Delete removes the User id on behalf of actorID. It returns
 	// ErrSelfManage, ErrNotFound, or ErrLastAdmin.

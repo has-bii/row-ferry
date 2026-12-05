@@ -47,10 +47,6 @@ func (s *service) Update(ctx context.Context, actorID, id uuid.UUID, in UpdateIn
 		}
 		p.PasswordHash = &hash
 	}
-	if in.Email != nil {
-		email := normalizeEmail(*in.Email)
-		p.Email = &email
-	}
 	if in.Name != nil {
 		name := strings.TrimSpace(*in.Name)
 		p.Name = &name
