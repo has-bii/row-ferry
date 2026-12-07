@@ -48,7 +48,7 @@ export function TableHead({ className, ...props }: ComponentProps<"th">) {
 		<th
 			scope="col"
 			className={cn(
-				"h-9 px-2 text-left align-middle text-xs font-medium text-muted-foreground first:pl-4 last:pr-4",
+				"h-9 truncate px-2 text-left align-middle text-xs font-medium text-muted-foreground first:pl-4 last:pr-4",
 				className,
 			)}
 			{...props}
@@ -59,7 +59,10 @@ export function TableHead({ className, ...props }: ComponentProps<"th">) {
 export function TableCell({ className, ...props }: ComponentProps<"td">) {
 	return (
 		<td
-			className={cn("px-2 align-middle text-sm text-foreground first:pl-4 last:pr-4", className)}
+			className={cn(
+				"px-2 align-middle text-sm text-foreground first:pl-4 last:pr-4 [tfoot_&]:text-muted-foreground",
+				className,
+			)}
 			{...props}
 		/>
 	)
