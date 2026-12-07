@@ -9,6 +9,16 @@ import {
 	MenuSeparator,
 	MenuTrigger,
 } from "@/components/primitives/menu"
+import { Skeleton } from "@/components/primitives/skeleton"
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+	TableSkeletonRows,
+} from "@/components/primitives/table"
 import { meQueryOptions } from "@/features/auth/queries/me.query"
 import type { User } from "../api/users.api"
 import { usersQueryOptions } from "../queries/users.query"
@@ -18,11 +28,6 @@ import { EditUserDialog } from "./edit-user-dialog"
 import { SetPasswordDialog } from "./set-password-dialog"
 
 const createdFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium" })
-
-const headerCell = "h-9 px-2 text-left align-middle text-xs font-medium text-muted-foreground"
-const bodyRow = "h-13 border-b border-border last:border-b-0"
-const bodyCell = "px-2 align-middle"
-const skeletonKeys = ["a", "b", "c", "d", "e"]
 
 export function UsersPage() {
 	const { data: me } = useSuspenseQuery(meQueryOptions())
@@ -44,45 +49,35 @@ export function UsersPage() {
 					? `${users.data.length} ${users.data.length === 1 ? "User" : "Users"}`
 					: "Loading Users…"}
 			</p>
-			<div className="overflow-hidden rounded-lg border border-border bg-background">
-				<table
-					aria-label="Users"
-					aria-busy={!users.data || undefined}
-					className="w-full table-fixed border-collapse"
-				>
-					<thead className="border-b border-border bg-card">
-						<tr>
-							<th scope="col" className={`${headerCell} pl-4`}>
-								Name
-							</th>
-							<th scope="col" className={`${headerCell} w-34`}>
-								Role
-							</th>
-							<th scope="col" className={`${headerCell} w-39`}>
-								Created
-							</th>
-							<th scope="col" className="w-13 pr-4">
-								<span className="sr-only">Actions</span>
-							</th>
-						</tr>
-					</thead>
-					<tbody>
-						{users.data
-							? users.data.map((user) => (
-									<UserRow key={user.id} user={user} isSelf={user.id === me.id} />
-								))
-							: skeletonKeys.map((key) => <SkeletonRow key={key} />)}
-					</tbody>
-				</table>
-			</div>
+			<Table className="min-w-150" aria-label="Users" aria-busy={!users.data || undefined}>
+				<TableHeader>
+					<TableRow>
+						<TableHead>Name</TableHead>
+						<TableHead className="w-34">Role</TableHead>
+						<TableHead className="w-39">Created</TableHead>
+						<TableHead className="w-13">
+							<span className="sr-only">Actions</span>
+						</TableHead>
+					</TableRow>
+				</TableHeader>
+				<TableBody>
+					{users.data ? (
+						users.data.map((user) => (
+							<UserRow key={user.id} user={user} isSelf={user.id === me.id} />
+						))
+					) : (
+						<TableSkeletonRows>{() => <UserSkeletonCells />}</TableSkeletonRows>
+					)}
+				</TableBody>
+			</Table>
 		</div>
 	)
 }
 
 function UserRow({ user, isSelf }: { user: User; isSelf: boolean }) {
 	return (
-		<tr className={bodyRow}>
-			<td className={`${bodyCell} pl-4`}>
+		<TableRow>
+			<TableCell>
 				<div className="flex min-w-0 flex-col gap-0.5">
 					<div className="flex min-w-0 items-center gap-1.5">
 						<span title={user.name} className="truncate text-sm font-medium text-foreground">
@@ -98,8 +93,8 @@ function UserRow({ user, isSelf }: { user: User; isSelf: boolean }) {
 						{user.email}
 					</span>
 				</div>
-			</td>
-			<td className={bodyCell}>
+			</TableCell>
+			<TableCell>
 				{user.role === "admin" ? (
 					<span className="rounded-sm bg-accent px-1.5 py-0.5 text-xs font-medium text-foreground">
 						Admin
@@ -107,14 +102,14 @@ function UserRow({ user, isSelf }: { user: User; isSelf: boolean }) {
 				) : (
 					<span className="text-sm text-muted-foreground">Member</span>
 				)}
-			</td>
-			<td className={`${bodyCell} text-sm text-muted-foreground`}>
+			</TableCell>
+			<TableCell className="text-muted-foreground">
 				{createdFormat.format(new Date(user.createdAt))}
-			</td>
-			<td className={`${bodyCell} pr-4`}>
+			</TableCell>
+			<TableCell>
 				<div className="flex justify-center">{!isSelf && <RowMenu user={user} />}</div>
-			</td>
-		</tr>
+			</TableCell>
+		</TableRow>
 	)
 }
 
@@ -155,22 +150,22 @@ function RowMenu({ user }: { user: User }) {
 	)
 }
 
-function SkeletonRow() {
+function UserSkeletonCells() {
 	return (
-		<tr className={bodyRow}>
-			<td className={`${bodyCell} pl-4`}>
+		<>
+			<TableCell>
 				<div className="flex flex-col gap-1.5">
-					<span className="h-2 w-35 max-w-full rounded-full bg-accent" />
-					<span className="h-1.5 w-48 max-w-full rounded-full bg-accent" />
+					<Skeleton className="h-2 w-35" />
+					<Skeleton className="h-1.5 w-48" />
 				</div>
-			</td>
-			<td className={bodyCell}>
-				<span className="block h-5 w-13 rounded-sm bg-accent" />
-			</td>
-			<td className={bodyCell}>
-				<span className="block h-2 w-21 rounded-full bg-accent" />
-			</td>
-			<td className={`${bodyCell} pr-4`} />
-		</tr>
+			</TableCell>
+			<TableCell>
+				<Skeleton shape="block" className="h-5 w-13" />
+			</TableCell>
+			<TableCell>
+				<Skeleton className="h-2 w-21" />
+			</TableCell>
+			<TableCell />
+		</>
 	)
 }
