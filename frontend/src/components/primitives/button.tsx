@@ -1,6 +1,7 @@
 import { IconLoader2 } from "@tabler/icons-react"
 import { cva, type VariantProps } from "class-variance-authority"
 import type { ComponentProps } from "react"
+import { Icon } from "@/components/primitives/icon"
 
 import { cn } from "@/lib/cn"
 
@@ -43,10 +44,8 @@ export function Button({
 				{children}
 			</span>
 			{loading && (
-				<IconLoader2
-					size={14}
-					stroke={2.25}
-					aria-hidden
+				<Icon
+					icon={IconLoader2}
 					className="absolute top-1/2 left-1/2 -translate-1/2 animate-spin"
 				/>
 			)}

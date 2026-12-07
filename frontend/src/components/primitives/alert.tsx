@@ -8,6 +8,7 @@ import {
 import { cva, type VariantProps } from "class-variance-authority"
 import type { ComponentProps } from "react"
 
+import { Icon } from "@/components/primitives/icon"
 import { cn } from "@/lib/cn"
 
 const alertVariants = cva("flex gap-2 rounded-md border px-3 py-2.5 font-sans text-foreground", {
@@ -40,14 +41,14 @@ const roles: Record<AlertVariant, "alert" | "status"> = {
 export type AlertProps = ComponentProps<"div"> & { variant: AlertVariant }
 
 export function Alert({ variant, role, className, children, ...props }: AlertProps) {
-	const Icon = icons[variant]
+	const glyph = icons[variant]
 	return (
 		<div
 			role={role ?? roles[variant]}
 			className={cn(alertVariants({ variant }), className)}
 			{...props}
 		>
-			<Icon size={16} stroke={2.25} aria-hidden className="shrink-0" />
+			<Icon icon={glyph} className="shrink-0" />
 			<div className="flex min-w-0 flex-1 flex-col gap-0.5">{children}</div>
 		</div>
 	)

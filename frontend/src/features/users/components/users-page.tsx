@@ -1,6 +1,7 @@
 import { IconDots, IconKey, IconPencil, IconTrash } from "@tabler/icons-react"
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { useState } from "react"
+import { Icon } from "@/components/primitives/icon"
 import {
 	Menu,
 	MenuContent,
@@ -128,25 +129,19 @@ function RowMenu({ user }: { user: User }) {
 					aria-label={`Actions for ${user.name}`}
 					className="flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
 				>
-					<IconDots stroke={2.25} aria-hidden />
+					<Icon icon={IconDots} />
 				</MenuTrigger>
 				<MenuContent align="end">
-					<MenuItem
-						icon={<IconPencil stroke={2.25} aria-hidden />}
-						onClick={() => setEditOpen(true)}
-					>
+					<MenuItem icon={<Icon icon={IconPencil} />} onClick={() => setEditOpen(true)}>
 						Edit
 					</MenuItem>
-					<MenuItem
-						icon={<IconKey stroke={2.25} aria-hidden />}
-						onClick={() => setSetPasswordOpen(true)}
-					>
+					<MenuItem icon={<Icon icon={IconKey} />} onClick={() => setSetPasswordOpen(true)}>
 						Set password
 					</MenuItem>
 					<MenuSeparator />
 					<MenuItem
 						tone="destructive"
-						icon={<IconTrash stroke={2.25} aria-hidden />}
+						icon={<Icon icon={IconTrash} />}
 						onClick={() => setDeleteOpen(true)}
 					>
 						Delete

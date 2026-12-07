@@ -1,6 +1,8 @@
+import type { TablerIcon } from "@tabler/icons-react"
 import { cva } from "class-variance-authority"
-import type { ComponentProps, ComponentType, ReactNode } from "react"
+import type { ComponentProps, ReactNode } from "react"
 
+import { Icon } from "@/components/primitives/icon"
 import { cn } from "@/lib/cn"
 
 export function Sidebar({ className, ...props }: ComponentProps<"aside">) {
@@ -35,8 +37,6 @@ export function SidebarMenuItem(props: ComponentProps<"li">) {
 	return <li {...props} />
 }
 
-type IconComponent = ComponentType<{ size?: number; stroke?: number; "aria-hidden"?: boolean }>
-
 const sidebarMenuButtonVariants = cva(
 	"flex w-full cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent text-left text-sm no-underline transition-[background-color,color,scale] duration-150 ease-out focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:bg-accent data-open:bg-accent",
 	{
@@ -60,8 +60,8 @@ const sidebarMenuButtonVariants = cva(
 
 type SidebarMenuButtonBaseProps = {
 	size?: "default" | "lg"
-	icon?: IconComponent
-	activeIcon?: IconComponent
+	icon?: TablerIcon
+	activeIcon?: TablerIcon
 	isActive?: boolean
 	className?: string
 	children?: ReactNode
@@ -75,17 +75,17 @@ export type SidebarMenuButtonProps = SidebarMenuButtonBaseProps &
 
 export function SidebarMenuButton({
 	size = "default",
-	icon: Icon,
-	activeIcon: ActiveIcon,
+	icon,
+	activeIcon,
 	isActive = false,
 	className,
 	children,
 	...props
 }: SidebarMenuButtonProps) {
-	const ShownIcon = isActive ? (ActiveIcon ?? Icon) : Icon
+	const shownIcon = isActive ? (activeIcon ?? icon) : icon
 	const content = (
 		<>
-			{ShownIcon && <ShownIcon size={16} stroke={2.25} aria-hidden />}
+			{shownIcon && <Icon icon={shownIcon} />}
 			{children}
 		</>
 	)

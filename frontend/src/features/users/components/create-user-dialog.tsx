@@ -12,6 +12,7 @@ import {
 	DialogTrigger,
 } from "@/components/primitives/dialog"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/primitives/field"
+import { Icon } from "@/components/primitives/icon"
 import { Input } from "@/components/primitives/input"
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/primitives/select"
 import { useCreateUserMutation } from "../hooks/create-user.mutation"
@@ -43,7 +44,7 @@ export function CreateUserDialog() {
 			}}
 		>
 			<DialogTrigger render={<Button />}>
-				<IconPlus stroke={2.25} aria-hidden />
+				<Icon icon={IconPlus} />
 				Add user
 			</DialogTrigger>
 			<DialogContent>

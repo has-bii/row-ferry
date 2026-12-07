@@ -1,6 +1,7 @@
 import { IconCircleCheck } from "@tabler/icons-react"
 import { type ReactNode, useId } from "react"
 import { Card, CardDescription } from "@/components/primitives/card"
+import { Icon } from "@/components/primitives/icon"
 
 const counts = [
 	{ label: "Projects", detail: null },
@@ -34,7 +35,7 @@ export function DashboardOverview() {
 				</DashboardSection>
 				<DashboardSection title="Failing Transfers">
 					<p className="m-0 flex items-center gap-1.5 text-sm text-muted-foreground">
-						<IconCircleCheck size={16} stroke={2.25} aria-hidden className="text-success" />
+						<Icon icon={IconCircleCheck} className="text-success" />
 						No Failing Transfers.
 					</p>
 				</DashboardSection>

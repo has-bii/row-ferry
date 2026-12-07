@@ -8,6 +8,7 @@ import {
 	SelectValue,
 } from "@ui-sdk/react/select"
 import type { ComponentProps, ReactNode } from "react"
+import { Icon } from "@/components/primitives/icon"
 import { cn } from "@/lib/cn"
 
 export { SelectRoot as Select, SelectValue }
@@ -31,10 +32,8 @@ export function SelectTrigger({
 			{...props}
 		>
 			{children ?? <SelectValue />}
-			<IconChevronDown
-				size={16}
-				stroke={2.25}
-				aria-hidden
+			<Icon
+				icon={IconChevronDown}
 				className="shrink-0 text-muted-foreground transition-transform duration-200 ease-out in-data-open:rotate-180 motion-reduce:transition-none"
 			/>
 		</SelectTriggerRoot>
@@ -72,7 +71,7 @@ export function SelectItem({
 		>
 			{children}
 			<SelectItemIndicator className="flex text-primary">
-				<IconCheck size={16} stroke={2.25} aria-hidden />
+				<Icon icon={IconCheck} />
 			</SelectItemIndicator>
 		</SelectItemRoot>
 	)
