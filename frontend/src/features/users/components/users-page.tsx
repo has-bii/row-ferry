@@ -49,7 +49,7 @@ export function UsersPage() {
 					? `${users.data.length} ${users.data.length === 1 ? "User" : "Users"}`
 					: "Loading Users…"}
 			</p>
-			<Table aria-label="Users" aria-busy={!users.data || undefined}>
+			<Table className="min-w-150" aria-label="Users" aria-busy={!users.data || undefined}>
 				<TableHeader>
 					<TableRow>
 						<TableHead>Name</TableHead>

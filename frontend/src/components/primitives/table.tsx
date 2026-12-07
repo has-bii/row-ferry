@@ -48,7 +48,7 @@ export function TableHead({ className, ...props }: ComponentProps<"th">) {
 		<th
 			scope="col"
 			className={cn(
-				"h-9 truncate px-2 text-left align-middle text-xs font-medium text-muted-foreground first:pl-4 last:pr-4",
+				"truncate px-2 text-left align-middle text-xs font-medium text-muted-foreground first:pl-4 last:pr-4",
 				className,
 			)}
 			{...props}
@@ -70,7 +70,6 @@ export function TableCell({ className, ...props }: ComponentProps<"td">) {
 
 type TableSkeletonRowsProps = { rows?: number; children: () => ReactNode }
 
-/** Renders `rows` placeholder TableRows; `children` returns one row's cells. Set `aria-busy` on the Table while loading. */
 export function TableSkeletonRows({ rows = 5, children }: TableSkeletonRowsProps) {
 	const keys = Array.from({ length: rows }, (_, index) => `skeleton-${index}`)
 	return keys.map((key) => <TableRow key={key}>{children()}</TableRow>)
