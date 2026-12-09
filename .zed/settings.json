@@ -3,12 +3,129 @@
 	"lsp": {
 		"gopls": {
 			"initialization_options": {
-				"buildFlags": ["-tags=integration"]
+				"buildFlags": ["-tags=integration"],
+				"gofumpt": true,
+				"staticcheck": true
 			}
 		},
 		"biome": {
 			"settings": {
 				"config_path": "frontend/biome.json"
+			}
+		},
+		"typescript-ls": {
+			"settings": {
+				"package_version": "7.0.2"
+			}
+		},
+		"tailwindcss-language-server": {
+			"settings": {
+				"classFunctions": ["cva", "clsx", "cn"]
+			}
+		}
+	},
+	"languages": {
+		"JavaScript": {
+			"language_servers": ["biome"],
+			"format_on_save": "on",
+			"formatter": {
+				"language_server": {
+					"name": "biome"
+				}
+			},
+			"code_actions_on_format": {
+				"source.fixAll.biome": true,
+				"source.organizeImports.biome": true
+			}
+		},
+		"TypeScript": {
+			"language_servers": [
+				"typescript-ls",
+				"biome",
+				"tailwindcss-language-server"
+			],
+			"format_on_save": "on",
+			"formatter": {
+				"language_server": {
+					"name": "biome"
+				}
+			},
+			"code_actions_on_format": {
+				"source.fixAll.biome": true,
+				"source.organizeImports.biome": true
+			}
+		},
+		"TSX": {
+			"language_servers": [
+				"typescript-ls",
+				"biome",
+				"tailwindcss-language-server"
+			],
+			"format_on_save": "on",
+			"formatter": {
+				"language_server": {
+					"name": "biome"
+				}
+			},
+			"code_actions_on_format": {
+				"source.fixAll.biome": true,
+				"source.organizeImports.biome": true
+			}
+		},
+		"JSON": {
+			"language_servers": [
+				"biome",
+				"json-language-server",
+				"package-version-server"
+			],
+			"format_on_save": "on",
+			"formatter": {
+				"language_server": {
+					"name": "biome"
+				}
+			},
+			"code_actions_on_format": {
+				"source.fixAll.biome": true
+			}
+		},
+		"JSONC": {
+			"language_servers": ["biome", "json-language-server"],
+			"format_on_save": "on",
+			"formatter": {
+				"language_server": {
+					"name": "biome"
+				}
+			},
+			"code_actions_on_format": {
+				"source.fixAll.biome": true
+			}
+		},
+		"CSS": {
+			"language_servers": [
+				"biome",
+				"tailwindcss-language-server",
+				"vscode-css-language-server"
+			],
+			"format_on_save": "on",
+			"formatter": {
+				"language_server": {
+					"name": "biome"
+				}
+			},
+			"code_actions_on_format": {
+				"source.fixAll.biome": true
+			}
+		},
+		"Go": {
+			"language_servers": ["gopls"],
+			"format_on_save": "on",
+			"formatter": {
+				"language_server": {
+					"name": "gopls"
+				}
+			},
+			"code_actions_on_format": {
+				"source.organizeImports": true
 			}
 		}
 	}
