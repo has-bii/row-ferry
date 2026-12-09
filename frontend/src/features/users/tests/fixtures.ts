@@ -37,13 +37,16 @@ export const inFlight = (method: "post" | "patch" | "delete", url: string) => {
 	return { arrived: () => waitFor(() => expect(requested).toBe(true)) }
 }
 
-export const usersServer = (initial: unknown[]) => {
-	const state = { users: initial, listCalls: 0 }
+export const usersServer = (
+	initial: unknown[],
+	{ listError }: { listError?: () => Response } = {},
+) => {
+	const state = { users: initial, listCalls: 0, listError }
 	server.use(
 		meReturnsUser(),
 		http.get(apiUrl("/users"), () => {
 			state.listCalls += 1
-			return envelope(state.users)
+			return state.listError ? state.listError() : envelope(state.users)
 		}),
 		http.get(apiUrl("/users/:id"), ({ params }) => {
 			const found = (state.users as User[]).find((user) => user.id === params.id)

@@ -1,22 +1,12 @@
 import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { HttpResponse, http } from "msw"
+import { HttpResponse } from "msw"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { renderApp } from "@/test/render-app"
-import { apiUrl, envelope, errorEnvelope, meReturnsUser, server } from "@/test/server"
-import { grace, me } from "./fixtures"
+import { errorEnvelope } from "@/test/server"
+import { grace, me, usersServer } from "./fixtures"
 
-const listFails = (response: () => Response) => {
-	const state = { listCalls: 0, fail: true }
-	server.use(
-		meReturnsUser(),
-		http.get(apiUrl("/users"), () => {
-			state.listCalls += 1
-			return state.fail ? response() : envelope([me, grace])
-		}),
-	)
-	return state
-}
+const listFails = (response: () => Response) => usersServer([me, grace], { listError: response })
 
 const alert = () => screen.findByRole("alert")
 
@@ -30,7 +20,7 @@ describe("users: load error", () => {
 		expect(message.getByText("Check your connection and try again.")).toBeInTheDocument()
 
 		const callsBeforeRetry = state.listCalls
-		state.fail = false
+		state.listError = undefined
 		await userEvent.click(screen.getByRole("button", { name: "Retry" }))
 
 		expect(await screen.findByRole("table", { name: "Users" })).toBeInTheDocument()
@@ -56,6 +46,31 @@ describe("users: load error", () => {
 		expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument()
 	})
 
+	it("keeps the error view when Retry fails again", async () => {
+		const state = listFails(() => HttpResponse.error())
+		renderApp("/users")
+
+		await alert()
+		const callsBeforeRetry = state.listCalls
+		await userEvent.click(screen.getByRole("button", { name: "Retry" }))
+
+		await waitFor(() => expect(state.listCalls).toBeGreaterThan(callsBeforeRetry))
+		const message = within(await alert())
+		expect(message.getByText("Can’t reach the server")).toBeInTheDocument()
+		expect(await screen.findByRole("button", { name: "Retry" })).toBeEnabled()
+	})
+
+	it("shows fallback copy for a Server error with no message", async () => {
+		listFails(() =>
+			errorEnvelope({ status: 500, code: "internal_error", title: "Internal error", message: "" }),
+		)
+		renderApp("/users")
+
+		const message = within(await alert())
+		expect(message.getByText("Something went wrong on our end")).toBeInTheDocument()
+		expect(message.getByText("Try again in a moment.")).toBeInTheDocument()
+	})
+
 	it("shows the Forbidden error without Retry", async () => {
 		listFails(() =>
 			errorEnvelope({
@@ -77,16 +92,16 @@ describe("users: load error", () => {
 		listFails(() =>
 			errorEnvelope({
 				status: 404,
-				code: "route_not_found",
-				title: "Page not found",
-				message: "This endpoint doesn't exist.",
+				code: "not_found",
+				title: "Not found",
+				message: "This user was deleted.",
 			}),
 		)
 		renderApp("/users")
 
 		const message = within(await alert())
-		expect(message.getByText("Page not found")).toBeInTheDocument()
-		expect(message.getByText("This endpoint doesn't exist.")).toBeInTheDocument()
+		expect(message.getByText("Not found")).toBeInTheDocument()
+		expect(message.getByText("This user was deleted.")).toBeInTheDocument()
 		expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument()
 	})
 
