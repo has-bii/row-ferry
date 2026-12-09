@@ -39,7 +39,7 @@ Reference: `users/components/delete-user-dialog.tsx`. The dialog owns the mutati
 
 ## HTTP client and errors
 
-`@/lib/api-client` exposes `apiGet`, `apiPost`, `apiPatch` and `apiDelete`. They resolve to the envelope's inner `data` and reject with an `ApiError` (`@/lib/api-error`) carrying `status`, `code`, `title`, `message`, and optional `details` (field to message). With no response, `status` is `0` and `code` is `network_error`. The base URL comes from `@/lib/env` (`VITE_API_URL`, checked by Zod at startup), and requests send credentials for the Session cookie.
+`@/lib/api-client` exposes one function, `api<T>(config)`, which takes an axios request config (`{ method, url, data }`). It resolves to the envelope's inner `data` and rejects with an `ApiError` (`@/lib/api-error`) carrying `status`, `code`, `title`, `message`, and optional `details` (field to message). With no response, `status` is `0` and `code` is `network_error`. The base URL comes from `@/lib/env` (`VITE_API_URL`, checked by Zod at startup), and requests send credentials for the Session cookie.
 
 - Narrow with `isApiError(error)`, then branch on `status` or `code`.
 - `createQueryClient` (`@/lib/query-client`) skips query retries on 4xx `ApiError`s and never retries mutations.
