@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from "react"
+import type { ComponentProps } from "react"
 
 import { cn } from "@/lib/cn"
 
@@ -66,11 +66,4 @@ export function TableCell({ className, ...props }: ComponentProps<"td">) {
 			{...props}
 		/>
 	)
-}
-
-type TableSkeletonRowsProps = { rows?: number; children: () => ReactNode }
-
-export function TableSkeletonRows({ rows = 5, children }: TableSkeletonRowsProps) {
-	const keys = Array.from({ length: rows }, (_, index) => `skeleton-${index}`)
-	return keys.map((key) => <TableRow key={key}>{children()}</TableRow>)
 }

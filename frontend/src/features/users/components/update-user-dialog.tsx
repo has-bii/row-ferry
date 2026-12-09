@@ -1,4 +1,6 @@
 import { useForm } from "@tanstack/react-form"
+import { useSuspenseQuery } from "@tanstack/react-query"
+import { Suspense } from "react"
 import { Button } from "@/components/primitives/button"
 import {
 	Dialog,
@@ -10,29 +12,35 @@ import {
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/primitives/field"
 import { Input } from "@/components/primitives/input"
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/primitives/select"
-import type { User } from "../api/users.api"
-import { useUpdateUserMutation } from "../hooks/update-user.mutation"
-import { type EditUserValues, editUserSchema } from "../validations/edit-user.schema"
-import { roleOptions } from "../validations/user.schema"
+import { roleOptions } from "@/features/users/schema/user.schema"
+import type { User } from "@/types/api"
+import { getUserQueryOptions } from "../api/get-user"
+import { type UpdateUserInput, updateUserInputSchema, useUpdateUser } from "../api/update-user"
 import { errorText, formLevelError, ServerErrorAlert, showServerFieldErrors } from "./form-errors"
 
 const fieldNames = ["name", "role"] as const
 
-type EditUserDialogProps = {
-	user: User
+type UpdateUserDialogProps = {
+	user: User | null
 	open: boolean
 	onOpenChange: (open: boolean) => void
 }
 
-export function EditUserDialog({ user, open, onOpenChange }: EditUserDialogProps) {
-	const update = useUpdateUserMutation(user.id)
-	const saving = update.isPending
+export function UpdateUserDialog({ user, open, onOpenChange }: UpdateUserDialogProps) {
+	const mutation = useUpdateUser({
+		mutationConfig: {
+			onSuccess: () => {
+				onOpenChange(false)
+			},
+		},
+	})
+	const saving = mutation.isPending
 	return (
 		<Dialog
 			open={open}
 			onOpenChange={(next) => {
 				if (saving) return
-				if (!next) update.reset()
+				if (!next) mutation.reset()
 				onOpenChange(next)
 			}}
 		>
@@ -41,34 +49,39 @@ export function EditUserDialog({ user, open, onOpenChange }: EditUserDialogProps
 					<DialogTitle>Edit user</DialogTitle>
 					<DialogDescription>Change this User's name and Role.</DialogDescription>
 				</div>
-				<EditUserForm user={user} update={update} onDone={() => onOpenChange(false)} />
+				{user && (
+					// TODO: add skeleton or loading state
+					<Suspense>
+						<UpdateUserForm userId={user.id} mutation={mutation} />
+					</Suspense>
+				)}
 			</DialogContent>
 		</Dialog>
 	)
 }
 
-function EditUserForm({
-	user,
-	update,
-	onDone,
-}: {
-	user: User
-	update: ReturnType<typeof useUpdateUserMutation>
-	onDone: () => void
-}) {
-	const saving = update.isPending
+type UpdateUserFormProps = {
+	userId: string
+	mutation: ReturnType<typeof useUpdateUser>
+}
+
+function UpdateUserForm({ userId, mutation }: UpdateUserFormProps) {
+	const { data: user } = useSuspenseQuery(getUserQueryOptions(userId))
+
+	const saving = mutation.isPending
+
 	const form = useForm({
-		defaultValues: { name: user.name, role: user.role } as EditUserValues,
-		validators: { onSubmit: editUserSchema },
+		defaultValues: { name: user.name, role: user.role } as UpdateUserInput,
+		validators: { onSubmit: updateUserInputSchema },
 		onSubmit: async ({ value, formApi }) => {
-			const error = await update.mutateAsync({ name: value.name.trim(), role: value.role }).then(
-				() => {
-					onDone()
-					return null
-				},
-				(error: unknown) => error,
-			)
-			showServerFieldErrors(formApi, fieldNames, error)
+			try {
+				await mutation.mutateAsync(
+					{ userId: userId, data: value },
+					{ onSuccess: () => formApi.reset() },
+				)
+			} catch (e: unknown) {
+				showServerFieldErrors(formApi, fieldNames, e)
+			}
 		},
 	})
 
@@ -81,7 +94,7 @@ function EditUserForm({
 				void form.handleSubmit()
 			}}
 		>
-			<ServerErrorAlert error={formLevelError(update.error, fieldNames)} />
+			<ServerErrorAlert error={formLevelError(mutation.error, fieldNames)} />
 			<form.Field name="name">
 				{(field) => {
 					const error = errorText(field.state.meta.errors)

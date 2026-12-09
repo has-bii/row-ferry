@@ -1,5 +1,5 @@
 import { z } from "zod"
-import type { User } from "../api/users.api"
+import type { User } from "@/types/api"
 
 export const roleOptions = [
 	{ value: "admin", label: "Admin" },

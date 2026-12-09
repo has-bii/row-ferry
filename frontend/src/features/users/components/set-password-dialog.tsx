@@ -9,30 +9,37 @@ import {
 } from "@/components/primitives/dialog"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/primitives/field"
 import { Input } from "@/components/primitives/input"
-import type { User } from "../api/users.api"
-import { useSetPasswordMutation } from "../hooks/set-password.mutation"
-import { type SetPasswordValues, setPasswordSchema } from "../validations/set-password.schema"
+import type { User } from "@/types/api"
+import {
+	type SetPasswordUserInput,
+	setPasswordUserInputSchema,
+	useSetPasswordUser,
+} from "../api/set-password-user"
 import { errorText, formLevelError, ServerErrorAlert, showServerFieldErrors } from "./form-errors"
 
 const fieldNames = ["password"] as const
 
-const defaultValues: SetPasswordValues = { password: "" }
-
 type SetPasswordDialogProps = {
-	user: User
+	user: User | null
 	open: boolean
 	onOpenChange: (open: boolean) => void
 }
 
 export function SetPasswordDialog({ user, open, onOpenChange }: SetPasswordDialogProps) {
-	const setPassword = useSetPasswordMutation(user.id)
-	const saving = setPassword.isPending
+	const mutation = useSetPasswordUser({
+		mutationConfig: {
+			onSuccess: () => {
+				onOpenChange(false)
+			},
+		},
+	})
+	const saving = mutation.isPending
 	return (
 		<Dialog
 			open={open}
 			onOpenChange={(next) => {
 				if (saving) return
-				if (!next) setPassword.reset()
+				if (!next) mutation.reset()
 				onOpenChange(next)
 			}}
 		>
@@ -40,35 +47,35 @@ export function SetPasswordDialog({ user, open, onOpenChange }: SetPasswordDialo
 				<div className="flex flex-col gap-2">
 					<DialogTitle>Set password</DialogTitle>
 					<DialogDescription>
-						Set a new password for {user.name}. They stay signed in on their current Sessions.
+						Set a new password for {user?.name}. They stay signed in on their current Sessions.
 					</DialogDescription>
 				</div>
-				<SetPasswordForm setPassword={setPassword} onDone={() => onOpenChange(false)} />
+				{user && <SetPasswordForm userId={user.id} mutation={mutation} />}
 			</DialogContent>
 		</Dialog>
 	)
 }
 
-function SetPasswordForm({
-	setPassword,
-	onDone,
-}: {
-	setPassword: ReturnType<typeof useSetPasswordMutation>
-	onDone: () => void
-}) {
-	const saving = setPassword.isPending
+type SetPasswordFormProps = {
+	userId: string
+	mutation: ReturnType<typeof useSetPasswordUser>
+}
+
+function SetPasswordForm({ userId, mutation }: SetPasswordFormProps) {
+	const saving = mutation.isPending
+
 	const form = useForm({
-		defaultValues,
-		validators: { onSubmit: setPasswordSchema },
+		defaultValues: { password: "" } as SetPasswordUserInput,
+		validators: { onSubmit: setPasswordUserInputSchema },
 		onSubmit: async ({ value, formApi }) => {
-			const error = await setPassword.mutateAsync(value).then(
-				() => {
-					onDone()
-					return null
-				},
-				(error: unknown) => error,
-			)
-			showServerFieldErrors(formApi, fieldNames, error)
+			try {
+				await mutation.mutateAsync(
+					{ userId: userId, data: value },
+					{ onSuccess: () => formApi.reset() },
+				)
+			} catch (e: unknown) {
+				showServerFieldErrors(formApi, fieldNames, e)
+			}
 		},
 	})
 
@@ -81,7 +88,7 @@ function SetPasswordForm({
 				void form.handleSubmit()
 			}}
 		>
-			<ServerErrorAlert error={formLevelError(setPassword.error, fieldNames)} />
+			<ServerErrorAlert error={formLevelError(mutation.error, fieldNames)} />
 			<form.Field name="password">
 				{(field) => {
 					const error = errorText(field.state.meta.errors)

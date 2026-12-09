@@ -15,9 +15,8 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/pr
 import { Icon } from "@/components/primitives/icon"
 import { Input } from "@/components/primitives/input"
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/primitives/select"
-import { useCreateUserMutation } from "../hooks/create-user.mutation"
-import { type CreateUserValues, createUserSchema } from "../validations/create-user.schema"
-import { roleOptions } from "../validations/user.schema"
+import { roleOptions } from "@/features/users/schema/user.schema"
+import { type CreateUserInput, createUserInputSchema, useCreateUser } from "../api/create-user"
 import { errorText, formLevelError, ServerErrorAlert, showServerFieldErrors } from "./form-errors"
 
 const textFields = [
@@ -27,11 +26,17 @@ const textFields = [
 
 const fieldNames = ["name", "email", "role", "password"] as const
 
-const defaultValues: CreateUserValues = { name: "", email: "", role: "member", password: "" }
+const defaultValues: CreateUserInput = { name: "", email: "", role: "member", password: "" }
 
 export function CreateUserDialog() {
 	const [open, setOpen] = useState(false)
-	const createUser = useCreateUserMutation()
+
+	const createUser = useCreateUser({
+		mutationConfig: {
+			onSuccess: () => setOpen(false),
+		},
+	})
+
 	const saving = createUser.isPending
 
 	return (
@@ -54,33 +59,30 @@ export function CreateUserDialog() {
 						They sign in to RowFerry with this email and password.
 					</DialogDescription>
 				</div>
-				<CreateUserForm createUser={createUser} onDone={() => setOpen(false)} />
+				<CreateUserForm mutation={createUser} />
 			</DialogContent>
 		</Dialog>
 	)
 }
 
-function CreateUserForm({
-	createUser,
-	onDone,
-}: {
-	createUser: ReturnType<typeof useCreateUserMutation>
-	onDone: () => void
-}) {
-	const saving = createUser.isPending
+type CreateUserFormProps = {
+	mutation: ReturnType<typeof useCreateUser>
+}
+
+function CreateUserForm({ mutation }: CreateUserFormProps) {
+	const saving = mutation.isPending
 	const form = useForm({
 		defaultValues,
-		validators: { onSubmit: createUserSchema },
+		validators: { onChange: createUserInputSchema },
 		onSubmit: async ({ value, formApi }) => {
-			const error = await createUser.mutateAsync(value).then(
-				(user) => {
-					toast.success(`Created ${user.name}`)
-					onDone()
-					return null
-				},
-				(error: unknown) => error,
-			)
-			showServerFieldErrors(formApi, fieldNames, error)
+			try {
+				await mutation.mutateAsync(
+					{ data: value },
+					{ onSuccess: (user) => toast.success(`Created ${user.name}`) },
+				)
+			} catch (e: unknown) {
+				showServerFieldErrors(formApi, fieldNames, e)
+			}
 		},
 	})
 
@@ -90,37 +92,40 @@ function CreateUserForm({
 			className="flex flex-col gap-4"
 			onSubmit={(event) => {
 				event.preventDefault()
-				void form.handleSubmit()
+				form.handleSubmit()
 			}}
 		>
-			<ServerErrorAlert error={formLevelError(createUser.error, fieldNames)} />
+			<ServerErrorAlert error={formLevelError(mutation.error, fieldNames)} />
 			{textFields.map(({ name, label, type, autoComplete }) => (
-				<form.Field key={name} name={name}>
-					{(field) => {
-						const error = errorText(field.state.meta.errors)
+				<form.Field
+					key={name}
+					name={name}
+					children={(field) => {
+						const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
 						return (
-							<Field className="max-w-none" disabled={saving} invalid={error ? true : undefined}>
-								<FieldLabel>{label}</FieldLabel>
+							<Field className="max-w-none" disabled={saving} invalid={isInvalid}>
+								<FieldLabel htmlFor={field.name}>{label}</FieldLabel>
 								<Input
-									className="max-w-none"
+									id={field.name}
 									name={field.name}
 									type={type}
+									className="max-w-none"
 									autoComplete={autoComplete}
 									value={field.state.value}
 									onBlur={field.handleBlur}
-									onChange={(event) => field.handleChange(event.currentTarget.value)}
+									onChange={(e) => field.handleChange(e.target.value)}
 								/>
-								{error && <FieldError match>{error}</FieldError>}
+								{isInvalid && <FieldError match children={errorText(field.state.meta.errors)} />}
 							</Field>
 						)
 					}}
-				</form.Field>
+				/>
 			))}
 			<form.Field name="role">
 				{(field) => {
-					const error = errorText(field.state.meta.errors)
+					const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
 					return (
-						<Field className="max-w-none" disabled={saving} invalid={error ? true : undefined}>
+						<Field className="max-w-none" disabled={saving} invalid={isInvalid}>
 							<FieldLabel>Role</FieldLabel>
 							<Select
 								items={roleOptions}
@@ -137,8 +142,8 @@ function CreateUserForm({
 									))}
 								</SelectContent>
 							</Select>
-							{error ? (
-								<FieldError match>{error}</FieldError>
+							{isInvalid ? (
+								<FieldError match children={errorText(field.state.meta.errors)} />
 							) : (
 								<FieldDescription>Admins can manage Users.</FieldDescription>
 							)}
@@ -148,20 +153,20 @@ function CreateUserForm({
 			</form.Field>
 			<form.Field name="password">
 				{(field) => {
-					const error = errorText(field.state.meta.errors)
+					const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
 					return (
-						<Field className="max-w-none" disabled={saving} invalid={error ? true : undefined}>
+						<Field className="max-w-none" disabled={saving} invalid={isInvalid}>
 							<FieldLabel>Password</FieldLabel>
 							<Input
 								className="max-w-none"
 								name={field.name}
 								type="password"
-								autoComplete="new-password"
+								autoComplete="off"
 								value={field.state.value}
 								onBlur={field.handleBlur}
-								onChange={(event) => field.handleChange(event.currentTarget.value)}
+								onChange={(e) => field.handleChange(e.target.value)}
 							/>
-							{error && <FieldError match>{error}</FieldError>}
+							{isInvalid && <FieldError match children={errorText(field.state.meta.errors)} />}
 						</Field>
 					)
 				}}
