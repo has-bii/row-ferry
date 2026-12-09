@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { z } from "zod"
-import { apiPost } from "@/lib/api-client"
+import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/query-client"
 import type { User } from "@/types/api"
 import { getMeQueryOptions } from "./get-me"
@@ -17,7 +17,7 @@ type SignInArgs = {
 }
 
 export const signIn = ({ data }: SignInArgs) => {
-	return apiPost<User>("/auth/login", data)
+	return api<User>({ method: "post", url: "/auth/login", data })
 }
 
 type UseSignInOptions = {

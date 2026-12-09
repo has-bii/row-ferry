@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import z from "zod"
-import { apiPatch } from "@/lib/api-client"
+import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/query-client"
 import type { User } from "@/types/api"
 import { nameSchema, roleSchema } from "../schema/user.schema"
@@ -19,7 +19,7 @@ type UpdateUserArgs = {
 }
 
 export const updateUser = ({ userId, data }: UpdateUserArgs) => {
-	return apiPatch<User>(`/users/${userId}`, data)
+	return api<User>({ method: "patch", url: `/users/${userId}`, data })
 }
 
 type UseUpdateUserOptions = {

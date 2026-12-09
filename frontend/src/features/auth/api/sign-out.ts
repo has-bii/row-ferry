@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { apiPost } from "@/lib/api-client"
+import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/query-client"
 
 export const signOut = () => {
-	return apiPost<null>("/auth/logout")
+	return api<null>({ method: "post", url: "/auth/logout" })
 }
 
 type UseSignOutOptions = {

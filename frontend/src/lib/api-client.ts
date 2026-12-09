@@ -1,4 +1,4 @@
-import axios, { type AxiosError } from "axios"
+import axios, { type AxiosError, type AxiosRequestConfig } from "axios"
 import { z } from "zod"
 import { ApiError } from "./api-error"
 import { env } from "./env"
@@ -43,26 +43,8 @@ client.interceptors.response.use(undefined, (error: AxiosError) =>
 	Promise.reject(toApiError(error)),
 )
 
-/** Resolves to the envelope's inner `data`; rejects with an `ApiError`. */
-export async function apiGet<T>(url: string): Promise<T> {
-	const response = await client.get<Envelope<T>>(url)
-	return response.data?.data as T
-}
-
 /** Resolves to the envelope's inner `data` (undefined for 204); rejects with an `ApiError`. */
-export async function apiPost<T>(url: string, body?: unknown): Promise<T> {
-	const response = await client.post<Envelope<T>>(url, body)
-	return response.data?.data as T
-}
-
-/** Resolves to the envelope's inner `data`; rejects with an `ApiError`. */
-export async function apiPatch<T>(url: string, body?: unknown): Promise<T> {
-	const response = await client.patch<Envelope<T>>(url, body)
-	return response.data?.data as T
-}
-
-/** Resolves to the envelope's inner `data` (undefined for 204); rejects with an `ApiError`. */
-export async function apiDelete<T>(url: string): Promise<T> {
-	const response = await client.delete<Envelope<T>>(url)
+export async function api<T>(config: AxiosRequestConfig): Promise<T> {
+	const response = await client.request<Envelope<T>>(config)
 	return response.data?.data as T
 }

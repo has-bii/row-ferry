@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import z from "zod"
-import { apiPost } from "@/lib/api-client"
+import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/query-client"
 import type { User } from "@/types/api"
 import {
@@ -33,7 +33,7 @@ type CreateUserArgs = {
 }
 
 export const createUser = ({ data: { confirmPassword, ...data } }: CreateUserArgs) => {
-	return apiPost<User>("/users", data)
+	return api<User>({ method: "post", url: "/users", data })
 }
 
 type UseCreateUserOptions = {

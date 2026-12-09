@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query"
-import { apiGet } from "@/lib/api-client"
+import { api } from "@/lib/api-client"
 import type { User } from "@/types/api"
 
 type GetUserArgs = {
@@ -7,7 +7,7 @@ type GetUserArgs = {
 }
 
 export const getUser = ({ userId }: GetUserArgs) => {
-	return apiGet<User>(`/users/${userId}`)
+	return api<User>({ method: "get", url: `/users/${userId}` })
 }
 
 export const getUserQueryOptions = (userId: string) => {

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import z from "zod"
-import { apiPatch } from "@/lib/api-client"
+import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/query-client"
 import type { User } from "@/types/api"
 import { confirmPasswordSchema, passwordSchema, passwordsMatch } from "../schema/user.schema"
@@ -24,7 +24,7 @@ export const setPasswordUser = ({
 	userId,
 	data: { confirmPassword, ...data },
 }: SetPasswordUserArgs) => {
-	return apiPatch<User>(`/users/${userId}`, data)
+	return api<User>({ method: "patch", url: `/users/${userId}`, data })
 }
 
 type UseSetPasswordUserOptions = {

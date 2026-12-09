@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { apiDelete } from "@/lib/api-client"
+import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/query-client"
 import { getUsersQueryOptions } from "./get-users"
 
@@ -8,7 +8,7 @@ type DeleteUserArgs = {
 }
 
 export const deleteUser = ({ userId }: DeleteUserArgs) => {
-	return apiDelete<null>(`/users/${userId}`)
+	return api<null>({ method: "delete", url: `/users/${userId}` })
 }
 
 type UseDeleteUserOptions = {
