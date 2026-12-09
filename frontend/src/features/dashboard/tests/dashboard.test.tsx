@@ -1,8 +1,8 @@
 import { screen } from "@testing-library/react"
 import { http } from "msw"
 import { describe, expect, it } from "vitest"
-import { renderApp } from "./render-app"
-import { apiUrl, envelope, server, signedInUser } from "./server"
+import { renderApp } from "@/test/render-app"
+import { apiUrl, envelope, server, signedInUser } from "@/test/server"
 
 describe("dashboard", () => {
 	it("shows the counts, Recent Runs and Failing Transfers sections with empty states", async () => {

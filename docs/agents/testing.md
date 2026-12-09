@@ -5,7 +5,9 @@ Test at the HTTP seam. Each test calls `renderApp(url)` (the real router, `AppPr
 ## Where tests live
 
 - A feature's tests live in `frontend/src/features/<name>/tests/`. Deleting a feature deletes its tests.
-- `frontend/src/test` holds only shared infrastructure (`server.ts`, `render-app.tsx`, `setup.ts`) and cross-cutting tests that belong to no single feature (session guard, sidebar, dashboard).
+- Every test belongs to the code it covers: the session guard lives in `auth`, the sidebar, User menu and dashboard in `dashboard`. A page with no feature yet is tested in the feature that links to it until it gets its own.
+- Shared primitives and `lib` modules are the one exception to testing at the HTTP seam: test them in isolation in a file next to the source (`components/primitives/menu.test.tsx`, `lib/env.test.ts`), rendering the component directly rather than through a page.
+- `frontend/src/test` holds only shared infrastructure (`server.ts`, `render-app.tsx`, `setup.ts`, `devtools-stub.tsx`), never tests.
 - Shared infrastructure is imported as `@/test/...`; a feature's own helpers are imported relatively (`./fixtures`).
 
 ## Files
