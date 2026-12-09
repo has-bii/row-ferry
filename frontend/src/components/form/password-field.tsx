@@ -37,7 +37,7 @@ export function PasswordField({ label, description, ...props }: PasswordFieldPro
 				/>
 				<InputGroupAddon>
 					<Toggle
-						aria-label="Show password"
+						aria-label={`Show ${label?.toLowerCase() ?? "password"}`}
 						pressed={visible}
 						onPressedChange={setVisible}
 						disabled={isSubmitting}

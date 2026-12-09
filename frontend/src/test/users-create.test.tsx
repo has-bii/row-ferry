@@ -63,7 +63,7 @@ describe("create user", () => {
 
 		const { user, dialog } = await openDialog()
 		const password = dialog.getByLabelText("Password")
-		const [toggle] = dialog.getAllByRole("button", { name: "Show password" })
+		const toggle = dialog.getByRole("button", { name: "Show password" })
 		expect(password).toHaveAttribute("type", "password")
 		expect(toggle).toHaveAttribute("aria-pressed", "false")
 
@@ -73,6 +73,18 @@ describe("create user", () => {
 
 		await user.click(toggle)
 		expect(password).toHaveAttribute("type", "password")
+	})
+
+	it("names each eye toggle after its field", async () => {
+		usersServer([signedInUser])
+		renderApp("/users")
+
+		const { user, dialog } = await openDialog()
+		const confirm = dialog.getByLabelText("Confirm password")
+		await user.click(dialog.getByRole("button", { name: "Show confirm password" }))
+
+		expect(confirm).toHaveAttribute("type", "text")
+		expect(dialog.getByLabelText("Password")).toHaveAttribute("type", "password")
 	})
 
 	it("creates a User, closes the dialog, shows a Created toast and refetches the list", async () => {
