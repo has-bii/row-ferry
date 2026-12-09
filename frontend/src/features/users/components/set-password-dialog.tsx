@@ -1,5 +1,4 @@
 import { useAppForm } from "@/components/form"
-import { errorText } from "@/components/form/error-text"
 import { Button } from "@/components/primitives/button"
 import {
 	Dialog,
@@ -8,8 +7,6 @@ import {
 	DialogDescription,
 	DialogTitle,
 } from "@/components/primitives/dialog"
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/primitives/field"
-import { Input } from "@/components/primitives/input"
 import { isApiError } from "@/lib/api-error"
 import type { User } from "@/types/api"
 import {
@@ -61,12 +58,10 @@ type SetPasswordFormProps = {
 }
 
 function SetPasswordForm({ userId, mutation }: SetPasswordFormProps) {
-	const saving = mutation.isPending
-
 	const form = useAppForm({
-		defaultValues: { password: "" } as SetPasswordUserInput,
+		defaultValues: { password: "", confirmPassword: "" } as SetPasswordUserInput,
 		validators: {
-			onSubmit: setPasswordUserInputSchema,
+			onChange: setPasswordUserInputSchema,
 			onSubmitAsync: async ({ value }) => {
 				try {
 					await mutation.mutateAsync({ userId, data: value })
@@ -89,37 +84,35 @@ function SetPasswordForm({ userId, mutation }: SetPasswordFormProps) {
 				}}
 			>
 				<form.AlertForm />
-				<form.Field name="password">
-					{(field) => {
-						const error = errorText(field.state.meta.errors)
-						return (
-							<Field className="max-w-none" disabled={saving} invalid={error ? true : undefined}>
-								<FieldLabel>New password</FieldLabel>
-								<Input
-									className="max-w-none"
-									name={field.name}
-									type="password"
-									autoComplete="new-password"
-									value={field.state.value}
-									onBlur={field.handleBlur}
-									onChange={(event) => field.handleChange(event.currentTarget.value)}
-								/>
-								{error ? (
-									<FieldError match>{error}</FieldError>
-								) : (
-									<FieldDescription>8 to 64 characters.</FieldDescription>
-								)}
-							</Field>
-						)
-					}}
-				</form.Field>
+				<form.AppField
+					name="password"
+					children={(field) => (
+						<field.PasswordField
+							label="New password"
+							description="8 to 64 characters."
+							autoComplete="new-password"
+						/>
+					)}
+				/>
+				<form.AppField
+					name="confirmPassword"
+					children={(field) => (
+						<field.PasswordField label="Confirm new password" autoComplete="new-password" />
+					)}
+				/>
 				<div className="flex justify-end gap-2">
-					<DialogClose render={<Button type="button" variant="secondary" />} disabled={saving}>
-						Cancel
-					</DialogClose>
-					<Button type="submit" loading={saving}>
-						Set password
-					</Button>
+					<form.Subscribe
+						selector={(state) => state.isSubmitting}
+						children={(isSubmitting) => (
+							<DialogClose
+								render={<Button type="button" variant="secondary" />}
+								disabled={isSubmitting}
+							>
+								Cancel
+							</DialogClose>
+						)}
+					/>
+					<form.SubmitButton label="Set password" />
 				</div>
 			</form>
 		</form.AppForm>

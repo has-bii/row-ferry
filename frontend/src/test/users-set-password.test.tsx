@@ -24,6 +24,16 @@ const countingUsers = () => {
 	return { calls, handler }
 }
 
+const fillPasswords = async (
+	user: ReturnType<typeof userEvent.setup>,
+	dialog: ReturnType<typeof within>,
+	password: string,
+	confirmPassword = password,
+) => {
+	await user.type(dialog.getByLabelText("New password"), password)
+	await user.type(dialog.getByLabelText("Confirm new password"), confirmPassword)
+}
+
 const openDialog = async () => {
 	const user = userEvent.setup()
 	await user.click(await screen.findByRole("button", { name: "Actions for Grace Hopper" }))
@@ -52,7 +62,7 @@ describe("set password", () => {
 				"Set a new password for Grace Hopper. They stay signed in on their current Sessions.",
 			),
 		).toBeInTheDocument()
-		await user.type(dialog.getByLabelText("New password"), "correct horse")
+		await fillPasswords(user, dialog, "correct horse")
 		const before = users.calls.count
 		await user.click(dialog.getByRole("button", { name: "Set password" }))
 
@@ -73,7 +83,7 @@ describe("set password", () => {
 		renderApp("/users")
 		const { user, dialog } = await openDialog()
 
-		await user.type(dialog.getByLabelText("New password"), "correct horse")
+		await fillPasswords(user, dialog, "correct horse")
 		await user.click(dialog.getByRole("button", { name: "Set password" }))
 
 		const submit = await dialog.findByRole("button", { name: /set password/i, busy: true })
@@ -94,10 +104,30 @@ describe("set password", () => {
 		renderApp("/users")
 		const { user, dialog } = await openDialog()
 
-		await user.type(dialog.getByLabelText("New password"), "short")
+		await fillPasswords(user, dialog, "short")
 		await user.click(dialog.getByRole("button", { name: "Set password" }))
 
 		expect(await dialog.findByText("Password must be 8 to 64 characters.")).toBeInTheDocument()
+		expect(called).toBe(false)
+	})
+
+	it("shows a mismatch error under Confirm new password without calling the server", async () => {
+		let called = false
+		server.use(
+			meReturnsUser(),
+			countingUsers().handler,
+			http.patch(graceUrl, () => {
+				called = true
+				return envelope(grace)
+			}),
+		)
+		renderApp("/users")
+		const { user, dialog } = await openDialog()
+
+		await fillPasswords(user, dialog, "correct horse", "correct horsf")
+		await user.click(dialog.getByRole("button", { name: "Set password" }))
+
+		expect(await dialog.findByText("Passwords don't match.")).toBeInTheDocument()
 		expect(called).toBe(false)
 	})
 
@@ -118,7 +148,7 @@ describe("set password", () => {
 		renderApp("/users")
 		const { user, dialog } = await openDialog()
 
-		await user.type(dialog.getByLabelText("New password"), "password123")
+		await fillPasswords(user, dialog, "password123")
 		await user.click(dialog.getByRole("button", { name: "Set password" }))
 
 		expect(await dialog.findByText("Password is too common.")).toBeInTheDocument()
@@ -144,7 +174,7 @@ describe("set password", () => {
 		renderApp("/users")
 		const { user, dialog } = await openDialog()
 
-		await user.type(dialog.getByLabelText("New password"), "correct horse")
+		await fillPasswords(user, dialog, "correct horse")
 		const before = users.calls.count
 		await user.click(dialog.getByRole("button", { name: "Set password" }))
 

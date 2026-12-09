@@ -16,7 +16,13 @@ import { roleOptions } from "@/features/users/schema/user.schema"
 import { isApiError } from "@/lib/api-error"
 import { type CreateUserInput, createUserInputSchema, useCreateUser } from "../api/create-user"
 
-const defaultValues: CreateUserInput = { name: "", email: "", role: "member", password: "" }
+const defaultValues: CreateUserInput = {
+	name: "",
+	email: "",
+	role: "member",
+	password: "",
+	confirmPassword: "",
+}
 
 export function CreateUserDialog() {
 	const [open, setOpen] = useState(false)
@@ -102,7 +108,13 @@ function CreateUserForm({ mutation }: CreateUserFormProps) {
 				/>
 				<form.AppField
 					name="password"
-					children={(field) => <field.PasswordField label="Password" autoComplete="off" />}
+					children={(field) => <field.PasswordField label="Password" autoComplete="new-password" />}
+				/>
+				<form.AppField
+					name="confirmPassword"
+					children={(field) => (
+						<field.PasswordField label="Confirm password" autoComplete="new-password" />
+					)}
 				/>
 				<div className="flex justify-end gap-2">
 					<form.Subscribe

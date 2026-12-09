@@ -17,3 +17,14 @@ export const passwordSchema = z
 	.min(1, "Password is required.")
 	.min(8, passwordLength)
 	.max(64, passwordLength)
+
+export const confirmPasswordSchema = z.string().min(1, "Confirm the password.")
+
+export const passwordsMatch = (
+	data: { password: string; confirmPassword: string },
+	ctx: z.RefinementCtx,
+) => {
+	if (data.password !== data.confirmPassword) {
+		ctx.addIssue({ code: "custom", path: ["confirmPassword"], message: "Passwords don't match." })
+	}
+}

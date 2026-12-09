@@ -35,7 +35,13 @@ const openDialog = async () => {
 const fillForm = async (
 	user: ReturnType<typeof userEvent.setup>,
 	dialog: ReturnType<typeof within>,
-	values: { name: string; email: string; password: string; admin?: boolean },
+	values: {
+		name: string
+		email: string
+		password: string
+		confirmPassword?: string
+		admin?: boolean
+	},
 ) => {
 	await user.type(dialog.getByLabelText("Name"), values.name)
 	await user.type(dialog.getByLabelText("Email"), values.email)
@@ -44,6 +50,10 @@ const fillForm = async (
 		await user.click(await screen.findByRole("option", { name: "Admin" }))
 	}
 	await user.type(dialog.getByLabelText("Password"), values.password)
+	await user.type(
+		dialog.getByLabelText("Confirm password"),
+		values.confirmPassword ?? values.password,
+	)
 }
 
 describe("create user", () => {
@@ -53,7 +63,7 @@ describe("create user", () => {
 
 		const { user, dialog } = await openDialog()
 		const password = dialog.getByLabelText("Password")
-		const toggle = dialog.getByRole("button", { name: "Show password" })
+		const [toggle] = dialog.getAllByRole("button", { name: "Show password" })
 		expect(password).toHaveAttribute("type", "password")
 		expect(toggle).toHaveAttribute("aria-pressed", "false")
 
@@ -115,6 +125,30 @@ describe("create user", () => {
 		await user.click(dialog.getByRole("button", { name: "Add user" }))
 
 		expect(await dialog.findByText("Password must be 8 to 64 characters.")).toBeInTheDocument()
+		expect(posted).toBe(false)
+	})
+
+	it("shows a mismatch error under Confirm password without calling the server", async () => {
+		usersServer([signedInUser])
+		let posted = false
+		server.use(
+			http.post(apiUrl("/users"), () => {
+				posted = true
+				return envelope(jane, 201)
+			}),
+		)
+		renderApp("/users")
+
+		const { user, dialog } = await openDialog()
+		await fillForm(user, dialog, {
+			name: "Jane Doe",
+			email: "jane@example.com",
+			password: "correct-horse",
+			confirmPassword: "correct-horsf",
+		})
+		await user.click(dialog.getByRole("button", { name: "Add user" }))
+
+		expect(await dialog.findByText("Passwords don't match.")).toBeInTheDocument()
 		expect(posted).toBe(false)
 	})
 

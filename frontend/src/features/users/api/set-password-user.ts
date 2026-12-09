@@ -1,13 +1,20 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import z from "zod"
-import { passwordSchema } from "@/features/users/schema/user.schema"
+import {
+	confirmPasswordSchema,
+	passwordSchema,
+	passwordsMatch,
+} from "@/features/users/schema/user.schema"
 import { apiPatch } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/query-client"
 import { getUsersQueryOptions } from "./get-users"
 
-export const setPasswordUserInputSchema = z.object({
-	password: passwordSchema,
-})
+export const setPasswordUserInputSchema = z
+	.object({
+		password: passwordSchema,
+		confirmPassword: confirmPasswordSchema,
+	})
+	.superRefine(passwordsMatch)
 
 export type SetPasswordUserInput = z.infer<typeof setPasswordUserInputSchema>
 
@@ -16,7 +23,10 @@ type SetPasswordUserArgs = {
 	data: SetPasswordUserInput
 }
 
-export const setPasswordUser = ({ userId, data }: SetPasswordUserArgs) => {
+export const setPasswordUser = ({
+	userId,
+	data: { confirmPassword, ...data },
+}: SetPasswordUserArgs) => {
 	return apiPatch<null>(`/users/${userId}`, data)
 }
 
