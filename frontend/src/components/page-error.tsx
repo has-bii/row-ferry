@@ -5,7 +5,7 @@ import {
 	type TablerIcon,
 } from "@tabler/icons-react"
 import { type ErrorComponentProps, Link, useRouter } from "@tanstack/react-router"
-import { useRef, useState } from "react"
+import { useState } from "react"
 import { Button, buttonVariants } from "@/components/primitives/button"
 import { Icon } from "@/components/primitives/icon"
 import { isApiError } from "@/lib/api-error"
@@ -17,13 +17,13 @@ type ErrorView = {
 	canRetry: boolean
 }
 
-function isNetworkError(error: { status: number; code: string }) {
-	return error.code ? error.code === "network_error" : error.status === 0
-}
+const fallbackMessage = "Try again in a moment."
+
+const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 function classify(error: unknown): ErrorView {
 	if (isApiError(error)) {
-		if (isNetworkError(error)) {
+		if (error.status === 0) {
 			return {
 				icon: IconWifiOff,
 				title: "Can’t reach the server",
@@ -41,19 +41,19 @@ function classify(error: unknown): ErrorView {
 		if (error.status >= 500) {
 			return {
 				title: "Something went wrong on our end",
-				message: error.message,
+				message: error.message || fallbackMessage,
 				canRetry: true,
 			}
 		}
 		return {
 			title: error.title || "Something went wrong",
-			message: error.message || "Try again later.",
+			message: error.message || fallbackMessage,
 			canRetry: false,
 		}
 	}
 	return {
 		title: "Something went wrong",
-		message: error instanceof Error ? error.message : String(error),
+		message: errorMessage(error) || fallbackMessage,
 		canRetry: false,
 	}
 }
@@ -61,18 +61,13 @@ function classify(error: unknown): ErrorView {
 export function PageError({ error }: ErrorComponentProps) {
 	const router = useRouter()
 	const [retrying, setRetrying] = useState(false)
-	const retryingRef = useRef(false)
 	const { icon = IconAlertTriangle, title, message, canRetry } = classify(error)
 
 	const handleRetry = async () => {
-		if (retryingRef.current) return
-		retryingRef.current = true
 		setRetrying(true)
 		try {
 			await router.invalidate()
-		} catch {
 		} finally {
-			retryingRef.current = false
 			setRetrying(false)
 		}
 	}
@@ -106,7 +101,8 @@ export function PageError({ error }: ErrorComponentProps) {
 }
 
 function ErrorDetails({ error }: { error: unknown }) {
-	const summary = error instanceof Error ? `${error.name}: ${error.message}` : String(error)
+	const summary =
+		error instanceof Error ? `${error.name}: ${errorMessage(error)}` : errorMessage(error)
 	const stack = error instanceof Error ? error.stack?.split("\n").slice(1).join("\n") : undefined
 	return (
 		<details className="group w-full">
