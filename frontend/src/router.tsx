@@ -7,13 +7,19 @@ export type RouterContext = { queryClient: QueryClient }
 export function getRouter({
 	queryClient,
 	history,
+	defaultPendingMs,
+	defaultPendingMinMs,
 }: {
 	queryClient: QueryClient
 	history?: RouterHistory
+	defaultPendingMs?: number
+	defaultPendingMinMs?: number
 }) {
 	return createTanStackRouter({
 		routeTree,
 		history,
+		defaultPendingMs,
+		defaultPendingMinMs,
 		context: { queryClient },
 		scrollRestoration: true,
 		defaultPreload: "intent",

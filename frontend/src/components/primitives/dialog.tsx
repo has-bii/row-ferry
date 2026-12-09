@@ -9,6 +9,7 @@ import {
 	DialogTrigger,
 } from "@ui-sdk/react/dialog"
 import type { ComponentProps, ReactNode } from "react"
+import { Icon } from "@/components/primitives/icon"
 import { cn } from "@/lib/cn"
 import { dialogBackdropClassName, dialogContentClassName } from "./dialog-styles"
 
@@ -33,7 +34,7 @@ export function DialogContent({
 					aria-label="Close"
 					className="absolute top-6 right-5 flex size-6 cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 text-muted-foreground outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 				>
-					<IconX size={14} stroke={2.25} aria-hidden />
+					<Icon icon={IconX} />
 				</DialogClose>
 			</DialogContentRoot>
 		</>

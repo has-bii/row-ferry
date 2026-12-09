@@ -32,9 +32,6 @@ func (f *fakeStore) UpdateByID(_ context.Context, id uuid.UUID, p user.UpdatePar
 		}
 		f.updated = append(f.updated, p)
 		f.updatedIn = append(f.updatedIn, f.inTx)
-		if p.Email != nil {
-			u.Email = *p.Email
-		}
 		if p.Name != nil {
 			u.Name = *p.Name
 		}
@@ -214,19 +211,19 @@ func TestDeleteMissingUserIsNotFound(t *testing.T) {
 
 func ptr[T any](v T) *T { return &v }
 
-func TestUpdateStoresNormalizedFieldsAndHashedPassword(t *testing.T) {
+func TestUpdateStoresTrimmedNameAndHashedPasswordLeavingRoleUnchanged(t *testing.T) {
 	actor := newUser(user.RoleAdmin)
 	target := newUser(user.RoleMember)
 	store := &fakeStore{users: []user.User{actor, target}}
 
 	got, err := user.NewService(store).Update(context.Background(), actor.ID, target.ID, user.UpdateInput{
-		Email: ptr("  Rob@X.com "), Name: ptr(" Rob "), Password: ptr("correct horse"),
+		Name: ptr(" Rob "), Password: ptr("correct horse"),
 	})
 	if err != nil {
 		t.Fatalf("update: %v", err)
 	}
 
-	if got.Email != "rob@x.com" || got.Name != "Rob" || got.Role != user.RoleMember {
+	if got.Name != "Rob" || got.Role != user.RoleMember {
 		t.Errorf("user = %+v", got)
 	}
 	if store.updated[0].Role != nil {
@@ -279,5 +276,24 @@ func TestUpdateDemotingAdminWhenAnotherRemainsRunsInTransaction(t *testing.T) {
 
 	if got.Role != user.RoleMember || !store.updatedIn[0] {
 		t.Errorf("role = %s in tx %v, want member in tx", got.Role, store.updatedIn[0])
+	}
+}
+
+func TestGetReturnsStoredUser(t *testing.T) {
+	target := newUser(user.RoleMember)
+	store := &fakeStore{users: []user.User{newUser(user.RoleAdmin), target}}
+
+	got, err := user.NewService(store).Get(context.Background(), target.ID)
+
+	if err != nil || !reflect.DeepEqual(got, target) {
+		t.Fatalf("Get = %+v, %v; want %+v", got, err, target)
+	}
+}
+
+func TestGetMissingUserIsNotFound(t *testing.T) {
+	_, err := user.NewService(&fakeStore{}).Get(context.Background(), uuid.Must(uuid.NewV7()))
+
+	if !errors.Is(err, user.ErrNotFound) {
+		t.Fatalf("err = %v, want ErrNotFound", err)
 	}
 }

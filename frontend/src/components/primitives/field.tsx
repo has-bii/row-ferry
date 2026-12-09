@@ -17,7 +17,7 @@ export function Field({
 	className,
 	...props
 }: WithStringClassName<ComponentProps<typeof FieldRoot>>) {
-	return <FieldRoot className={cn("flex w-full max-w-60 flex-col gap-1.5", className)} {...props} />
+	return <FieldRoot className={cn("flex w-full flex-col gap-1.5", className)} {...props} />
 }
 
 export function FieldLabel({

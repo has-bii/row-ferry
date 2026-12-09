@@ -30,6 +30,10 @@ Before adding or changing a module under `backend/internal/module`, follow `docs
 
 Before adding or changing a feature under `frontend/src/features`, follow `docs/agents/frontend-features.md`.
 
+### Testing
+
+Before adding or changing a test in `frontend/`, follow `docs/agents/testing.md`.
+
 ### Design
 
 Before designing or building UI in `frontend/`, follow `docs/agents/design.md`.

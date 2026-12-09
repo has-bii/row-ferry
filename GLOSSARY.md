@@ -5,7 +5,7 @@ RowFerry moves records between databases on a recurring schedule and can transfo
 ## Language
 
 **User**:
-A person who signs in to RowFerry with their email and password. Every User can access every **Project**. Users cannot sign themselves up. An **Admin** creates and deletes them.
+A person who signs in to RowFerry with their email and password. Every User can access every **Project**. Users cannot sign themselves up. An **Admin** creates and deletes them. A User's email is fixed when they are created and never changes.
 
 **Session**:
 Proof that a **User** has signed in. A Session ends exactly 24 hours after sign-in, or earlier when the User signs out. Deleting a User ends all of their Sessions. Changing a User's password, by an Admin or by the User themselves, does not end any Session.
@@ -14,7 +14,7 @@ Proof that a **User** has signed in. A Session ends exactly 24 hours after sign-
 What a **User** is allowed to manage. A User is either an **Admin** or a **Member**.
 
 **Admin**:
-A **User** who manages other Users: creates and deletes them, changes their name, email, **Role**, and sets their password. An Admin cannot manage themselves this way. The first Admin is created when RowFerry is installed. There is always at least one Admin.
+A **User** who manages other Users: creates and deletes them, changes their name and **Role**, and sets their password. An Admin cannot manage themselves this way. The first Admin is created when RowFerry is installed. There is always at least one Admin.
 
 **Member**:
 A **User** who is not an **Admin**.

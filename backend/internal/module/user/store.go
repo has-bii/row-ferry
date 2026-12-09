@@ -98,7 +98,6 @@ func (s *store) UpdateByID(ctx context.Context, id uuid.UUID, p UpdateParams) (U
 	}
 	row, err := s.q.UpdateUserByID(ctx, db.UpdateUserByIDParams{
 		ID:           id,
-		Email:        p.Email,
 		Name:         p.Name,
 		Role:         role,
 		PasswordHash: p.PasswordHash,

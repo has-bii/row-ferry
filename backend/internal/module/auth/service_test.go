@@ -197,7 +197,7 @@ func TestChangePasswordStoresOnlyAHashForThatUser(t *testing.T) {
 		t.Errorf("other user's password changed")
 	}
 	p := users.updated[0]
-	if p.Email != nil || p.Name != nil || p.Role != nil {
+	if p.Name != nil || p.Role != nil {
 		t.Errorf("update = %+v, want password only", p)
 	}
 	ok, err := password.Verify(users.users[1].PasswordHash, "battery staple")

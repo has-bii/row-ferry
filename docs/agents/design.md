@@ -12,9 +12,9 @@ The UI is designed in FigCraft before it is built. The design file is `design/ro
 
 Tabler is the only icon set. Don't hand-draw SVG icons or add another icon library. The brand logo (`Logo` in `frontend/src/components/logo.tsx`, `Logo/Mark` and `Logo/Lockup` on the **Brand** page) is not an icon and is exempt.
 
-- **Code**: import from `@tabler/icons-react` at the use site, e.g. `<IconCheck size={16} stroke={2.25} />`. Size 16 is the default; override `size` per use site only when the design calls for it, and don't size icons with Tailwind classes. Tabler draws on a 24-unit grid and `stroke` is in grid units, so `stroke={2.25}` renders the 1.5px line the FigCraft components use. Pass `aria-hidden` unless the icon is the only label.
+- **Code**: render icons through `Icon` (`frontend/src/components/primitives/icon.tsx`), e.g. `<Icon icon={IconCheck} />`. It defaults to `size` 16 and `aria-hidden`; override `size` only when the design calls for it, pass `aria-hidden={false}` with a label when the icon is the only label, and don't size icons with Tailwind classes. Don't pass `stroke`: Tabler's default of 2 on its 24-unit grid renders a 1.33px line at 16px.
 - **Variant**: outline by default. Use the filled variant (`IconStarFilled`) only to show an active state.
-- **FigCraft**: icons live on the **Icons** page as components named after their React import (`IconCheck`). Import a Tabler SVG as a component when a design first needs it; don't bulk-import the set.
+- **FigCraft**: icons live on the **Icons** page as components named after their React import (`IconCheck`). Import a Tabler SVG as a component when a design first needs it; don't bulk-import the set. Icon components are 16×16 with a 1.33px stroke, matching code.
 
 ## Tokens
 

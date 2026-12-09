@@ -2,8 +2,8 @@ import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { http } from "msw"
 import { describe, expect, it } from "vitest"
-import { renderApp } from "./render-app"
-import { apiUrl, envelope, server, signedInUser } from "./server"
+import { renderApp } from "@/test/render-app"
+import { apiUrl, envelope, server, signedInUser } from "@/test/server"
 
 const findUserCard = () => screen.findByRole("button", { name: /ada lovelace/i })
 

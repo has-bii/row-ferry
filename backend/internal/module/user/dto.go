@@ -34,23 +34,19 @@ func (r CreateUserRequest) Validate() map[string]string {
 
 // UpdateUserRequest changes only the fields present in the body.
 type UpdateUserRequest struct {
-	Email    *string `json:"email"`
 	Name     *string `json:"name"`
 	Role     *Role   `json:"role"`
 	Password *string `json:"password"`
 }
 
 func (r UpdateUserRequest) isEmpty() bool {
-	return r.Email == nil && r.Name == nil && r.Role == nil && r.Password == nil
+	return r.Name == nil && r.Role == nil && r.Password == nil
 }
 
 // Validate checks each present field the way CreateUserRequest does and
 // returns messages keyed by JSON field, or nil when it is well formed.
 func (r UpdateUserRequest) Validate() map[string]string {
 	fields := map[string]string{}
-	if r.Email != nil {
-		checkEmail(fields, *r.Email)
-	}
 	if r.Name != nil {
 		checkName(fields, *r.Name)
 	}
@@ -67,7 +63,7 @@ func (r UpdateUserRequest) Validate() map[string]string {
 }
 
 func (r UpdateUserRequest) toInput() UpdateInput {
-	return UpdateInput{Email: r.Email, Name: r.Name, Role: r.Role, Password: r.Password}
+	return UpdateInput{Name: r.Name, Role: r.Role, Password: r.Password}
 }
 
 func checkEmail(fields map[string]string, raw string) {

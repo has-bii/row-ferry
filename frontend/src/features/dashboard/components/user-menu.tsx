@@ -1,5 +1,6 @@
 import { IconLogout, IconSelector, IconUser } from "@tabler/icons-react"
-import { Link } from "@tanstack/react-router"
+import { Link, useNavigate } from "@tanstack/react-router"
+import { Icon } from "@/components/primitives/icon"
 import {
 	Menu,
 	MenuContent,
@@ -8,8 +9,8 @@ import {
 	MenuTrigger,
 } from "@/components/primitives/menu"
 import { SidebarMenuButton } from "@/components/primitives/sidebar"
-import type { User } from "@/features/auth/api/auth.api"
-import { useSignOutMutation } from "@/features/auth/hooks/sign-out.mutation"
+import { useSignOut } from "@/features/auth/api/sign-out"
+import type { User } from "@/types/api"
 
 function initialsOf(name: string) {
 	return name
@@ -21,7 +22,12 @@ function initialsOf(name: string) {
 }
 
 export function UserMenu({ user }: { user: User }) {
-	const signOut = useSignOutMutation()
+	const navigate = useNavigate()
+	const signOut = useSignOut({
+		mutationConfig: {
+			onSettled: () => navigate({ to: "/sign-in" }),
+		},
+	})
 
 	return (
 		<Menu>
@@ -40,26 +46,17 @@ export function UserMenu({ user }: { user: User }) {
 						{user.email}
 					</span>
 				</span>
-				<IconSelector
-					size={16}
-					stroke={2.25}
-					aria-hidden
-					className="shrink-0 text-muted-foreground"
-				/>
+				<Icon icon={IconSelector} className="shrink-0 text-muted-foreground" />
 			</MenuTrigger>
 			<MenuContent side="right" align="end">
-				<MenuItem
-					value="account"
-					render={<Link to="/account" />}
-					icon={<IconUser size={16} stroke={2.25} aria-hidden />}
-				>
+				<MenuItem value="account" render={<Link to="/account" />} icon={<Icon icon={IconUser} />}>
 					Account
 				</MenuItem>
 				<MenuSeparator />
 				<MenuItem
 					value="sign-out"
 					tone="destructive"
-					icon={<IconLogout size={16} stroke={2.25} aria-hidden />}
+					icon={<Icon icon={IconLogout} />}
 					onSelect={() => signOut.mutate()}
 				>
 					Sign out

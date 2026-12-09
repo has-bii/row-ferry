@@ -36,6 +36,16 @@ type fakeService struct {
 	updatedID uuid.UUID
 	gotUpdate *user.UpdateInput
 	updateErr error
+	gotID     uuid.UUID
+	getErr    error
+}
+
+func (f *fakeService) Get(_ context.Context, id uuid.UUID) (user.User, error) {
+	f.gotID = id
+	if f.getErr != nil {
+		return user.User{}, f.getErr
+	}
+	return bob, nil
 }
 
 func (f *fakeService) Update(_ context.Context, actorID, id uuid.UUID, in user.UpdateInput) (user.User, error) {
@@ -198,6 +208,7 @@ func TestListUsersWithNoUsersReturnsEmptyArray(t *testing.T) {
 func TestUserRoutesAreAdminOnly(t *testing.T) {
 	routes := []struct{ method, path string }{
 		{http.MethodGet, "/api/users"},
+		{http.MethodGet, bobPath},
 		{http.MethodPost, "/api/users"},
 		{http.MethodPatch, bobPath},
 		{http.MethodDelete, bobPath},
@@ -209,7 +220,7 @@ func TestUserRoutesAreAdminOnly(t *testing.T) {
 			rec := serveAs(t, middleware.RoleMember, svc, rt.method, rt.path, validBody)
 
 			assertResponse(t, rec, 403, `{"error":{"status":403,"code":"admin_required","title":"Admins only","message":"Only an Admin can do this."}}`)
-			if svc.got != nil || svc.actorID != uuid.Nil {
+			if svc.got != nil || svc.actorID != uuid.Nil || svc.gotID != uuid.Nil {
 				t.Errorf("service was called")
 			}
 		})
@@ -239,14 +250,14 @@ func TestDeleteUserReturnsNoContent(t *testing.T) {
 }
 
 func TestUserByIDRoutesRejectMalformedID(t *testing.T) {
-	for _, method := range []string{http.MethodPatch, http.MethodDelete} {
+	for _, method := range []string{http.MethodGet, http.MethodPatch, http.MethodDelete} {
 		t.Run(method, func(t *testing.T) {
 			svc := &fakeService{}
 
 			rec := serveAt(t, svc, method, "/api/users/not-a-uuid", `{"name":"Bob"}`)
 
 			assertResponse(t, rec, 400, `{"error":{"status":400,"code":"invalid_user_id","title":"Invalid user ID","message":"The user ID in the address is not valid."}}`)
-			if svc.actorID != uuid.Nil {
+			if svc.actorID != uuid.Nil || svc.gotID != uuid.Nil {
 				t.Errorf("service was called")
 			}
 		})
@@ -289,7 +300,7 @@ func TestUpdateUserReturnsUpdatedUser(t *testing.T) {
 		t.Fatalf("service got actor %s id %s input %v", svc.actorID, svc.updatedID, svc.gotUpdate)
 	}
 	in := svc.gotUpdate
-	if in.Email != nil || *in.Name != "Bob" || *in.Role != user.RoleAdmin || *in.Password != "correct horse" {
+	if in.Name == nil || *in.Name != "Bob" || in.Role == nil || *in.Role != user.RoleAdmin || in.Password == nil || *in.Password != "correct horse" {
 		t.Errorf("service got %+v", *in)
 	}
 }
@@ -300,7 +311,6 @@ func TestUpdateUserRejectsInvalidShape(t *testing.T) {
 		body    string
 		details string
 	}{
-		{"bad email", `{"email":"bob"}`, `{"email":"Enter a valid email address."}`},
 		{"blank name", `{"name":"  "}`, `{"name":"Name is required."}`},
 		{"unknown role", `{"role":"owner"}`, `{"role":"Role must be admin or member."}`},
 		{"empty password", `{"password":""}`, `{"password":"Password is required."}`},
@@ -331,6 +341,31 @@ func TestUpdateUserWithNoFieldsIsRejected(t *testing.T) {
 	}
 }
 
+func TestUpdateUserWithOnlyEmailIsRejected(t *testing.T) {
+	svc := &fakeService{}
+
+	rec := serveAt(t, svc, http.MethodPatch, bobPath, `{"email":"rob@x.com"}`)
+
+	assertResponse(t, rec, 400, `{"error":{"status":400,"code":"empty_update","title":"Nothing to update","message":"Provide at least one field to change."}}`)
+	if svc.gotUpdate != nil {
+		t.Errorf("service was called")
+	}
+}
+
+func TestUpdateUserPassesOnlyNonEmailFieldsToService(t *testing.T) {
+	svc := &fakeService{}
+
+	rec := serveAt(t, svc, http.MethodPatch, bobPath, `{"email":"rob@x.com","name":"Rob"}`)
+
+	assertResponse(t, rec, 200, `{"data":`+bobJSON+`}`)
+	if svc.gotUpdate == nil || svc.gotUpdate.Name == nil || *svc.gotUpdate.Name != "Rob" {
+		t.Fatalf("service got %+v", svc.gotUpdate)
+	}
+	if svc.gotUpdate.Role != nil || svc.gotUpdate.Password != nil {
+		t.Errorf("service got fields beyond name: %+v", *svc.gotUpdate)
+	}
+}
+
 func TestUpdateUserRejectsMalformedJSON(t *testing.T) {
 	rec := serveAt(t, &fakeService{}, http.MethodPatch, bobPath, `{"name":`)
 
@@ -347,7 +382,6 @@ func TestUpdateUserMapsServiceErrors(t *testing.T) {
 		{"not found", user.ErrNotFound, 404, notFoundBody},
 		{"self", user.ErrSelfManage, 403, selfManageBody},
 		{"last admin", user.ErrLastAdmin, 409, lastAdminBody},
-		{"email taken", user.ErrEmailTaken, 409, `{"error":{"status":409,"code":"email_taken","title":"Email already in use","message":"Another user already has this email address."}}`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -356,4 +390,21 @@ func TestUpdateUserMapsServiceErrors(t *testing.T) {
 			assertResponse(t, rec, tt.status, tt.body)
 		})
 	}
+}
+
+func TestGetUserReturnsUser(t *testing.T) {
+	svc := &fakeService{}
+
+	rec := serveAt(t, svc, http.MethodGet, bobPath, "")
+
+	assertResponse(t, rec, 200, `{"data":`+bobJSON+`}`)
+	if svc.gotID != bobID {
+		t.Errorf("service got id %s, want %s", svc.gotID, bobID)
+	}
+}
+
+func TestGetUserMapsNotFound(t *testing.T) {
+	rec := serveAt(t, &fakeService{getErr: user.ErrNotFound}, http.MethodGet, bobPath, "")
+
+	assertResponse(t, rec, 404, notFoundBody)
 }

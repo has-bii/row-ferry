@@ -1,7 +1,6 @@
 import { IconLogout, IconSettings } from "@tabler/icons-react"
 import { createFileRoute, notFound } from "@tanstack/react-router"
 import type { ReactNode } from "react"
-
 import { Alert, AlertDescription, AlertTitle } from "@/components/primitives/alert"
 import {
 	AlertDialog,
@@ -24,6 +23,7 @@ import {
 	DialogTrigger,
 } from "@/components/primitives/dialog"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/primitives/field"
+import { Icon } from "@/components/primitives/icon"
 import { Input } from "@/components/primitives/input"
 import {
 	Menu,
@@ -254,18 +254,14 @@ function Primitives() {
 				<Menu>
 					<MenuTrigger className={buttonVariants({ variant: "secondary" })}>Account</MenuTrigger>
 					<MenuContent>
-						<MenuItem value="settings" icon={<IconSettings size={16} stroke={2.25} aria-hidden />}>
+						<MenuItem value="settings" icon={<Icon icon={IconSettings} />}>
 							Settings
 						</MenuItem>
 						<MenuItem value="export" disabled>
 							Export
 						</MenuItem>
 						<MenuSeparator />
-						<MenuItem
-							value="sign-out"
-							tone="destructive"
-							icon={<IconLogout size={16} stroke={2.25} aria-hidden />}
-						>
+						<MenuItem value="sign-out" tone="destructive" icon={<Icon icon={IconLogout} />}>
 							Sign out
 						</MenuItem>
 					</MenuContent>

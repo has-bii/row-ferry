@@ -54,3 +54,15 @@ export async function apiPost<T>(url: string, body?: unknown): Promise<T> {
 	const response = await client.post<Envelope<T>>(url, body)
 	return response.data?.data as T
 }
+
+/** Resolves to the envelope's inner `data`; rejects with an `ApiError`. */
+export async function apiPatch<T>(url: string, body?: unknown): Promise<T> {
+	const response = await client.patch<Envelope<T>>(url, body)
+	return response.data?.data as T
+}
+
+/** Resolves to the envelope's inner `data` (undefined for 204); rejects with an `ApiError`. */
+export async function apiDelete<T>(url: string): Promise<T> {
+	const response = await client.delete<Envelope<T>>(url)
+	return response.data?.data as T
+}

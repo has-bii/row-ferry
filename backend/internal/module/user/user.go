@@ -49,7 +49,6 @@ type CreateParams struct {
 
 // UpdateParams changes a User. A nil field is left unchanged.
 type UpdateParams struct {
-	Email        *string
 	Name         *string
 	Role         *Role
 	PasswordHash *string
@@ -65,7 +64,7 @@ type Store interface {
 	List(ctx context.Context) ([]User, error)
 	// Create returns ErrEmailTaken when the email is in use.
 	Create(ctx context.Context, p CreateParams) (User, error)
-	// UpdateByID returns the updated User, ErrNotFound, or ErrEmailTaken.
+	// UpdateByID returns the updated User or ErrNotFound.
 	UpdateByID(ctx context.Context, id uuid.UUID, p UpdateParams) (User, error)
 	// DeleteByID returns ErrNotFound when no User has id.
 	DeleteByID(ctx context.Context, id uuid.UUID) error
@@ -88,7 +87,6 @@ type CreateInput struct {
 // UpdateInput changes a User as an Admin enters it. A nil field is left
 // unchanged; Password is plain text.
 type UpdateInput struct {
-	Email    *string
 	Name     *string
 	Role     *Role
 	Password *string
@@ -100,8 +98,10 @@ type Service interface {
 	Create(ctx context.Context, in CreateInput) (User, error)
 	// List returns every User, oldest first.
 	List(ctx context.Context) ([]User, error)
+	// Get returns ErrNotFound when no User has id.
+	Get(ctx context.Context, id uuid.UUID) (User, error)
 	// Update changes the User id on behalf of actorID. It returns
-	// ErrSelfManage, ErrNotFound, ErrEmailTaken, or ErrLastAdmin.
+	// ErrSelfManage, ErrNotFound, or ErrLastAdmin.
 	Update(ctx context.Context, actorID, id uuid.UUID, in UpdateInput) (User, error)
 	// Delete removes the User id on behalf of actorID. It returns
 	// ErrSelfManage, ErrNotFound, or ErrLastAdmin.

@@ -21,13 +21,13 @@ import {
 	SidebarMenuButton,
 	SidebarMenuItem,
 } from "@/components/primitives/sidebar"
-import { meQueryOptions } from "@/features/auth/queries/me.query"
+import { getMeQueryOptions } from "@/features/auth/api/get-me"
 import { UserMenu } from "./user-menu"
 
 const SidebarMenuLink = createLink(SidebarMenuButton)
 
 export function AppSidebar() {
-	const { data: user } = useSuspenseQuery(meQueryOptions())
+	const { data: user } = useSuspenseQuery(getMeQueryOptions())
 	const matchRoute = useMatchRoute()
 
 	return (

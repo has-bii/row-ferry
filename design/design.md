@@ -90,6 +90,8 @@ Elevation comes from the surface ladder (`background` → `card` → `popover` �
 - **Button / Secondary:** `secondary` fill, no border, `secondary-foreground` label, `secondary-hover`.
 - **Button / Ghost:** transparent, `foreground` label, `accent` on hover.
 - **Button / Destructive:** `destructive` fill, `destructive-foreground` label, `destructive-hover`.
+- **Button sizes:** `default` 32px tall, 10px side padding, 6px gap, 16px icon; `lg` 36px; `sm` 28px, 4px gap, 14px icon; `xs` 24px, 8px side padding, 4px gap, 12px icon, 12px text. Square icon-only buttons: `icon` 32px, `icon-lg` 36px, `icon-sm` 28px, `icon-xs` 24px with a 12px icon.
+- **Button icons:** mark a leading icon `data-icon="inline-start"` and a trailing one `data-icon="inline-end"`, e.g. `<Icon icon={IconPlus} data-icon="inline-start" />`. The side padding next to that icon shrinks by 2px, so the icon side reads as balanced with the text side. The button sizes its icons, so don't pass `size` to an icon inside a button.
 - **Card:** `card` fill, 1px `border`, radius 12px.
 - **Dialog:** `popover` surface, 1px `border`, radius 12px, padding 24px.
 - **Input / Select:** `background` fill, 1px `input` border, `muted` fill when disabled, radius 6px, `muted-foreground` placeholder, `destructive` border when invalid.

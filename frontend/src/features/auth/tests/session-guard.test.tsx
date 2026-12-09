@@ -1,7 +1,7 @@
 import { screen, waitFor } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
-import { renderApp } from "./render-app"
-import { meReturnsUnauthorized, meReturnsUser, server } from "./server"
+import { renderApp } from "@/test/render-app"
+import { meReturnsUnauthorized, meReturnsUser, server } from "@/test/server"
 
 describe("session guard", () => {
 	it("sends a User without a Session from / to /sign-in", async () => {
