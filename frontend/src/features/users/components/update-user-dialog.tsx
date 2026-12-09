@@ -72,7 +72,7 @@ function UpdateUserForm({ userId, mutation }: UpdateUserFormProps) {
 	const form = useAppForm({
 		defaultValues: { name: user.name, role: user.role } as UpdateUserInput,
 		validators: {
-			onSubmit: updateUserInputSchema,
+			onChange: updateUserInputSchema,
 			onSubmitAsync: async ({ value }) => {
 				try {
 					await mutation.mutateAsync({ userId, data: value })
