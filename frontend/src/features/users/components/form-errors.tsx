@@ -2,12 +2,7 @@ import type { AnyFieldLikeMetaBase, Updater } from "@tanstack/react-form"
 import { Alert, AlertDescription, AlertTitle } from "@/components/primitives/alert"
 import { isApiError } from "@/lib/api-error"
 
-type FieldErrorValue = string | { message: string } | undefined
-
 type ServerFieldErrors = Partial<Record<string, string>>
-
-export const errorText = (errors: FieldErrorValue[]) =>
-	errors.map((error) => (typeof error === "string" ? error : error?.message)).find(Boolean)
 
 export const serverFieldErrors = (error: unknown): ServerFieldErrors => {
 	if (!isApiError(error)) return {}

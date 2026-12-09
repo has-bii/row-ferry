@@ -1,6 +1,7 @@
 import { useForm } from "@tanstack/react-form"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Suspense } from "react"
+import { errorText } from "@/components/form/error-text"
 import { Button } from "@/components/primitives/button"
 import {
 	Dialog,
@@ -16,7 +17,7 @@ import { roleOptions } from "@/features/users/schema/user.schema"
 import type { User } from "@/types/api"
 import { getUserQueryOptions } from "../api/get-user"
 import { type UpdateUserInput, updateUserInputSchema, useUpdateUser } from "../api/update-user"
-import { errorText, formLevelError, ServerErrorAlert, showServerFieldErrors } from "./form-errors"
+import { formLevelError, ServerErrorAlert, showServerFieldErrors } from "./form-errors"
 
 const fieldNames = ["name", "role"] as const
 

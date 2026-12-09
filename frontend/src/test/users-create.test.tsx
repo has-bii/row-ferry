@@ -47,6 +47,24 @@ const fillForm = async (
 }
 
 describe("create user", () => {
+	it("shows and hides the password with the eye toggle", async () => {
+		usersServer([signedInUser])
+		renderApp("/users")
+
+		const { user, dialog } = await openDialog()
+		const password = dialog.getByLabelText("Password")
+		const toggle = dialog.getByRole("button", { name: "Show password" })
+		expect(password).toHaveAttribute("type", "password")
+		expect(toggle).toHaveAttribute("aria-pressed", "false")
+
+		await user.click(toggle)
+		expect(password).toHaveAttribute("type", "text")
+		expect(toggle).toHaveAttribute("aria-pressed", "true")
+
+		await user.click(toggle)
+		expect(password).toHaveAttribute("type", "password")
+	})
+
 	it("creates a User, closes the dialog, shows a Created toast and refetches the list", async () => {
 		const state = usersServer([signedInUser])
 		server.use(

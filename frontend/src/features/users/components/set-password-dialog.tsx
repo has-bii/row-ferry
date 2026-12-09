@@ -1,4 +1,5 @@
 import { useForm } from "@tanstack/react-form"
+import { errorText } from "@/components/form/error-text"
 import { Button } from "@/components/primitives/button"
 import {
 	Dialog,
@@ -15,7 +16,7 @@ import {
 	setPasswordUserInputSchema,
 	useSetPasswordUser,
 } from "../api/set-password-user"
-import { errorText, formLevelError, ServerErrorAlert, showServerFieldErrors } from "./form-errors"
+import { formLevelError, ServerErrorAlert, showServerFieldErrors } from "./form-errors"
 
 const fieldNames = ["password"] as const
 
