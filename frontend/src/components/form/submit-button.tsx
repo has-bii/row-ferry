@@ -10,9 +10,9 @@ export function SubmitButton({ label }: SubmitButtonProps) {
 
 	return (
 		<form.Subscribe
-			selector={(state) => state.isSubmitting}
-			children={(isSubmitting) => (
-				<Button type="submit" loading={isSubmitting}>
+			selector={(state) => [state.isSubmitting, state.canSubmit]}
+			children={([isSubmitting, canSubmit]) => (
+				<Button type="submit" loading={isSubmitting} disabled={!canSubmit}>
 					{label}
 				</Button>
 			)}
