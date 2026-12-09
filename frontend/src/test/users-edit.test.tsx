@@ -25,6 +25,10 @@ function serveUsers(initial: unknown[]) {
 			state.listCalls += 1
 			return envelope(state.users)
 		}),
+		http.get(apiUrl("/users/:id"), ({ params }) => {
+			const found = (state.users as { id: string }[]).find((user) => user.id === params.id)
+			return found ? envelope(found) : HttpResponse.error()
+		}),
 	)
 	return state
 }
@@ -34,8 +38,9 @@ async function openEditDialog() {
 	renderApp("/users")
 	await user.click(await screen.findByRole("button", { name: "Actions for Grace Hopper" }))
 	await user.click(await screen.findByRole("menuitem", { name: "Edit" }))
-	const dialog = await screen.findByRole("dialog", { name: "Edit user" })
-	return { user, dialog: within(dialog) }
+	const dialog = within(await screen.findByRole("dialog", { name: "Edit user" }))
+	await dialog.findByRole("textbox", { name: "Name" })
+	return { user, dialog }
 }
 
 describe("edit user", () => {
@@ -96,7 +101,7 @@ describe("edit user", () => {
 		await user.click(screen.getByRole("button", { name: "Actions for Grace Hopper" }))
 		await user.click(await screen.findByRole("menuitem", { name: "Edit" }))
 		const reopened = within(await screen.findByRole("dialog", { name: "Edit user" }))
-		expect(reopened.getByRole("textbox", { name: "Name" })).toHaveValue("Grace Hopper")
+		expect(await reopened.findByRole("textbox", { name: "Name" })).toHaveValue("Grace Hopper")
 		expect(reopened.queryByText("Name is required.")).not.toBeInTheDocument()
 	})
 

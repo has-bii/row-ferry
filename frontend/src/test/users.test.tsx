@@ -33,7 +33,7 @@ const rowFor = async (name: string) => {
 }
 
 describe("users page", () => {
-	it("lists every User with name, email, Role, created date and the count", async () => {
+	it("lists every User with name, email, Role and created date", async () => {
 		server.use(meReturnsUser(), usersReturn([me, grace, alan]))
 		renderApp("/users")
 
@@ -41,7 +41,6 @@ describe("users page", () => {
 		expect(
 			screen.getByText("Create Users, change their Role, and set passwords."),
 		).toBeInTheDocument()
-		expect(await screen.findByText("3 Users")).toBeInTheDocument()
 
 		const graceRow = await rowFor("Grace Hopper")
 		expect(graceRow.getByText("grace@example.com")).toBeInTheDocument()
@@ -66,13 +65,6 @@ describe("users page", () => {
 		expect(graceRow.getByRole("button", { name: "Actions for Grace Hopper" })).toBeInTheDocument()
 	})
 
-	it("says the count in the singular for one User", async () => {
-		server.use(meReturnsUser(), usersReturn([me]))
-		renderApp("/users")
-
-		expect(await screen.findByText("1 User")).toBeInTheDocument()
-	})
-
 	it("shows a loading state while the list loads", async () => {
 		server.use(
 			meReturnsUser(),
@@ -83,8 +75,10 @@ describe("users page", () => {
 		)
 		renderApp("/users")
 
-		expect(await screen.findByText("Loading Users…")).toBeInTheDocument()
-		expect(screen.queryByText(/^\d+ Users?$/)).not.toBeInTheDocument()
+		expect(await screen.findByRole("button", { name: "Add user" })).toBeDisabled()
+		expect(
+			within(screen.getByRole("table", { name: "Users" })).queryByRole("row", { name: /@/ }),
+		).not.toBeInTheDocument()
 	})
 
 	it("redirects a Member to the dashboard and hides the sidebar entry", async () => {

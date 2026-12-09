@@ -59,7 +59,6 @@ describe("deleting a User", () => {
 
 		await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument())
 		await waitFor(() => expect(screen.queryByText("Grace Hopper")).not.toBeInTheDocument())
-		expect(screen.getByText("1 User")).toBeInTheDocument()
 		expect(deletedId).toBe(grace.id)
 		expect(users.calls()).toBe(2)
 	})
