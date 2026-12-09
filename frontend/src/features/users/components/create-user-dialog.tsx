@@ -77,7 +77,7 @@ function CreateUserForm({ mutation }: CreateUserFormProps) {
 				try {
 					await mutation.mutateAsync({ data: value })
 				} catch (e: unknown) {
-					if (!isApiError(e)) return { form: { title: "Something went wrong" }, fields: {} }
+					if (!isApiError(e)) return { form: { title: "Something went wrong", message: "Try again in a moment." }, fields: {} }
 					return { form: { title: e.title, message: e.message }, fields: e.details ?? {} }
 				}
 			},

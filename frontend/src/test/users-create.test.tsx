@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { delay, http } from "msw"
+import { delay, http, HttpResponse } from "msw"
 import { describe, expect, it } from "vitest"
 import { renderApp } from "./render-app"
 import { apiUrl, envelope, errorEnvelope, meReturnsUser, server, signedInUser } from "./server"
@@ -277,5 +277,23 @@ describe("create user", () => {
 		expect(alert.getByText("Try again in a moment.")).toBeInTheDocument()
 		expect(dialog.getByLabelText("Name")).toHaveValue("Jane Doe")
 		await waitFor(() => expect(state.listCalls).toBe(2))
+	})
+
+	it("shows a connection alert when the server cannot be reached", async () => {
+		usersServer([signedInUser])
+		server.use(http.post(apiUrl("/users"), () => HttpResponse.error()))
+		renderApp("/users")
+
+		const { user, dialog } = await openDialog()
+		await fillForm(user, dialog, {
+			name: "Jane Doe",
+			email: "jane@example.com",
+			password: "correct-horse",
+		})
+		await user.click(dialog.getByRole("button", { name: "Add user" }))
+
+		const alert = within(await dialog.findByRole("alert"))
+		expect(alert.getByText("Can't reach RowFerry")).toBeInTheDocument()
+		expect(alert.getByText("Check your connection and try again.")).toBeInTheDocument()
 	})
 })
