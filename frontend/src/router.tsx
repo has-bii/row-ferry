@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query"
 import { createRouter as createTanStackRouter, type RouterHistory } from "@tanstack/react-router"
+import { PageError } from "@/components/page-error"
 import { routeTree } from "./routeTree.gen"
 
 export type RouterContext = { queryClient: QueryClient }
@@ -24,6 +25,7 @@ export function getRouter({
 		scrollRestoration: true,
 		defaultPreload: "intent",
 		defaultPreloadStaleTime: 0,
+		defaultErrorComponent: PageError,
 	})
 }
 

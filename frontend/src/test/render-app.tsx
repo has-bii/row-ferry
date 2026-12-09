@@ -6,6 +6,8 @@ import { getRouter } from "@/router"
 
 export function renderApp(url: string) {
 	const queryClient = createQueryClient()
+	const defaults = queryClient.getDefaultOptions()
+	queryClient.setDefaultOptions({ ...defaults, queries: { ...defaults.queries, retryDelay: 0 } })
 	const router = getRouter({
 		queryClient,
 		history: createMemoryHistory({ initialEntries: [url] }),
