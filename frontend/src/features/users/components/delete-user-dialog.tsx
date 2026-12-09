@@ -1,3 +1,4 @@
+import { Alert, AlertDescription, AlertTitle } from "@/components/primitives/alert"
 import {
 	AlertDialog,
 	AlertDialogActions,
@@ -7,9 +8,9 @@ import {
 	AlertDialogTitle,
 } from "@/components/primitives/alert-dialog"
 import { Button } from "@/components/primitives/button"
+import { isApiError } from "@/lib/api-error"
 import type { User } from "@/types/api"
 import { useDeleteUser } from "../api/delete-user"
-import { ServerErrorAlert } from "./form-errors"
 
 type DeleteUserDialogProps = {
 	user: User | null
@@ -45,7 +46,14 @@ export function DeleteUserDialog({ user, open, onOpenChange }: DeleteUserDialogP
 								Sessions end. This cannot be undone.
 							</AlertDialogDescription>
 						</div>
-						<ServerErrorAlert error={mutation.error} />
+						{mutation.error && (
+							<Alert variant="destructive">
+								<AlertTitle>
+									{isApiError(mutation.error) ? mutation.error.title : "Something went wrong"}
+								</AlertTitle>
+								<AlertDescription>{mutation.error.message}</AlertDescription>
+							</Alert>
+						)}
 						<AlertDialogActions>
 							<AlertDialogClose
 								render={<Button type="button" variant="secondary" />}

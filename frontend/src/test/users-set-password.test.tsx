@@ -101,7 +101,7 @@ describe("set password", () => {
 		expect(called).toBe(false)
 	})
 
-	it("shows the server's field detail under the field", async () => {
+	it("shows the server's field detail under the field and the alert", async () => {
 		server.use(
 			meReturnsUser(),
 			countingUsers().handler,
@@ -122,7 +122,9 @@ describe("set password", () => {
 		await user.click(dialog.getByRole("button", { name: "Set password" }))
 
 		expect(await dialog.findByText("Password is too common.")).toBeInTheDocument()
-		expect(dialog.queryByRole("alert")).not.toBeInTheDocument()
+		expect(
+			within(dialog.getByRole("alert")).getByText("Check the highlighted fields."),
+		).toBeInTheDocument()
 	})
 
 	it("shows a server error as an alert, keeps the dialog open and refetches the list", async () => {

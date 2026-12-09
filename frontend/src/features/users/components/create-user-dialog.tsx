@@ -13,15 +13,8 @@ import {
 } from "@/components/primitives/dialog"
 import { Icon } from "@/components/primitives/icon"
 import { roleOptions } from "@/features/users/schema/user.schema"
+import { isApiError } from "@/lib/api-error"
 import { type CreateUserInput, createUserInputSchema, useCreateUser } from "../api/create-user"
-import { formLevelError, ServerErrorAlert, showServerFieldErrors } from "./form-errors"
-
-const textFields = [
-	{ name: "name", label: "Name", type: "text", autoComplete: "off" },
-	{ name: "email", label: "Email", type: "email", autoComplete: "off" },
-] as const
-
-const fieldNames = ["name", "email", "role", "password"] as const
 
 const defaultValues: CreateUserInput = { name: "", email: "", role: "member", password: "" }
 
@@ -30,7 +23,10 @@ export function CreateUserDialog() {
 
 	const createUser = useCreateUser({
 		mutationConfig: {
-			onSuccess: () => setOpen(false),
+			onSuccess: (user) => {
+				toast.success(`Created ${user.name}`)
+				setOpen(false)
+			},
 		},
 	})
 
@@ -67,19 +63,18 @@ type CreateUserFormProps = {
 }
 
 function CreateUserForm({ mutation }: CreateUserFormProps) {
-	const saving = mutation.isPending
 	const form = useAppForm({
 		defaultValues,
-		validators: { onChange: createUserInputSchema },
-		onSubmit: async ({ value, formApi }) => {
-			try {
-				await mutation.mutateAsync(
-					{ data: value },
-					{ onSuccess: (user) => toast.success(`Created ${user.name}`) },
-				)
-			} catch (e: unknown) {
-				showServerFieldErrors(formApi, fieldNames, e)
-			}
+		validators: {
+			onChange: createUserInputSchema,
+			onSubmitAsync: async ({ value }) => {
+				try {
+					await mutation.mutateAsync({ data: value })
+				} catch (e: unknown) {
+					if (!isApiError(e)) return { form: { message: "Something went wrong" }, fields: {} }
+					return { form: { title: e.title, message: e.message }, fields: e.details ?? {} }
+				}
+			},
 		},
 	})
 
@@ -92,7 +87,7 @@ function CreateUserForm({ mutation }: CreateUserFormProps) {
 					form.handleSubmit()
 				}}
 			>
-				<ServerErrorAlert error={formLevelError(mutation.error, fieldNames)} />
+				<form.AlertForm />
 				<form.AppField name="name" children={(field) => <field.TextField label="Name" />} />
 				<form.AppField name="email" children={(field) => <field.TextField label="Email" />} />
 				<form.AppField
@@ -110,12 +105,18 @@ function CreateUserForm({ mutation }: CreateUserFormProps) {
 					children={(field) => <field.PasswordField label="Password" autoComplete="off" />}
 				/>
 				<div className="flex justify-end gap-2">
-					<DialogClose render={<Button type="button" variant="secondary" />} disabled={saving}>
-						Cancel
-					</DialogClose>
-					<Button type="submit" loading={saving}>
-						Add user
-					</Button>
+					<form.Subscribe
+						selector={(state) => state.isSubmitting}
+						children={(isSubmitting) => (
+							<DialogClose
+								render={<Button type="button" variant="secondary" />}
+								disabled={isSubmitting}
+							>
+								Cancel
+							</DialogClose>
+						)}
+					/>
+					<form.SubmitButton label="Add user" />
 				</div>
 			</form>
 		</form.AppForm>

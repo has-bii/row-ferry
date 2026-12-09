@@ -18,7 +18,7 @@ Inside a feature, import siblings relatively (`../api/auth.api`). From outside, 
 `@/lib/api-client` exposes `apiGet`, `apiPost`, `apiPatch` and `apiDelete`. They resolve to the envelope's inner `data` and reject with an `ApiError` (`@/lib/api-error`) carrying `status`, `code`, `title`, `message`, and optional `details` (field to message). With no response, `status` is `0` and `code` is `network_error`. The base URL comes from `@/lib/env` (`VITE_API_URL`, checked by Zod at startup), and requests send credentials for the Session cookie.
 
 - Narrow with `isApiError(error)`, then branch on `status` or `code`.
-- Map `details` onto form fields; when no detail names a form field (`formLevelError`), show the error in an `Alert` with its `title` and `message` (see `sign-in-form.tsx`).
+- In a form, call the mutation in `validators.onSubmitAsync` and return `{ form: { title, message }, fields: error.details ?? {} }`; render `<form.AlertForm />` for the form-level `Alert` (see `create-user-dialog.tsx`). Outside a form, render an `Alert` from `mutation.error`.
 - `createQueryClient` (`@/lib/query-client`) skips query retries on 4xx `ApiError`s and never retries mutations.
 
 ## Routes

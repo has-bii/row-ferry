@@ -1,4 +1,5 @@
 import { createFormHook, createFormHookContexts } from "@tanstack/react-form"
+import { AlertForm } from "./alert-form"
 import { PasswordField } from "./password-field"
 import { SelectField } from "./select-field"
 import { SubmitButton } from "./submit-button"
@@ -17,5 +18,6 @@ export const { useAppForm } = createFormHook({
 	},
 	formComponents: {
 		SubmitButton,
+		AlertForm,
 	},
 })

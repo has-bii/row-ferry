@@ -118,7 +118,7 @@ describe("create user", () => {
 		expect(posted).toBe(false)
 	})
 
-	it("shows email already taken under the email field and refetches the list", async () => {
+	it("shows email already taken as an alert and refetches the list", async () => {
 		const state = usersServer([signedInUser])
 		server.use(
 			http.post(apiUrl("/users"), () =>
@@ -141,13 +141,14 @@ describe("create user", () => {
 		})
 		await user.click(dialog.getByRole("button", { name: "Add user" }))
 
-		expect(await dialog.findByText("This email is already taken.")).toBeInTheDocument()
-		expect(dialog.queryByRole("alert")).not.toBeInTheDocument()
+		const alert = within(await dialog.findByRole("alert"))
+		expect(alert.getByText("Email already in use")).toBeInTheDocument()
+		expect(alert.getByText("Another user already has this email address.")).toBeInTheDocument()
 		expect(screen.getByRole("dialog", { name: "Add user" })).toBeInTheDocument()
 		await waitFor(() => expect(state.listCalls).toBe(2))
 	})
 
-	it("maps server field details onto their fields", async () => {
+	it("maps server field details onto their fields and shows the alert", async () => {
 		usersServer([signedInUser])
 		server.use(
 			http.post(apiUrl("/users"), () =>
@@ -171,7 +172,9 @@ describe("create user", () => {
 		await user.click(dialog.getByRole("button", { name: "Add user" }))
 
 		expect(await dialog.findByText("Name is required.")).toBeInTheDocument()
-		expect(dialog.queryByRole("alert")).not.toBeInTheDocument()
+		expect(
+			within(dialog.getByRole("alert")).getByText("Check the highlighted fields"),
+		).toBeInTheDocument()
 	})
 
 	it("disables the fields and shows a saving button while the request is in flight", async () => {

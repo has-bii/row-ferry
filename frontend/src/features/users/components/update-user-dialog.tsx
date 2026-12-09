@@ -1,6 +1,6 @@
-import { useForm } from "@tanstack/react-form"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Suspense } from "react"
+import { useAppForm } from "@/components/form"
 import { errorText } from "@/components/form/error-text"
 import { Button } from "@/components/primitives/button"
 import {
@@ -14,12 +14,10 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/pr
 import { Input } from "@/components/primitives/input"
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/primitives/select"
 import { roleOptions } from "@/features/users/schema/user.schema"
+import { isApiError } from "@/lib/api-error"
 import type { User } from "@/types/api"
 import { getUserQueryOptions } from "../api/get-user"
 import { type UpdateUserInput, updateUserInputSchema, useUpdateUser } from "../api/update-user"
-import { formLevelError, ServerErrorAlert, showServerFieldErrors } from "./form-errors"
-
-const fieldNames = ["name", "role"] as const
 
 type UpdateUserDialogProps = {
 	user: User | null
@@ -71,93 +69,95 @@ function UpdateUserForm({ userId, mutation }: UpdateUserFormProps) {
 
 	const saving = mutation.isPending
 
-	const form = useForm({
+	const form = useAppForm({
 		defaultValues: { name: user.name, role: user.role } as UpdateUserInput,
-		validators: { onSubmit: updateUserInputSchema },
-		onSubmit: async ({ value, formApi }) => {
-			try {
-				await mutation.mutateAsync(
-					{ userId: userId, data: value },
-					{ onSuccess: () => formApi.reset() },
-				)
-			} catch (e: unknown) {
-				showServerFieldErrors(formApi, fieldNames, e)
-			}
+		validators: {
+			onSubmit: updateUserInputSchema,
+			onSubmitAsync: async ({ value }) => {
+				try {
+					await mutation.mutateAsync({ userId, data: value })
+				} catch (e: unknown) {
+					if (!isApiError(e)) return { form: { message: "Something went wrong" }, fields: {} }
+					return { form: { title: e.title, message: e.message }, fields: e.details ?? {} }
+				}
+			},
 		},
 	})
 
 	return (
-		<form
-			noValidate
-			className="flex flex-col gap-4"
-			onSubmit={(event) => {
-				event.preventDefault()
-				void form.handleSubmit()
-			}}
-		>
-			<ServerErrorAlert error={formLevelError(mutation.error, fieldNames)} />
-			<form.Field name="name">
-				{(field) => {
-					const error = errorText(field.state.meta.errors)
-					return (
-						<Field className="max-w-none" disabled={saving} invalid={error ? true : undefined}>
-							<FieldLabel>Name</FieldLabel>
-							<Input
-								className="max-w-none"
-								name={field.name}
-								autoComplete="off"
-								value={field.state.value}
-								onBlur={field.handleBlur}
-								onChange={(event) => field.handleChange(event.currentTarget.value)}
-							/>
-							{error && <FieldError match>{error}</FieldError>}
-						</Field>
-					)
+		<form.AppForm>
+			<form
+				noValidate
+				className="flex flex-col gap-4"
+				onSubmit={(event) => {
+					event.preventDefault()
+					void form.handleSubmit()
 				}}
-			</form.Field>
-			<Field className="max-w-none" disabled>
-				<FieldLabel>Email</FieldLabel>
-				<Input className="max-w-none" value={user.email} readOnly />
-				<FieldDescription>Email can't be changed.</FieldDescription>
-			</Field>
-			<form.Field name="role">
-				{(field) => {
-					const error = errorText(field.state.meta.errors)
-					return (
-						<Field className="max-w-none" disabled={saving} invalid={error ? true : undefined}>
-							<FieldLabel>Role</FieldLabel>
-							<Select
-								items={roleOptions}
-								value={field.state.value}
-								disabled={saving}
-								onValueChange={(value) => value && field.handleChange(value)}
-							>
-								<SelectTrigger className="max-w-none" />
-								<SelectContent>
-									{roleOptions.map((role) => (
-										<SelectItem key={role.value} value={role.value}>
-											{role.label}
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
-							{error ? (
-								<FieldError match>{error}</FieldError>
-							) : (
-								<FieldDescription>Admins can manage Users.</FieldDescription>
-							)}
-						</Field>
-					)
-				}}
-			</form.Field>
-			<div className="flex justify-end gap-2">
-				<DialogClose render={<Button type="button" variant="secondary" />} disabled={saving}>
-					Cancel
-				</DialogClose>
-				<Button type="submit" loading={saving}>
-					Save
-				</Button>
-			</div>
-		</form>
+			>
+				<form.AlertForm />
+				<form.Field name="name">
+					{(field) => {
+						const error = errorText(field.state.meta.errors)
+						return (
+							<Field className="max-w-none" disabled={saving} invalid={error ? true : undefined}>
+								<FieldLabel>Name</FieldLabel>
+								<Input
+									className="max-w-none"
+									name={field.name}
+									autoComplete="off"
+									value={field.state.value}
+									onBlur={field.handleBlur}
+									onChange={(event) => field.handleChange(event.currentTarget.value)}
+								/>
+								{error && <FieldError match>{error}</FieldError>}
+							</Field>
+						)
+					}}
+				</form.Field>
+				<Field className="max-w-none" disabled>
+					<FieldLabel>Email</FieldLabel>
+					<Input className="max-w-none" value={user.email} readOnly />
+					<FieldDescription>Email can't be changed.</FieldDescription>
+				</Field>
+				<form.Field name="role">
+					{(field) => {
+						const error = errorText(field.state.meta.errors)
+						return (
+							<Field className="max-w-none" disabled={saving} invalid={error ? true : undefined}>
+								<FieldLabel>Role</FieldLabel>
+								<Select
+									items={roleOptions}
+									value={field.state.value}
+									disabled={saving}
+									onValueChange={(value) => value && field.handleChange(value)}
+								>
+									<SelectTrigger className="max-w-none" />
+									<SelectContent>
+										{roleOptions.map((role) => (
+											<SelectItem key={role.value} value={role.value}>
+												{role.label}
+											</SelectItem>
+										))}
+									</SelectContent>
+								</Select>
+								{error ? (
+									<FieldError match>{error}</FieldError>
+								) : (
+									<FieldDescription>Admins can manage Users.</FieldDescription>
+								)}
+							</Field>
+						)
+					}}
+				</form.Field>
+				<div className="flex justify-end gap-2">
+					<DialogClose render={<Button type="button" variant="secondary" />} disabled={saving}>
+						Cancel
+					</DialogClose>
+					<Button type="submit" loading={saving}>
+						Save
+					</Button>
+				</div>
+			</form>
+		</form.AppForm>
 	)
 }
