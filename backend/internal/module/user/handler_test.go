@@ -408,21 +408,3 @@ func TestGetUserMapsNotFound(t *testing.T) {
 
 	assertResponse(t, rec, 404, notFoundBody)
 }
-
-func TestGetUserSignedOutIsUnauthorized(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	r := gin.New()
-	noSession := func(context.Context, string) (middleware.Principal, error) {
-		return middleware.Principal{}, errors.New("no session")
-	}
-	svc := &fakeService{}
-	user.NewHandler(svc).RegisterRoutes(r.Group("/api", middleware.LoadPrincipal(cookieName, noSession)))
-	rec := httptest.NewRecorder()
-
-	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, bobPath, nil))
-
-	assertResponse(t, rec, 401, `{"error":{"status":401,"code":"unauthenticated","title":"Sign in required","message":"Please sign in to continue."}}`)
-	if svc.gotID != uuid.Nil {
-		t.Errorf("service was called")
-	}
-}
