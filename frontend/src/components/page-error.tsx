@@ -73,14 +73,14 @@ export function PageError({ error }: ErrorComponentProps) {
 	}
 
 	return (
-		<div className="flex min-h-full w-full items-center justify-center p-6">
+		<div className="flex min-h-svh w-full items-center justify-center p-6">
 			<div className="flex w-full max-w-100 flex-col items-center gap-4">
 				<div className="flex size-10 items-center justify-center rounded-md border border-border bg-card text-muted-foreground">
 					<Icon icon={icon} />
 				</div>
 				<div role="alert" className="flex w-full flex-col items-center gap-1.5 text-center">
 					<h1 className="text-lg text-foreground-strong text-balance">{title}</h1>
-					<p className="text-base/normal text-muted-foreground text-pretty break-words">
+					<p className="text-base/normal text-muted-foreground text-pretty wrap-anywhere">
 						{message}
 					</p>
 				</div>
@@ -106,7 +106,7 @@ function ErrorDetails({ error }: { error: unknown }) {
 	const stack = error instanceof Error ? error.stack?.split("\n").slice(1).join("\n") : undefined
 	return (
 		<details className="group w-full">
-			<summary className="flex w-fit cursor-pointer list-none items-center gap-1 rounded-sm p-1 text-xs select-none text-muted-foreground outline-none transition-colors duration-150 ease-out hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+			<summary className="mx-auto flex w-fit cursor-pointer list-none items-center gap-1 rounded-sm p-1 text-xs select-none text-muted-foreground outline-none transition-colors duration-150 ease-out hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
 				Error details
 				<Icon
 					icon={IconChevronDown}
@@ -114,7 +114,7 @@ function ErrorDetails({ error }: { error: unknown }) {
 				/>
 			</summary>
 			<div className="mt-2 flex max-h-80 w-full flex-col gap-2 overflow-auto rounded-md border border-border bg-popover p-3 font-mono text-xs/normal">
-				<p className="break-words text-foreground">{summary}</p>
+				<p className="wrap-anywhere text-foreground">{summary}</p>
 				{stack && <pre className="whitespace-pre text-muted-foreground">{stack}</pre>}
 			</div>
 		</details>
