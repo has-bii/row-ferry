@@ -24,4 +24,5 @@ Test at the HTTP seam. Each test calls `renderApp(url)` (the real router, `AppPr
 ## Timing
 
 - `renderApp` shows a route's pending component immediately (`defaultPendingMs: 0`, `defaultPendingMinMs: 0`). Wait for the loaded page before acting on it: query for something only the loaded page has (an enabled button, a row), and re-query inside `waitFor` rather than holding an element that the pending component may have rendered.
+- `renderApp` sets the query client's `retryDelay: 0`, so queries still retry as in production but without waiting. An error view appears only after the retries fail; wait for it with `findBy...` rather than asserting immediately.
 - To test a request in flight, use `inFlight(method, url)` from the feature's `fixtures.ts` and end the test with `await request.arrived()`. A test that ends before its request is sent leaks that request into the next test's handlers.
