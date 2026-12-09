@@ -7,7 +7,7 @@ import {
 	DialogDescription,
 	DialogTitle,
 } from "@/components/primitives/dialog"
-import { isApiError } from "@/lib/api-error"
+import { toFormError } from "@/lib/api-error"
 import type { User } from "@/types/api"
 import {
 	type SetPasswordUserInput,
@@ -66,8 +66,7 @@ function SetPasswordForm({ userId, mutation }: SetPasswordFormProps) {
 				try {
 					await mutation.mutateAsync({ userId, data: value })
 				} catch (e: unknown) {
-					if (!isApiError(e)) return { form: { title: "Something went wrong", message: "Try again in a moment." }, fields: {} }
-					return { form: { title: e.title, message: e.message }, fields: e.details ?? {} }
+					return toFormError(e)
 				}
 			},
 		},

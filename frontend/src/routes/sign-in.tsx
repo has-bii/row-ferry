@@ -1,14 +1,14 @@
 import { createFileRoute, redirect } from "@tanstack/react-router"
 import { Logo } from "@/components/logo"
 import { Card } from "@/components/primitives/card"
+import { getMeQueryOptions } from "@/features/auth/api/get-me"
 import { SignInForm } from "@/features/auth/components/sign-in-form"
-import { meQueryOptions } from "@/features/auth/queries/me.query"
 import { isApiError } from "@/lib/api-error"
 
 export const Route = createFileRoute("/sign-in")({
 	beforeLoad: async ({ context }) => {
 		try {
-			await context.queryClient.query(meQueryOptions())
+			await context.queryClient.query(getMeQueryOptions())
 		} catch (error) {
 			if (isApiError(error) && error.status === 401) return
 			throw error

@@ -1,5 +1,5 @@
 import { IconLogout, IconSelector, IconUser } from "@tabler/icons-react"
-import { Link } from "@tanstack/react-router"
+import { Link, useNavigate } from "@tanstack/react-router"
 import { Icon } from "@/components/primitives/icon"
 import {
 	Menu,
@@ -9,8 +9,8 @@ import {
 	MenuTrigger,
 } from "@/components/primitives/menu"
 import { SidebarMenuButton } from "@/components/primitives/sidebar"
-import type { User } from "@/features/auth/api/auth.api"
-import { useSignOutMutation } from "@/features/auth/hooks/sign-out.mutation"
+import { useSignOut } from "@/features/auth/api/sign-out"
+import type { User } from "@/types/api"
 
 function initialsOf(name: string) {
 	return name
@@ -22,7 +22,12 @@ function initialsOf(name: string) {
 }
 
 export function UserMenu({ user }: { user: User }) {
-	const signOut = useSignOutMutation()
+	const navigate = useNavigate()
+	const signOut = useSignOut({
+		mutationConfig: {
+			onSettled: () => navigate({ to: "/sign-in" }),
+		},
+	})
 
 	return (
 		<Menu>

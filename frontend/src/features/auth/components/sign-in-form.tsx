@@ -1,91 +1,55 @@
-import { useForm } from "@tanstack/react-form"
-import { Alert, AlertDescription, AlertTitle } from "@/components/primitives/alert"
-import { Button } from "@/components/primitives/button"
-import { Field, FieldError, FieldLabel } from "@/components/primitives/field"
-import { Input } from "@/components/primitives/input"
-import { isApiError } from "@/lib/api-error"
-import { useSignInMutation } from "../hooks/sign-in.mutation"
-import { type SignInValues, signInSchema } from "../validations/sign-in.schema"
+import { useNavigate } from "@tanstack/react-router"
+import { useAppForm } from "@/components/form"
+import { toFormError } from "@/lib/api-error"
+import { type SignInInput, signInInputSchema, useSignIn } from "../api/sign-in"
 
-const fields = [
-	{ name: "email", label: "Email", type: "email", autoComplete: "email" },
-	{ name: "password", label: "Password", type: "password", autoComplete: "current-password" },
-] as const
-
-type FieldErrorValue = string | { message: string } | undefined
-
-const errorText = (errors: FieldErrorValue[]) =>
-	errors.map((error) => (typeof error === "string" ? error : error?.message)).find(Boolean)
-
-const fieldDetails = (error: unknown) =>
-	isApiError(error) ? fields.filter(({ name }) => error.details?.[name]) : []
-
-const formLevelError = (error: Error | null) =>
-	error && fieldDetails(error).length === 0 ? error : null
+const defaultValues: SignInInput = { email: "", password: "" }
 
 export function SignInForm() {
-	const signIn = useSignInMutation()
-	const form = useForm({
-		defaultValues: { email: "", password: "" } satisfies SignInValues,
-		validators: { onSubmit: signInSchema },
-		onSubmit: async ({ value, formApi }) => {
-			const details = await signIn.mutateAsync(value).then(
-				() => undefined,
-				(error: unknown) => (isApiError(error) ? error.details : undefined),
-			)
-			for (const { name } of fields) {
-				formApi.setFieldMeta(name, (meta) => ({
-					...meta,
-					errorMap: { ...meta.errorMap, onServer: details?.[name] },
-				}))
-			}
+	const navigate = useNavigate()
+	const signIn = useSignIn({
+		mutationConfig: {
+			onSuccess: () => navigate({ to: "/" }),
 		},
 	})
 
-	const alertError = formLevelError(signIn.error)
+	const form = useAppForm({
+		defaultValues,
+		validators: {
+			onChange: signInInputSchema,
+			onSubmitAsync: async ({ value }) => {
+				try {
+					await signIn.mutateAsync({ data: value })
+				} catch (e: unknown) {
+					return toFormError(e)
+				}
+			},
+		},
+	})
 
 	return (
-		<form
-			noValidate
-			className="flex flex-col gap-4"
-			onSubmit={(event) => {
-				event.preventDefault()
-				void form.handleSubmit()
-			}}
-		>
-			{alertError && (
-				<Alert variant="destructive">
-					<AlertTitle>
-						{isApiError(alertError) ? alertError.title : "Something went wrong"}
-					</AlertTitle>
-					<AlertDescription>{alertError.message}</AlertDescription>
-				</Alert>
-			)}
-			{fields.map(({ name, label, type, autoComplete }) => (
-				<form.Field key={name} name={name}>
-					{(field) => {
-						const error = errorText(field.state.meta.errors)
-						return (
-							<Field className="max-w-none" invalid={error ? true : undefined}>
-								<FieldLabel>{label}</FieldLabel>
-								<Input
-									className="max-w-none"
-									name={field.name}
-									type={type}
-									autoComplete={autoComplete}
-									value={field.state.value}
-									onBlur={field.handleBlur}
-									onChange={(event) => field.handleChange(event.currentTarget.value)}
-								/>
-								{error && <FieldError match>{error}</FieldError>}
-							</Field>
-						)
-					}}
-				</form.Field>
-			))}
-			<Button type="submit" className="min-h-9 w-full" loading={signIn.isPending}>
-				Sign in
-			</Button>
-		</form>
+		<form.AppForm>
+			<form
+				noValidate
+				className="flex flex-col gap-4"
+				onSubmit={(event) => {
+					event.preventDefault()
+					void form.handleSubmit()
+				}}
+			>
+				<form.AlertForm />
+				<form.AppField
+					name="email"
+					children={(field) => <field.TextField label="Email" type="email" autoComplete="email" />}
+				/>
+				<form.AppField
+					name="password"
+					children={(field) => (
+						<field.PasswordField label="Password" autoComplete="current-password" />
+					)}
+				/>
+				<form.SubmitButton label="Sign in" />
+			</form>
+		</form.AppForm>
 	)
 }

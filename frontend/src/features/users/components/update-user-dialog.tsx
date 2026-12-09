@@ -1,7 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Suspense } from "react"
 import { useAppForm } from "@/components/form"
-import { errorText } from "@/components/form/error-text"
 import { Button } from "@/components/primitives/button"
 import {
 	Dialog,
@@ -10,14 +9,13 @@ import {
 	DialogDescription,
 	DialogTitle,
 } from "@/components/primitives/dialog"
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/primitives/field"
+import { Field, FieldDescription, FieldLabel } from "@/components/primitives/field"
 import { Input } from "@/components/primitives/input"
-import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/primitives/select"
-import { roleOptions } from "@/features/users/schema/user.schema"
-import { isApiError } from "@/lib/api-error"
+import { toFormError } from "@/lib/api-error"
 import type { User } from "@/types/api"
 import { getUserQueryOptions } from "../api/get-user"
 import { type UpdateUserInput, updateUserInputSchema, useUpdateUser } from "../api/update-user"
+import { roleOptions } from "../schema/user.schema"
 
 type UpdateUserDialogProps = {
 	user: User | null
@@ -67,8 +65,6 @@ type UpdateUserFormProps = {
 function UpdateUserForm({ userId, mutation }: UpdateUserFormProps) {
 	const { data: user } = useSuspenseQuery(getUserQueryOptions(userId))
 
-	const saving = mutation.isPending
-
 	const form = useAppForm({
 		defaultValues: { name: user.name, role: user.role } as UpdateUserInput,
 		validators: {
@@ -77,8 +73,7 @@ function UpdateUserForm({ userId, mutation }: UpdateUserFormProps) {
 				try {
 					await mutation.mutateAsync({ userId, data: value })
 				} catch (e: unknown) {
-					if (!isApiError(e)) return { form: { title: "Something went wrong", message: "Try again in a moment." }, fields: {} }
-					return { form: { title: e.title, message: e.message }, fields: e.details ?? {} }
+					return toFormError(e)
 				}
 			},
 		},
@@ -95,67 +90,38 @@ function UpdateUserForm({ userId, mutation }: UpdateUserFormProps) {
 				}}
 			>
 				<form.AlertForm />
-				<form.Field name="name">
-					{(field) => {
-						const error = errorText(field.state.meta.errors)
-						return (
-							<Field className="max-w-none" disabled={saving} invalid={error ? true : undefined}>
-								<FieldLabel>Name</FieldLabel>
-								<Input
-									className="max-w-none"
-									name={field.name}
-									autoComplete="off"
-									value={field.state.value}
-									onBlur={field.handleBlur}
-									onChange={(event) => field.handleChange(event.currentTarget.value)}
-								/>
-								{error && <FieldError match>{error}</FieldError>}
-							</Field>
-						)
-					}}
-				</form.Field>
+				<form.AppField
+					name="name"
+					children={(field) => <field.TextField label="Name" autoComplete="off" />}
+				/>
 				<Field className="max-w-none" disabled>
 					<FieldLabel>Email</FieldLabel>
 					<Input className="max-w-none" value={user.email} readOnly />
 					<FieldDescription>Email can't be changed.</FieldDescription>
 				</Field>
-				<form.Field name="role">
-					{(field) => {
-						const error = errorText(field.state.meta.errors)
-						return (
-							<Field className="max-w-none" disabled={saving} invalid={error ? true : undefined}>
-								<FieldLabel>Role</FieldLabel>
-								<Select
-									items={roleOptions}
-									value={field.state.value}
-									disabled={saving}
-									onValueChange={(value) => value && field.handleChange(value)}
-								>
-									<SelectTrigger className="max-w-none" />
-									<SelectContent>
-										{roleOptions.map((role) => (
-											<SelectItem key={role.value} value={role.value}>
-												{role.label}
-											</SelectItem>
-										))}
-									</SelectContent>
-								</Select>
-								{error ? (
-									<FieldError match>{error}</FieldError>
-								) : (
-									<FieldDescription>Admins can manage Users.</FieldDescription>
-								)}
-							</Field>
-						)
-					}}
-				</form.Field>
+				<form.AppField
+					name="role"
+					children={(field) => (
+						<field.SelectField
+							label="Role"
+							items={roleOptions}
+							description="Admins can manage Users."
+						/>
+					)}
+				/>
 				<div className="flex justify-end gap-2">
-					<DialogClose render={<Button type="button" variant="secondary" />} disabled={saving}>
-						Cancel
-					</DialogClose>
-					<Button type="submit" loading={saving}>
-						Save
-					</Button>
+					<form.Subscribe
+						selector={(state) => state.isSubmitting}
+						children={(isSubmitting) => (
+							<DialogClose
+								render={<Button type="button" variant="secondary" />}
+								disabled={isSubmitting}
+							>
+								Cancel
+							</DialogClose>
+						)}
+					/>
+					<form.SubmitButton label="Save" />
 				</div>
 			</form>
 		</form.AppForm>

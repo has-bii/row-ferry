@@ -12,9 +12,9 @@ import {
 	DialogTrigger,
 } from "@/components/primitives/dialog"
 import { Icon } from "@/components/primitives/icon"
-import { roleOptions } from "@/features/users/schema/user.schema"
-import { isApiError } from "@/lib/api-error"
+import { toFormError } from "@/lib/api-error"
 import { type CreateUserInput, createUserInputSchema, useCreateUser } from "../api/create-user"
+import { roleOptions } from "../schema/user.schema"
 
 const defaultValues: CreateUserInput = {
 	name: "",
@@ -77,8 +77,7 @@ function CreateUserForm({ mutation }: CreateUserFormProps) {
 				try {
 					await mutation.mutateAsync({ data: value })
 				} catch (e: unknown) {
-					if (!isApiError(e)) return { form: { title: "Something went wrong", message: "Try again in a moment." }, fields: {} }
-					return { form: { title: e.title, message: e.message }, fields: e.details ?? {} }
+					return toFormError(e)
 				}
 			},
 		},

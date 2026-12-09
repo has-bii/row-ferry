@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import z from "zod"
-import { nameSchema, roleSchema } from "@/features/users/schema/user.schema"
 import { apiPatch } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/query-client"
+import { nameSchema, roleSchema } from "../schema/user.schema"
 import { getUsersQueryOptions } from "./get-users"
 
 export const updateUserInputSchema = z.object({
@@ -32,9 +32,7 @@ export const useUpdateUser = ({ mutationConfig }: UseUpdateUserOptions = {}) => 
 
 	return useMutation({
 		onSettled: (...args) => {
-			queryClient.refetchQueries({
-				queryKey: getUsersQueryOptions().queryKey,
-			})
+			queryClient.invalidateQueries({ queryKey: getUsersQueryOptions().queryKey })
 			onSettled?.(...args)
 		},
 		...restConfig,

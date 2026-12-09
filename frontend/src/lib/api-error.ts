@@ -22,3 +22,8 @@ export class ApiError extends Error {
 }
 
 export const isApiError = (error: unknown): error is ApiError => error instanceof ApiError
+
+export const toFormError = (error: unknown) =>
+	isApiError(error)
+		? { form: { title: error.title, message: error.message }, fields: error.details ?? {} }
+		: { form: { title: "Something went wrong", message: "Try again in a moment." }, fields: {} }

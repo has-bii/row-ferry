@@ -1,15 +1,15 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import z from "zod"
+import { apiPost } from "@/lib/api-client"
+import type { MutationConfig } from "@/lib/query-client"
+import type { User } from "@/types/api"
 import {
 	confirmPasswordSchema,
 	nameSchema,
 	passwordSchema,
 	passwordsMatch,
 	roleSchema,
-} from "@/features/users/schema/user.schema"
-import { apiPost } from "@/lib/api-client"
-import type { MutationConfig } from "@/lib/query-client"
-import type { User } from "@/types/api"
+} from "../schema/user.schema"
 import { getUsersQueryOptions } from "./get-users"
 
 export const createUserInputSchema = z

@@ -4,7 +4,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router"
 import { useState } from "react"
 import { Button } from "@/components/primitives/button"
 import { Icon } from "@/components/primitives/icon"
-import { meQueryOptions } from "@/features/auth/queries/me.query"
+import { getMeQueryOptions } from "@/features/auth/api/get-me"
 import { getUsersQueryOptions } from "@/features/users/api/get-users"
 import { CreateUserDialog } from "@/features/users/components/create-user-dialog"
 import { DeleteUserDialog } from "@/features/users/components/delete-user-dialog"
@@ -15,7 +15,7 @@ import type { User } from "@/types/api"
 
 export const Route = createFileRoute("/_authenticated/users")({
 	beforeLoad: async ({ context }) => {
-		const user = await context.queryClient.query(meQueryOptions())
+		const user = await context.queryClient.query(getMeQueryOptions())
 		if (user.role !== "admin") throw redirect({ to: "/" })
 	},
 	loader: ({ context }) => {
@@ -31,7 +31,7 @@ type DialogState = {
 }
 
 function Page() {
-	const { data: me } = useSuspenseQuery(meQueryOptions())
+	const { data: me } = useSuspenseQuery(getMeQueryOptions())
 	const { data: users } = useSuspenseQuery(getUsersQueryOptions())
 
 	const [selectedUser, setSelectedUser] = useState<User | null>(null)
