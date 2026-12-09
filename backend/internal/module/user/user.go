@@ -98,6 +98,8 @@ type Service interface {
 	Create(ctx context.Context, in CreateInput) (User, error)
 	// List returns every User, oldest first.
 	List(ctx context.Context) ([]User, error)
+	// Get returns ErrNotFound when no User has id.
+	Get(ctx context.Context, id uuid.UUID) (User, error)
 	// Update changes the User id on behalf of actorID. It returns
 	// ErrSelfManage, ErrNotFound, or ErrLastAdmin.
 	Update(ctx context.Context, actorID, id uuid.UUID, in UpdateInput) (User, error)

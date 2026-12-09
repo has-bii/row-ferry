@@ -36,6 +36,16 @@ type fakeService struct {
 	updatedID uuid.UUID
 	gotUpdate *user.UpdateInput
 	updateErr error
+	gotID     uuid.UUID
+	getErr    error
+}
+
+func (f *fakeService) Get(_ context.Context, id uuid.UUID) (user.User, error) {
+	f.gotID = id
+	if f.getErr != nil {
+		return user.User{}, f.getErr
+	}
+	return bob, nil
 }
 
 func (f *fakeService) Update(_ context.Context, actorID, id uuid.UUID, in user.UpdateInput) (user.User, error) {
@@ -198,6 +208,7 @@ func TestListUsersWithNoUsersReturnsEmptyArray(t *testing.T) {
 func TestUserRoutesAreAdminOnly(t *testing.T) {
 	routes := []struct{ method, path string }{
 		{http.MethodGet, "/api/users"},
+		{http.MethodGet, bobPath},
 		{http.MethodPost, "/api/users"},
 		{http.MethodPatch, bobPath},
 		{http.MethodDelete, bobPath},
@@ -209,7 +220,7 @@ func TestUserRoutesAreAdminOnly(t *testing.T) {
 			rec := serveAs(t, middleware.RoleMember, svc, rt.method, rt.path, validBody)
 
 			assertResponse(t, rec, 403, `{"error":{"status":403,"code":"admin_required","title":"Admins only","message":"Only an Admin can do this."}}`)
-			if svc.got != nil || svc.actorID != uuid.Nil {
+			if svc.got != nil || svc.actorID != uuid.Nil || svc.gotID != uuid.Nil {
 				t.Errorf("service was called")
 			}
 		})
@@ -239,14 +250,14 @@ func TestDeleteUserReturnsNoContent(t *testing.T) {
 }
 
 func TestUserByIDRoutesRejectMalformedID(t *testing.T) {
-	for _, method := range []string{http.MethodPatch, http.MethodDelete} {
+	for _, method := range []string{http.MethodGet, http.MethodPatch, http.MethodDelete} {
 		t.Run(method, func(t *testing.T) {
 			svc := &fakeService{}
 
 			rec := serveAt(t, svc, method, "/api/users/not-a-uuid", `{"name":"Bob"}`)
 
 			assertResponse(t, rec, 400, `{"error":{"status":400,"code":"invalid_user_id","title":"Invalid user ID","message":"The user ID in the address is not valid."}}`)
-			if svc.actorID != uuid.Nil {
+			if svc.actorID != uuid.Nil || svc.gotID != uuid.Nil {
 				t.Errorf("service was called")
 			}
 		})
@@ -378,5 +389,40 @@ func TestUpdateUserMapsServiceErrors(t *testing.T) {
 
 			assertResponse(t, rec, tt.status, tt.body)
 		})
+	}
+}
+
+func TestGetUserReturnsUser(t *testing.T) {
+	svc := &fakeService{}
+
+	rec := serveAt(t, svc, http.MethodGet, bobPath, "")
+
+	assertResponse(t, rec, 200, `{"data":`+bobJSON+`}`)
+	if svc.gotID != bobID {
+		t.Errorf("service got id %s, want %s", svc.gotID, bobID)
+	}
+}
+
+func TestGetUserMapsNotFound(t *testing.T) {
+	rec := serveAt(t, &fakeService{getErr: user.ErrNotFound}, http.MethodGet, bobPath, "")
+
+	assertResponse(t, rec, 404, notFoundBody)
+}
+
+func TestGetUserSignedOutIsUnauthorized(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	noSession := func(context.Context, string) (middleware.Principal, error) {
+		return middleware.Principal{}, errors.New("no session")
+	}
+	svc := &fakeService{}
+	user.NewHandler(svc).RegisterRoutes(r.Group("/api", middleware.LoadPrincipal(cookieName, noSession)))
+	rec := httptest.NewRecorder()
+
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, bobPath, nil))
+
+	assertResponse(t, rec, 401, `{"error":{"status":401,"code":"unauthenticated","title":"Sign in required","message":"Please sign in to continue."}}`)
+	if svc.gotID != uuid.Nil {
+		t.Errorf("service was called")
 	}
 }

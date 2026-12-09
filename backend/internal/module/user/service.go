@@ -35,6 +35,10 @@ func (s *service) List(ctx context.Context) ([]User, error) {
 	return s.store.List(ctx)
 }
 
+func (s *service) Get(ctx context.Context, id uuid.UUID) (User, error) {
+	return s.store.GetByID(ctx, id)
+}
+
 func (s *service) Update(ctx context.Context, actorID, id uuid.UUID, in UpdateInput) (User, error) {
 	if actorID == id {
 		return User{}, ErrSelfManage

@@ -34,6 +34,7 @@ func (h *Handler) RegisterRoutes(r gin.IRouter) {
 	users := r.Group("/users", middleware.RequireAuth(), middleware.RequireAdmin())
 	users.GET("", h.list)
 	users.POST("", h.create)
+	users.GET("/:id", h.get)
 	users.PATCH("/:id", h.update)
 	users.DELETE("/:id", h.delete)
 }
@@ -63,6 +64,19 @@ func (h *Handler) list(c *gin.Context) {
 		return
 	}
 	response.OK(c, toUserResponses(users))
+}
+
+func (h *Handler) get(c *gin.Context) {
+	id, ok := pathID(c)
+	if !ok {
+		return
+	}
+	u, err := h.svc.Get(c.Request.Context(), id)
+	if err != nil {
+		response.Error(c, toAppErr(err))
+		return
+	}
+	response.OK(c, ToUserResponse(u))
 }
 
 func (h *Handler) update(c *gin.Context) {

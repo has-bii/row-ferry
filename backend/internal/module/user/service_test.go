@@ -278,3 +278,22 @@ func TestUpdateDemotingAdminWhenAnotherRemainsRunsInTransaction(t *testing.T) {
 		t.Errorf("role = %s in tx %v, want member in tx", got.Role, store.updatedIn[0])
 	}
 }
+
+func TestGetReturnsStoredUser(t *testing.T) {
+	target := newUser(user.RoleMember)
+	store := &fakeStore{users: []user.User{newUser(user.RoleAdmin), target}}
+
+	got, err := user.NewService(store).Get(context.Background(), target.ID)
+
+	if err != nil || !reflect.DeepEqual(got, target) {
+		t.Fatalf("Get = %+v, %v; want %+v", got, err, target)
+	}
+}
+
+func TestGetMissingUserIsNotFound(t *testing.T) {
+	_, err := user.NewService(&fakeStore{}).Get(context.Background(), uuid.Must(uuid.NewV7()))
+
+	if !errors.Is(err, user.ErrNotFound) {
+		t.Fatalf("err = %v, want ErrNotFound", err)
+	}
+}
