@@ -32,4 +32,4 @@ Route files compose feature components; data access stays in the feature.
 
 ## Tests
 
-Test at the HTTP seam, in `frontend/src/test`. Each test calls `renderApp(url)` (the real router, `AppProvider`, and query client) and serves backend responses with MSW through `server.use(...)`, using the `envelope`, `errorEnvelope`, and `apiUrl` helpers from `server.ts`. Assert only what a User sees: the URL (`router.state.location.pathname`), rendered text, and alerts. Envelope unwrapping and `ApiError` construction are covered through these flows.
+See `docs/agents/testing.md`.

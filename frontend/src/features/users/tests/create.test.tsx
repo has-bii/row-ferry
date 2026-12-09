@@ -2,28 +2,17 @@ import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { delay, HttpResponse, http } from "msw"
 import { describe, expect, it } from "vitest"
-import { renderApp } from "./render-app"
-import { apiUrl, envelope, errorEnvelope, meReturnsUser, server, signedInUser } from "./server"
+import { renderApp } from "@/test/render-app"
+import { apiUrl, envelope, errorEnvelope, server, signedInUser } from "@/test/server"
+import { makeUser, usersServer } from "./fixtures"
 
-const jane = {
+const jane = makeUser({
 	id: "1c7a0e2d-0000-7000-8000-000000000009",
 	email: "jane@example.com",
 	name: "Jane Doe",
 	role: "admin",
 	createdAt: "2026-05-02T12:00:00Z",
-}
-
-const usersServer = (initial: unknown[]) => {
-	const state = { users: initial, listCalls: 0, created: null as unknown }
-	server.use(
-		meReturnsUser(),
-		http.get(apiUrl("/users"), () => {
-			state.listCalls += 1
-			return envelope(state.users)
-		}),
-	)
-	return state
-}
+})
 
 const openDialog = async () => {
 	const user = userEvent.setup()
@@ -56,7 +45,7 @@ const fillForm = async (
 	)
 }
 
-describe("create user", () => {
+describe("users: create", () => {
 	it("shows and hides the password with the eye toggle", async () => {
 		usersServer([signedInUser])
 		renderApp("/users")
@@ -89,9 +78,10 @@ describe("create user", () => {
 
 	it("creates a User, closes the dialog, shows a Created toast and refetches the list", async () => {
 		const state = usersServer([signedInUser])
+		let created: unknown
 		server.use(
 			http.post(apiUrl("/users"), async ({ request }) => {
-				state.created = await request.json()
+				created = await request.json()
 				state.users = [signedInUser, jane]
 				return envelope(jane, 201)
 			}),
@@ -113,7 +103,7 @@ describe("create user", () => {
 		)
 		const table = within(screen.getByRole("table", { name: "Users" }))
 		expect(await table.findByText("Jane Doe")).toBeInTheDocument()
-		expect(state.created).toEqual({
+		expect(created).toEqual({
 			name: "Jane Doe",
 			email: "jane@example.com",
 			role: "admin",

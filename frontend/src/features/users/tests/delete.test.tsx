@@ -2,30 +2,9 @@ import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { delay, http } from "msw"
 import { describe, expect, it } from "vitest"
-import { renderApp } from "./render-app"
-import { apiUrl, envelope, errorEnvelope, meReturnsUser, server, signedInUser } from "./server"
-
-const grace = {
-	id: "1c7a0e2d-0000-7000-8000-000000000002",
-	email: "grace@example.com",
-	name: "Grace Hopper",
-	role: "admin",
-	createdAt: "2026-02-03T12:00:00Z",
-}
-
-const me = { ...signedInUser, createdAt: "2026-01-12T12:00:00Z" }
-
-function usersEndpoint(lists: unknown[][]) {
-	let calls = 0
-	server.use(
-		http.get(apiUrl("/users"), () => {
-			const list = lists[Math.min(calls, lists.length - 1)]
-			calls += 1
-			return envelope(list)
-		}),
-	)
-	return { calls: () => calls }
-}
+import { renderApp } from "@/test/render-app"
+import { apiUrl, envelope, errorEnvelope, server } from "@/test/server"
+import { grace, me, usersServer } from "./fixtures"
 
 async function openDeleteDialog() {
 	const user = userEvent.setup()
@@ -36,14 +15,14 @@ async function openDeleteDialog() {
 	return { user, dialog: within(dialog) }
 }
 
-describe("deleting a User", () => {
+describe("users: delete", () => {
 	it("confirms in a dialog naming the User, deletes, closes and drops the row after the refetch", async () => {
-		server.use(meReturnsUser())
-		const users = usersEndpoint([[me, grace], [me]])
+		const users = usersServer([me, grace])
 		let deletedId: string | undefined
 		server.use(
 			http.delete(apiUrl("/users/:id"), ({ params }) => {
 				deletedId = String(params.id)
+				users.users = [me]
 				return envelope(null)
 			}),
 		)
@@ -60,12 +39,11 @@ describe("deleting a User", () => {
 		await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument())
 		await waitFor(() => expect(screen.queryByText("Grace Hopper")).not.toBeInTheDocument())
 		expect(deletedId).toBe(grace.id)
-		expect(users.calls()).toBe(2)
+		expect(users.listCalls).toBe(2)
 	})
 
 	it("shows the deleting state while the request is in flight", async () => {
-		server.use(meReturnsUser())
-		usersEndpoint([[me, grace]])
+		usersServer([me, grace])
 		server.use(
 			http.delete(apiUrl("/users/:id"), async () => {
 				await delay("infinite")
@@ -87,8 +65,7 @@ describe("deleting a User", () => {
 	})
 
 	it("shows a server error as an alert in the open dialog and refetches the list", async () => {
-		server.use(meReturnsUser())
-		const users = usersEndpoint([[me, grace]])
+		const users = usersServer([me, grace])
 		server.use(
 			http.delete(apiUrl("/users/:id"), () =>
 				errorEnvelope({
@@ -107,6 +84,6 @@ describe("deleting a User", () => {
 		expect(within(alert).getByText("Last Admin")).toBeInTheDocument()
 		expect(within(alert).getByText("RowFerry must keep at least one Admin.")).toBeInTheDocument()
 		expect(screen.getByRole("alertdialog", { name: "Delete Grace Hopper?" })).toBeInTheDocument()
-		await waitFor(() => expect(users.calls()).toBe(2))
+		await waitFor(() => expect(users.listCalls).toBe(2))
 	})
 })

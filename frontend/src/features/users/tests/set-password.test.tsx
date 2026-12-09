@@ -2,27 +2,11 @@ import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { delay, HttpResponse, http } from "msw"
 import { describe, expect, it } from "vitest"
-import { renderApp } from "./render-app"
-import { apiUrl, envelope, errorEnvelope, meReturnsUser, server, signedInUser } from "./server"
+import { renderApp } from "@/test/render-app"
+import { envelope, errorEnvelope, server } from "@/test/server"
+import { grace, me, usersServer, userUrl } from "./fixtures"
 
-const grace = {
-	id: "1c7a0e2d-0000-7000-8000-000000000002",
-	email: "grace@example.com",
-	name: "Grace Hopper",
-	role: "admin",
-	createdAt: "2026-02-03T12:00:00Z",
-}
-
-const graceUrl = apiUrl(`/users/${grace.id}`)
-
-const countingUsers = () => {
-	const calls = { count: 0 }
-	const handler = http.get(apiUrl("/users"), () => {
-		calls.count += 1
-		return envelope([signedInUser, grace])
-	})
-	return { calls, handler }
-}
+const graceUrl = userUrl(grace)
 
 const fillPasswords = async (
 	user: ReturnType<typeof userEvent.setup>,
@@ -42,13 +26,11 @@ const openDialog = async () => {
 	return { user, dialog }
 }
 
-describe("set password", () => {
+describe("users: set password", () => {
 	it("sends only the new password, closes the dialog and refetches the list", async () => {
-		const users = countingUsers()
+		const users = usersServer([me, grace])
 		let body: unknown
 		server.use(
-			meReturnsUser(),
-			users.handler,
 			http.patch(graceUrl, async ({ request }) => {
 				body = await request.json()
 				return envelope(grace)
@@ -63,18 +45,17 @@ describe("set password", () => {
 			),
 		).toBeInTheDocument()
 		await fillPasswords(user, dialog, "correct horse")
-		const before = users.calls.count
+		const before = users.listCalls
 		await user.click(dialog.getByRole("button", { name: "Set password" }))
 
 		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
 		expect(body).toEqual({ password: "correct horse" })
-		await waitFor(() => expect(users.calls.count).toBeGreaterThan(before))
+		await waitFor(() => expect(users.listCalls).toBeGreaterThan(before))
 	})
 
 	it("disables the field and shows the saving state while the request is in flight", async () => {
+		usersServer([me, grace])
 		server.use(
-			meReturnsUser(),
-			countingUsers().handler,
 			http.patch(graceUrl, async () => {
 				await delay("infinite")
 				return HttpResponse.json({})
@@ -93,9 +74,8 @@ describe("set password", () => {
 
 	it("shows a field error for a password that is too short without calling the server", async () => {
 		let called = false
+		usersServer([me, grace])
 		server.use(
-			meReturnsUser(),
-			countingUsers().handler,
 			http.patch(graceUrl, () => {
 				called = true
 				return envelope(grace)
@@ -113,9 +93,8 @@ describe("set password", () => {
 
 	it("shows a mismatch error under Confirm new password without calling the server", async () => {
 		let called = false
+		usersServer([me, grace])
 		server.use(
-			meReturnsUser(),
-			countingUsers().handler,
 			http.patch(graceUrl, () => {
 				called = true
 				return envelope(grace)
@@ -132,9 +111,8 @@ describe("set password", () => {
 	})
 
 	it("shows the server's field detail under the field and the alert", async () => {
+		usersServer([me, grace])
 		server.use(
-			meReturnsUser(),
-			countingUsers().handler,
 			http.patch(graceUrl, () =>
 				errorEnvelope({
 					status: 422,
@@ -158,10 +136,8 @@ describe("set password", () => {
 	})
 
 	it("shows a server error as an alert, keeps the dialog open and refetches the list", async () => {
-		const users = countingUsers()
+		const users = usersServer([me, grace])
 		server.use(
-			meReturnsUser(),
-			users.handler,
 			http.patch(graceUrl, () =>
 				errorEnvelope({
 					status: 404,
@@ -175,13 +151,13 @@ describe("set password", () => {
 		const { user, dialog } = await openDialog()
 
 		await fillPasswords(user, dialog, "correct horse")
-		const before = users.calls.count
+		const before = users.listCalls
 		await user.click(dialog.getByRole("button", { name: "Set password" }))
 
 		const alert = await dialog.findByRole("alert")
 		expect(within(alert).getByText("User not found.")).toBeInTheDocument()
 		expect(within(alert).getByText("This User no longer exists.")).toBeInTheDocument()
 		expect(screen.getByRole("dialog", { name: "Set password" })).toBeInTheDocument()
-		await waitFor(() => expect(users.calls.count).toBeGreaterThan(before))
+		await waitFor(() => expect(users.listCalls).toBeGreaterThan(before))
 	})
 })

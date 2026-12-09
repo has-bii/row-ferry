@@ -2,36 +2,11 @@ import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { delay, HttpResponse, http } from "msw"
 import { describe, expect, it } from "vitest"
-import { renderApp } from "./render-app"
-import { apiUrl, envelope, errorEnvelope, meReturnsUser, server, signedInUser } from "./server"
+import { renderApp } from "@/test/render-app"
+import { envelope, errorEnvelope, server } from "@/test/server"
+import { grace, me, usersServer, userUrl } from "./fixtures"
 
-const grace = {
-	id: "1c7a0e2d-0000-7000-8000-000000000002",
-	email: "grace@example.com",
-	name: "Grace Hopper",
-	role: "admin",
-	createdAt: "2026-02-03T12:00:00Z",
-}
-
-const me = { ...signedInUser, createdAt: "2026-01-12T12:00:00Z" }
-
-const graceUrl = apiUrl(`/users/${grace.id}`)
-
-function serveUsers(initial: unknown[]) {
-	const state = { users: initial, listCalls: 0 }
-	server.use(
-		meReturnsUser(),
-		http.get(apiUrl("/users"), () => {
-			state.listCalls += 1
-			return envelope(state.users)
-		}),
-		http.get(apiUrl("/users/:id"), ({ params }) => {
-			const found = (state.users as { id: string }[]).find((user) => user.id === params.id)
-			return found ? envelope(found) : HttpResponse.error()
-		}),
-	)
-	return state
-}
+const graceUrl = userUrl(grace)
 
 async function openEditDialog() {
 	const user = userEvent.setup()
@@ -43,9 +18,9 @@ async function openEditDialog() {
 	return { user, dialog }
 }
 
-describe("edit user", () => {
+describe("users: edit", () => {
 	it("opens from the row menu with the name and Role filled in and the email read-only", async () => {
-		serveUsers([me, grace])
+		usersServer([me, grace])
 		const { dialog } = await openEditDialog()
 
 		expect(dialog.getByText("Change this User's name and Role.")).toBeInTheDocument()
@@ -58,7 +33,7 @@ describe("edit user", () => {
 	})
 
 	it("saves the new name and Role, closes, and shows the refreshed list", async () => {
-		const state = serveUsers([me, grace])
+		const state = usersServer([me, grace])
 		let body: unknown
 		server.use(
 			http.patch(graceUrl, async ({ request }) => {
@@ -87,7 +62,7 @@ describe("edit user", () => {
 	})
 
 	it("resets edited values and errors when reopened", async () => {
-		serveUsers([me, grace])
+		usersServer([me, grace])
 		const { user, dialog } = await openEditDialog()
 
 		await user.clear(dialog.getByRole("textbox", { name: "Name" }))
@@ -106,7 +81,7 @@ describe("edit user", () => {
 	})
 
 	it("disables the fields and shows the saving state while the request is in flight", async () => {
-		serveUsers([me, grace])
+		usersServer([me, grace])
 		server.use(
 			http.patch(graceUrl, async () => {
 				await delay("infinite")
@@ -123,7 +98,7 @@ describe("edit user", () => {
 	})
 
 	it("shows a server error as an alert in the dialog, keeps the input and refetches the list", async () => {
-		const state = serveUsers([me, grace])
+		const state = usersServer([me, grace])
 		server.use(
 			http.patch(graceUrl, () =>
 				errorEnvelope({
@@ -149,7 +124,7 @@ describe("edit user", () => {
 	})
 
 	it("shows a name field error under the name", async () => {
-		serveUsers([me, grace])
+		usersServer([me, grace])
 		const { user, dialog } = await openEditDialog()
 
 		await user.clear(dialog.getByRole("textbox", { name: "Name" }))

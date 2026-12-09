@@ -1,28 +1,17 @@
 import { screen, waitFor, within } from "@testing-library/react"
 import { delay, http } from "msw"
 import { describe, expect, it } from "vitest"
-import { renderApp } from "./render-app"
-import { apiUrl, envelope, meReturnsUser, server, signedInUser } from "./server"
+import { renderApp } from "@/test/render-app"
+import { apiUrl, envelope, meReturnsUser, server, signedInUser } from "@/test/server"
+import { grace, makeUser, me, usersServer } from "./fixtures"
 
-const grace = {
-	id: "1c7a0e2d-0000-7000-8000-000000000002",
-	email: "grace@example.com",
-	name: "Grace Hopper",
-	role: "admin",
-	createdAt: "2026-02-03T12:00:00Z",
-}
-
-const alan = {
+const alan = makeUser({
 	id: "1c7a0e2d-0000-7000-8000-000000000003",
 	email: "alan@example.com",
 	name: "Alan Turing",
 	role: "member",
 	createdAt: "2026-03-04T12:00:00Z",
-}
-
-const me = { ...signedInUser, createdAt: "2026-01-12T12:00:00Z" }
-
-const usersReturn = (users: unknown[]) => http.get(apiUrl("/users"), () => envelope(users))
+})
 
 const rowFor = async (name: string) => {
 	const table = within(await screen.findByRole("table", { name: "Users" }))
@@ -32,9 +21,9 @@ const rowFor = async (name: string) => {
 	return within(row)
 }
 
-describe("users page", () => {
+describe("users: list", () => {
 	it("lists every User with name, email, Role and created date", async () => {
-		server.use(meReturnsUser(), usersReturn([me, grace, alan]))
+		usersServer([me, grace, alan])
 		renderApp("/users")
 
 		expect(await screen.findByRole("heading", { level: 1, name: "Users" })).toBeInTheDocument()
@@ -53,7 +42,7 @@ describe("users page", () => {
 	})
 
 	it("marks the Admin's own row You and gives it no row menu, while others have one", async () => {
-		server.use(meReturnsUser(), usersReturn([me, grace, alan]))
+		usersServer([me, grace, alan])
 		renderApp("/users")
 
 		const ownRow = await rowFor(me.email)
