@@ -26,7 +26,16 @@
 	"linter": {
 		"enabled": true,
 		"rules": {
-			"preset": "recommended"
+			"preset": "recommended",
+			"correctness": {
+				"noUnusedImports": {
+					"fix": "safe",
+					"level": "warn"
+				},
+				"noChildrenProp": {
+					"level": "off"
+				}
+			}
 		}
 	},
 	"javascript": {
