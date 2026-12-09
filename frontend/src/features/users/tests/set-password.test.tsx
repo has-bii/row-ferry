@@ -1,10 +1,10 @@
 import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { delay, HttpResponse, http } from "msw"
+import { http } from "msw"
 import { describe, expect, it } from "vitest"
 import { renderApp } from "@/test/render-app"
 import { envelope, errorEnvelope, server } from "@/test/server"
-import { grace, me, usersServer, userUrl } from "./fixtures"
+import { grace, inFlight, me, usersServer, userUrl } from "./fixtures"
 
 const graceUrl = userUrl(grace)
 
@@ -55,12 +55,7 @@ describe("users: set password", () => {
 
 	it("disables the field and shows the saving state while the request is in flight", async () => {
 		usersServer([me, grace])
-		server.use(
-			http.patch(graceUrl, async () => {
-				await delay("infinite")
-				return HttpResponse.json({})
-			}),
-		)
+		const request = inFlight("patch", graceUrl)
 		renderApp("/users")
 		const { user, dialog } = await openDialog()
 
@@ -70,6 +65,7 @@ describe("users: set password", () => {
 		const submit = await dialog.findByRole("button", { name: /set password/i, busy: true })
 		expect(submit).toBeDisabled()
 		expect(dialog.getByLabelText("New password")).toBeDisabled()
+		await request.arrived()
 	})
 
 	it("shows a field error for a password that is too short without calling the server", async () => {

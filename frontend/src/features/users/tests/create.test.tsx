@@ -1,10 +1,10 @@
 import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { delay, HttpResponse, http } from "msw"
+import { HttpResponse, http } from "msw"
 import { describe, expect, it } from "vitest"
 import { renderApp } from "@/test/render-app"
 import { apiUrl, envelope, errorEnvelope, server, signedInUser } from "@/test/server"
-import { makeUser, usersServer } from "./fixtures"
+import { inFlight, makeUser, usersServer } from "./fixtures"
 
 const jane = makeUser({
 	id: "1c7a0e2d-0000-7000-8000-000000000009",
@@ -16,7 +16,8 @@ const jane = makeUser({
 
 const openDialog = async () => {
 	const user = userEvent.setup()
-	await user.click(await screen.findByRole("button", { name: "Add user" }))
+	await waitFor(() => expect(screen.getByRole("button", { name: "Add user" })).toBeEnabled())
+	await user.click(screen.getByRole("button", { name: "Add user" }))
 	const dialog = within(await screen.findByRole("dialog", { name: "Add user" }))
 	return { user, dialog }
 }
@@ -215,12 +216,7 @@ describe("users: create", () => {
 
 	it("disables the fields and shows a saving button while the request is in flight", async () => {
 		usersServer([signedInUser])
-		server.use(
-			http.post(apiUrl("/users"), async () => {
-				await delay("infinite")
-				return envelope(jane, 201)
-			}),
-		)
+		const request = inFlight("post", apiUrl("/users"))
 		renderApp("/users")
 
 		const { user, dialog } = await openDialog()
@@ -237,6 +233,7 @@ describe("users: create", () => {
 		const submit = dialog.getByRole("button", { name: "Add user" })
 		expect(submit).toBeDisabled()
 		expect(submit).toHaveAttribute("aria-busy", "true")
+		await request.arrived()
 	})
 
 	it("shows other server errors as an alert inside the dialog and refetches the list", async () => {

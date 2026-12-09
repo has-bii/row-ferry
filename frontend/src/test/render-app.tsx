@@ -9,6 +9,8 @@ export function renderApp(url: string) {
 	const router = getRouter({
 		queryClient,
 		history: createMemoryHistory({ initialEntries: [url] }),
+		defaultPendingMs: 0,
+		defaultPendingMinMs: 0,
 	})
 	render(
 		<AppProvider queryClient={queryClient}>

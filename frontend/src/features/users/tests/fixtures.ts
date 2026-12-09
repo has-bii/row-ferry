@@ -1,4 +1,6 @@
-import { HttpResponse, http } from "msw"
+import { waitFor } from "@testing-library/react"
+import { delay, HttpResponse, http } from "msw"
+import { expect } from "vitest"
 import { apiUrl, envelope, meReturnsUser, server, signedInUser } from "@/test/server"
 import type { User } from "@/types/api"
 
@@ -22,6 +24,18 @@ export const grace = makeUser({
 })
 
 export const userUrl = (user: User) => apiUrl(`/users/${user.id}`)
+
+export const inFlight = (method: "post" | "patch" | "delete", url: string) => {
+	let requested = false
+	server.use(
+		http[method](url, async () => {
+			requested = true
+			await delay("infinite")
+			return HttpResponse.json({})
+		}),
+	)
+	return { arrived: () => waitFor(() => expect(requested).toBe(true)) }
+}
 
 export const usersServer = (initial: unknown[]) => {
 	const state = { users: initial, listCalls: 0 }

@@ -1,10 +1,10 @@
 import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { delay, HttpResponse, http } from "msw"
+import { http } from "msw"
 import { describe, expect, it } from "vitest"
 import { renderApp } from "@/test/render-app"
 import { envelope, errorEnvelope, server } from "@/test/server"
-import { grace, me, usersServer, userUrl } from "./fixtures"
+import { grace, inFlight, me, usersServer, userUrl } from "./fixtures"
 
 const graceUrl = userUrl(grace)
 
@@ -82,12 +82,7 @@ describe("users: edit", () => {
 
 	it("disables the fields and shows the saving state while the request is in flight", async () => {
 		usersServer([me, grace])
-		server.use(
-			http.patch(graceUrl, async () => {
-				await delay("infinite")
-				return HttpResponse.json({})
-			}),
-		)
+		const request = inFlight("patch", graceUrl)
 		const { user, dialog } = await openEditDialog()
 
 		await user.click(dialog.getByRole("button", { name: "Save" }))
@@ -95,6 +90,7 @@ describe("users: edit", () => {
 		await waitFor(() => expect(dialog.getByRole("textbox", { name: "Name" })).toBeDisabled())
 		expect(dialog.getByRole("button", { name: /save/i })).toHaveAttribute("aria-busy", "true")
 		expect(dialog.getByRole("combobox", { name: "Role" })).toHaveAttribute("data-disabled")
+		await request.arrived()
 	})
 
 	it("shows a server error as an alert in the dialog, keeps the input and refetches the list", async () => {

@@ -1,10 +1,10 @@
 import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { delay, http } from "msw"
+import { http } from "msw"
 import { describe, expect, it } from "vitest"
 import { renderApp } from "@/test/render-app"
 import { apiUrl, envelope, errorEnvelope, server } from "@/test/server"
-import { grace, me, usersServer } from "./fixtures"
+import { grace, inFlight, me, usersServer } from "./fixtures"
 
 async function openDeleteDialog() {
 	const user = userEvent.setup()
@@ -44,12 +44,7 @@ describe("users: delete", () => {
 
 	it("shows the deleting state while the request is in flight", async () => {
 		usersServer([me, grace])
-		server.use(
-			http.delete(apiUrl("/users/:id"), async () => {
-				await delay("infinite")
-				return envelope(null)
-			}),
-		)
+		const request = inFlight("delete", apiUrl("/users/:id"))
 
 		const { user, dialog } = await openDeleteDialog()
 		await user.click(dialog.getByRole("button", { name: "Delete user" }))
@@ -62,6 +57,7 @@ describe("users: delete", () => {
 		)
 		expect(dialog.getByRole("button", { name: "Delete user" })).toBeDisabled()
 		expect(dialog.getByRole("button", { name: "Cancel" })).toBeDisabled()
+		await request.arrived()
 	})
 
 	it("shows a server error as an alert in the open dialog and refetches the list", async () => {

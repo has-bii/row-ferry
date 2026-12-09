@@ -14,8 +14,9 @@ const alan = makeUser({
 })
 
 const rowFor = async (name: string) => {
-	const table = within(await screen.findByRole("table", { name: "Users" }))
-	const cell = await table.findByText(name)
+	const cell = await waitFor(() =>
+		within(screen.getByRole("table", { name: "Users" })).getByText(name),
+	)
 	const row = cell.closest("tr")
 	if (!(row instanceof HTMLElement)) throw new Error(`no row for ${name}`)
 	return within(row)
@@ -26,12 +27,11 @@ describe("users: list", () => {
 		usersServer([me, grace, alan])
 		renderApp("/users")
 
-		expect(await screen.findByRole("heading", { level: 1, name: "Users" })).toBeInTheDocument()
+		const graceRow = await rowFor("Grace Hopper")
+		expect(screen.getByRole("heading", { level: 1, name: "Users" })).toBeInTheDocument()
 		expect(
 			screen.getByText("Create Users, change their Role, and set passwords."),
 		).toBeInTheDocument()
-
-		const graceRow = await rowFor("Grace Hopper")
 		expect(graceRow.getByText("grace@example.com")).toBeInTheDocument()
 		expect(graceRow.getByText("Admin")).toBeInTheDocument()
 		expect(graceRow.getByText("Feb 3, 2026")).toBeInTheDocument()
