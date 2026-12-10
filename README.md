@@ -5,4 +5,4 @@ RowFerry is a database integration app for moving records between tables on a re
 The first planned integration is PostgreSQL to PostgreSQL. The current scaffold does not connect to databases or execute Transfers.
 
 - [Backend](backend/README.md): The API behind RowFerry. It currently exposes a health endpoint.
-- [Frontend](frontend/README.md): The web app. It currently displays the API's health status.
+- [Frontend](frontend/README.md): The web app, with sign-in and pages for managing users, connections and projects.
